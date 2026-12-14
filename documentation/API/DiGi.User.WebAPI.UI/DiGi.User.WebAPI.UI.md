@@ -1,0 +1,228 @@
+#### [DiGi\.User\.WebAPI\.UI](DiGi.User.WebAPI.UI.Overview.md 'DiGi\.User\.WebAPI\.UI\.Overview')
+
+## DiGi\.User\.WebAPI\.UI Namespace
+### Classes
+
+<a name='DiGi.User.WebAPI.UI.Create'></a>
+
+## Create Class
+
+```csharp
+public static class Create
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Create
+### Methods
+
+<a name='DiGi.User.WebAPI.UI.Create.UserTokenCookieOptions()'></a>
+
+## Create\.UserTokenCookieOptions\(\) Method
+
+Creates the options a host writes and deletes its session token cookie with\.
+
+`HttpOnly` puts the token out of reach of every script on the page: the browser presents it on each request, but nothing running in the page can read, copy or forward it. `Secure` keeps it off a plaintext connection - local development is served over https as well, so this holds there too.
+
+`SameSite=Lax` means a cross-site POST does not carry the cookie, which together with the JSON-only POST actions of [UserController](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController') is what lets the relay accept a request without an antiforgery token. Relaxing it to `None` without adding one would open them to cross-site forgery.
+
+<b>No <c>Domain</c>, deliberately.</b> The cookie is host-only: each host (gis.digiproject.uk, digi.digiproject.uk) keeps its own. Widening it to `.digiproject.uk` would send the session token to every subdomain, including the API and any other application behind the reverse proxy, and `SameSite=Lax` gives no protection between sibling subdomains (Coding - AI Assistant, section 3.4).
+
+No expiry is set, so this is a session cookie. A token issued by the service lives one hour (`DiGi.User.WebAPI.Constants.Session.TokenLifetime`) and the signing key is regenerated whenever that host restarts, so a longer-lived cookie would only keep a dead token around to be refused.
+
+A cookie is deleted by matching its name, path and domain, so the delete has to be given the same options as the append. That is why they are created here once rather than written out at each call site.
+
+```csharp
+public static Microsoft.AspNetCore.Http.CookieOptions UserTokenCookieOptions();
+```
+
+#### Returns
+[Microsoft\.AspNetCore\.Http\.CookieOptions](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions 'Microsoft\.AspNetCore\.Http\.CookieOptions')  
+The [Microsoft\.AspNetCore\.Http\.CookieOptions](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions 'Microsoft\.AspNetCore\.Http\.CookieOptions') used for the session token cookie\.
+
+<a name='DiGi.User.WebAPI.UI.Modify'></a>
+
+## Modify Class
+
+```csharp
+public static class Modify
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Modify
+### Methods
+
+<a name='DiGi.User.WebAPI.UI.Modify.InitializeAsync(thisMicrosoft.Extensions.DependencyInjection.IServiceCollection)'></a>
+
+## Modify\.InitializeAsync\(this IServiceCollection\) Method
+
+Registers the services of the sign\-in relay: the named HTTP client [HttpClientName](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.HttpClientName 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.HttpClientName') used for every request to the user authentication service, with the short timeout [HttpClientTimeoutSeconds](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.HttpClientTimeoutSeconds 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.HttpClientTimeoutSeconds')\.
+
+Called explicitly by each UI host from its `Program.cs`. This library is never deployed as a DiGi.WebAPI.WindowsService extension, whose reflection would otherwise find this method too: its [UserController](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController') answers `user/login`, a route DiGi.User.WebAPI already serves on api.digiproject.uk.
+
+```csharp
+public static System.Threading.Tasks.Task InitializeAsync(this Microsoft.Extensions.DependencyInjection.IServiceCollection? serviceCollection);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Modify.InitializeAsync(thisMicrosoft.Extensions.DependencyInjection.IServiceCollection).serviceCollection'></a>
+
+`serviceCollection` [Microsoft\.Extensions\.DependencyInjection\.IServiceCollection](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection 'Microsoft\.Extensions\.DependencyInjection\.IServiceCollection')
+
+The service collection of the host\. This value can be null\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task 'System\.Threading\.Tasks\.Task')  
+A task that completes when the services are registered\.
+
+<a name='DiGi.User.WebAPI.UI.Query'></a>
+
+## Query Class
+
+```csharp
+public static class Query
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Query
+### Methods
+
+<a name='DiGi.User.WebAPI.UI.Query.TokenString(thisstring)'></a>
+
+## Query\.TokenString\(this string\) Method
+
+Reads the session token out of the body a login or refresh answered with\.
+
+The user authentication service returns an anonymous object for both, which ASP.NET Core serializes camelCase, so the property is matched case-insensitively rather than against the spelling either side happens to use today.
+
+A body that is missing, is not an object, or carries no usable token collapses to [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null'): "no token" and "a body that made no sense" are the same failure to sign in, and neither is worth telling the visitor apart.
+
+```csharp
+public static string? TokenString(this string? json);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.TokenString(thisstring).json'></a>
+
+`json` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The response body to read\. This value can be null\.
+
+#### Returns
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
+The session token, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the body carries none\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserEmailAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken)'></a>
+
+## Query\.UserEmailAsync\(this HttpContext, IHttpClientFactory, CancellationToken\) Method
+
+Asynchronously resolves the signed\-in visitor of a request: asks the user authentication service \([UserSessionUri](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.UserSessionUri 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.UserSessionUri')\) about the token in the host's session cookie and returns the email the session belongs to\.
+
+Fails closed. No cookie answers [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') without asking anything; a token the service refuses (expired, revoked, signed by a key the service no longer holds), a service that cannot be reached or times out, and an answer with no email all answer [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') too. Every caller treats [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') as "not signed in", so an outage never lets anybody in.
+
+A cancellation requested through [cancellationToken](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Query.UserEmailAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).cancellationToken 'DiGi\.User\.WebAPI\.UI\.Query\.UserEmailAsync\(this Microsoft\.AspNetCore\.Http\.HttpContext, System\.Net\.Http\.IHttpClientFactory, System\.Threading\.CancellationToken\)\.cancellationToken') is rethrown.
+
+The token itself stays with the caller ([UserTokenString\(this HttpContext\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Query.UserTokenString(thisMicrosoft.AspNetCore.Http.HttpContext) 'DiGi\.User\.WebAPI\.UI\.Query\.UserTokenString\(this Microsoft\.AspNetCore\.Http\.HttpContext\)')): a host acting for the user presents it to the API as `Bearer`, so it can read only what the user could read (Coding - AI Assistant, section 1).
+
+```csharp
+public static System.Threading.Tasks.Task<string?> UserEmailAsync(this Microsoft.AspNetCore.Http.HttpContext? httpContext, System.Net.Http.IHttpClientFactory? httpClientFactory, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.UserEmailAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).httpContext'></a>
+
+`httpContext` [Microsoft\.AspNetCore\.Http\.HttpContext](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpcontext 'Microsoft\.AspNetCore\.Http\.HttpContext')
+
+The request\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserEmailAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).httpClientFactory'></a>
+
+`httpClientFactory` [System\.Net\.Http\.IHttpClientFactory](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.ihttpclientfactory 'System\.Net\.Http\.IHttpClientFactory')
+
+The factory the [HttpClientName](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.HttpClientName 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.HttpClientName') client is created from\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserEmailAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+The email of the signed\-in visitor, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when nobody is signed in or the session cannot be confirmed\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken)'></a>
+
+## Query\.UserServiceResponseAsync\(this HttpClient, HttpMethod, string, string, UserLoginParameter, CancellationToken\) Method
+
+Asynchronously relays a request to the user authentication service, and reads back the status it answered with together with the body it returned\.
+
+[null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') is returned for the failures that carry no status at all: no client, no method, no URL, the service unreachable or timing out. Those are the cases where nothing was answered, as opposed to something being refused - see [UserServiceResponse](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserServiceResponse 'DiGi\.User\.WebAPI\.UI\.Classes\.UserServiceResponse').
+
+A cancellation requested through [cancellationToken](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).cancellationToken 'DiGi\.User\.WebAPI\.UI\.Query\.UserServiceResponseAsync\(this System\.Net\.Http\.HttpClient, System\.Net\.Http\.HttpMethod, string, string, DiGi\.User\.WebAPI\.UI\.Classes\.UserLoginParameter, System\.Threading\.CancellationToken\)\.cancellationToken') is rethrown rather than reported as an unreachable service: the caller asked to stop, nothing failed.
+
+The token is attached as `Authorization: Bearer` when one is given, and omitted entirely when it is not, so the same method serves an anonymous sign-in and an authenticated read.
+
+```csharp
+public static System.Threading.Tasks.Task<DiGi.User.WebAPI.UI.Classes.UserServiceResponse?> UserServiceResponseAsync(this System.Net.Http.HttpClient? httpClient, System.Net.Http.HttpMethod? httpMethod, string? requestUri, string? bearerToken, DiGi.User.WebAPI.UI.Classes.UserLoginParameter? userLoginParameter=null, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).httpClient'></a>
+
+`httpClient` [System\.Net\.Http\.HttpClient](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient 'System\.Net\.Http\.HttpClient')
+
+The HTTP client used for the request\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).httpMethod'></a>
+
+`httpMethod` [System\.Net\.Http\.HttpMethod](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpmethod 'System\.Net\.Http\.HttpMethod')
+
+The HTTP method to use\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).requestUri'></a>
+
+`requestUri` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The URL to relay to\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).bearerToken'></a>
+
+`bearerToken` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The session token to present, or null to make the request anonymously\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).userLoginParameter'></a>
+
+`userLoginParameter` [UserLoginParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserLoginParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserLoginParameter')
+
+The credentials sent as the JSON body of a sign\-in, or null to send no body\. The only body this relay ever sends\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[UserServiceResponse](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserServiceResponse 'DiGi\.User\.WebAPI\.UI\.Classes\.UserServiceResponse')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+The status and body the service answered with, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when it answered nothing at all\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserTokenString(thisMicrosoft.AspNetCore.Http.HttpContext)'></a>
+
+## Query\.UserTokenString\(this HttpContext\) Method
+
+Reads the visitor's session token out of the host's session cookie [UserTokenCookieName](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.UserTokenCookieName 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.UserTokenCookieName')\.
+
+Only the server can call this: the cookie is HttpOnly, so no script on the page can read the same value.
+
+```csharp
+public static string? UserTokenString(this Microsoft.AspNetCore.Http.HttpContext? httpContext);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.UserTokenString(thisMicrosoft.AspNetCore.Http.HttpContext).httpContext'></a>
+
+`httpContext` [Microsoft\.AspNetCore\.Http\.HttpContext](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpcontext 'Microsoft\.AspNetCore\.Http\.HttpContext')
+
+The request\. This value can be null\.
+
+#### Returns
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
+The session token, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the request carries no usable cookie\.
