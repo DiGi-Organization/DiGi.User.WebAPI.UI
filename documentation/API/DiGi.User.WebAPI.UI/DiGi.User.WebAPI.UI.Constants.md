@@ -109,6 +109,19 @@ public const string UserSessionUri = "https://api.digiproject.uk/user/session";
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.UserSettingsUri'></a>
+
+## Default\.UserSettingsUri Field
+
+URI of the endpoint that changes the settings \(first and last name\) of the authenticated user and answers its stored record\.
+
+```csharp
+public const string UserSettingsUri = "https://api.digiproject.uk/user/settings";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.UserTokenCookieName'></a>
 
 ## Default\.UserTokenCookieName Field

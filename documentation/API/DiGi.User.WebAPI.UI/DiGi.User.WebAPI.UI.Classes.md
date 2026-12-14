@@ -15,7 +15,7 @@ Every POST action accepts `application/json` only, answering 415 otherwise: an H
 
 [Microsoft\.AspNetCore\.Mvc\.ConsumesAttribute](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.consumesattribute 'Microsoft\.AspNetCore\.Mvc\.ConsumesAttribute') alone is not enough: it lets a request with no `Content-Type` through, and a body-less `no-cors` POST from a sibling subdomain is same-site, so it carries the Lax cookie. Every POST action therefore also requires the JSON content type itself.
 
-The host supplies the sign-in view, `Views/User/Login.cshtml`, in its own layout.
+The host supplies the sign-in view, `Views/User/Login.cshtml`, and the settings view, `Views/User/Settings.cshtml`, in its own layout.
 
 ```csharp
 public class UserController : Microsoft.AspNetCore.Mvc.Controller
@@ -209,6 +209,53 @@ The relayed response\. This value can be null\.
 [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
 The result to answer with\.
 
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SetSettingsAsync(DiGi.User.WebAPI.UI.Classes.UserSettingsParameter,System.Threading.CancellationToken)'></a>
+
+## UserController\.SetSettingsAsync\(UserSettingsParameter, CancellationToken\) Method
+
+Changes the signed\-in visitor's settings \- their first and last name \- and answers the stored user record, for the page and the header to show\.
+
+The service decides what is stored: it trims each name, clears a blank one, and refuses one that is too long or holds a control character with 400, which is relayed as it stands. The visitor changed is the one the session cookie names; nothing in the body can choose another.
+
+A 401 is relayed with the cookie kept, like every read here: the page refreshes the session once and retries (`fetchWithAuth` in `user.js`).
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SetSettingsAsync(DiGi.User.WebAPI.UI.Classes.UserSettingsParameter? userSettingsParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SetSettingsAsync(DiGi.User.WebAPI.UI.Classes.UserSettingsParameter,System.Threading.CancellationToken).userSettingsParameter'></a>
+
+`userSettingsParameter` [UserSettingsParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserSettingsParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserSettingsParameter')
+
+The submitted settings\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SetSettingsAsync(DiGi.User.WebAPI.UI.Classes.UserSettingsParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the stored user record, or the status the change was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.Settings()'></a>
+
+## UserController\.Settings\(\) Method
+
+Returns the settings page, where a signed\-in visitor changes their first and last name\.
+
+Routed at the site root (`/settings`) like [Login\(string\)](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.Login(string) 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.Login\(string\)'). A visitor with no session cookie is sent to the sign-in page, which returns here; the page itself fills from [GetMeAsync\(CancellationToken\)](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.GetMeAsync(System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.GetMeAsync\(System\.Threading\.CancellationToken\)') and saves through [SetSettingsAsync\(UserSettingsParameter, CancellationToken\)](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.SetSettingsAsync(DiGi.User.WebAPI.UI.Classes.UserSettingsParameter,System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.SetSettingsAsync\(DiGi\.User\.WebAPI\.UI\.Classes\.UserSettingsParameter, System\.Threading\.CancellationToken\)'), so a cookie the service no longer accepts ends there in the same sign-in.
+
+```csharp
+public Microsoft.AspNetCore.Mvc.IActionResult Settings();
+```
+
+#### Returns
+[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the settings view, or a redirect to the sign\-in page\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.UserLoginParameter'></a>
 
 ## UserLoginParameter Class
@@ -316,3 +363,46 @@ public int StatusCode { get; }
 
 #### Property Value
 [System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserSettingsParameter'></a>
+
+## UserSettingsParameter Class
+
+The settings a signed\-in visitor submits on the settings page, relayed to the user authentication service\.
+
+These two property names are the wire contract of `POST /user/settings` and must match `DiGi.User.WebAPI.Classes.UserSettings`. The relay reaches that service over HTTP only, so nothing checks them at compile time and a rename on either side fails silently - diff them by hand whenever either moves (Coding - WebAPI Contracts, section 5).
+
+Trimming, clearing a blank name and the length limit are the service's to apply; the relay forwards the values as they came.
+
+```csharp
+public class UserSettingsParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserSettingsParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserSettingsParameter.FirstName'></a>
+
+## UserSettingsParameter\.FirstName Property
+
+Gets or sets the first name; blank or null clears it\.
+
+```csharp
+public string? FirstName { get; set; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserSettingsParameter.LastName'></a>
+
+## UserSettingsParameter\.LastName Property
+
+Gets or sets the last name; blank or null clears it\.
+
+```csharp
+public string? LastName { get; set; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')

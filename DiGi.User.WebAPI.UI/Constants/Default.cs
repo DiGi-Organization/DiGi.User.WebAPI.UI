@@ -37,6 +37,11 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string UserSecureDataUri = UserWebAPIUri + "/user/secure-data";
 
         /// <summary>
+        /// URI of the endpoint that changes the settings (first and last name) of the authenticated user and answers its stored record.
+        /// </summary>
+        public const string UserSettingsUri = UserWebAPIUri + "/user/settings";
+
+        /// <summary>
         /// URI of the endpoint that introspects the presented session.
         /// </summary>
         public const string UserSessionUri = UserWebAPIUri + "/user/session";

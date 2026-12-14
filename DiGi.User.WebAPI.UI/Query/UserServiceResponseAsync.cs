@@ -21,10 +21,10 @@ namespace DiGi.User.WebAPI.UI
         /// <param name="httpMethod">The HTTP method to use. This value can be null.</param>
         /// <param name="requestUri">The URL to relay to. This value can be null.</param>
         /// <param name="bearerToken">The session token to present, or null to make the request anonymously.</param>
-        /// <param name="userLoginParameter">The credentials sent as the JSON body of a sign-in, or null to send no body. The only body this relay ever sends.</param>
+        /// <param name="body">The JSON body - <see cref="UserLoginParameter"/> for a sign-in, <see cref="UserSettingsParameter"/> for a settings change - or null to send no body. Serialized by its runtime type.</param>
         /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
         /// <returns>The status and body the service answered with, or <see langword="null"/> when it answered nothing at all.</returns>
-        public static async Task<UserServiceResponse?> UserServiceResponseAsync(this HttpClient? httpClient, HttpMethod? httpMethod, string? requestUri, string? bearerToken, UserLoginParameter? userLoginParameter = null, CancellationToken cancellationToken = default)
+        public static async Task<UserServiceResponse?> UserServiceResponseAsync(this HttpClient? httpClient, HttpMethod? httpMethod, string? requestUri, string? bearerToken, object? body = null, CancellationToken cancellationToken = default)
         {
             if (httpClient is null || httpMethod is null || string.IsNullOrWhiteSpace(requestUri))
             {
@@ -43,12 +43,13 @@ namespace DiGi.User.WebAPI.UI
                     httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
                 }
 
-                if (userLoginParameter is not null)
+                if (body is not null)
                 {
                     // JsonSerializerOptions.Default, not the System.Net.Http.Json default (JsonSerializerDefaults.Web), which
-                    // would rename Email and Password to camelCase. The contract, and the service's own UserLogin, use the
-                    // declared names; sending them removes any dependence on the receiver binding case-insensitively.
-                    httpRequestMessage.Content = JsonContent.Create(userLoginParameter, options: JsonSerializerOptions.Default);
+                    // would rename Email and Password to camelCase. The contract, and the service's own UserLogin and
+                    // UserSettings, use the declared names; sending them removes any dependence on the receiver binding
+                    // case-insensitively. The runtime type, so that the declared object type does not serialize as {}.
+                    httpRequestMessage.Content = JsonContent.Create(body, body.GetType(), options: JsonSerializerOptions.Default);
                 }
 
                 using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, cancellationToken);

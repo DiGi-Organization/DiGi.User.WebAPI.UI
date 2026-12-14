@@ -11,7 +11,7 @@ namespace DiGi.User.WebAPI.UI.Classes
     /// <para>The session token never reaches the browser. It is written into the host's HttpOnly, host-only cookie by <see cref="LoginAsync"/>, read back out of that cookie here on every later call, and presented to the service as a bearer token - so a script on the page can act as the visitor but can never read, copy or forward the credential that lets it.</para>
     /// <para>Every POST action accepts <c>application/json</c> only, answering 415 otherwise: an HTML form can send only <c>application/x-www-form-urlencoded</c>, <c>multipart/form-data</c> or <c>text/plain</c>, and a script on another origin cannot send JSON without a CORS preflight, which this host never grants. Together with the <c>SameSite=Lax</c> cookie (<see cref="Create.UserTokenCookieOptions"/>) this is the CSRF defence of these actions; they carry no antiforgery token. Pages post <c>{}</c> where an action needs no body.</para>
     /// <para><see cref="ConsumesAttribute"/> alone is not enough: it lets a request with no <c>Content-Type</c> through, and a body-less <c>no-cors</c> POST from a sibling subdomain is same-site, so it carries the Lax cookie. Every POST action therefore also requires the JSON content type itself.</para>
-    /// <para>The host supplies the sign-in view, <c>Views/User/Login.cshtml</c>, in its own layout.</para>
+    /// <para>The host supplies the sign-in view, <c>Views/User/Login.cshtml</c>, and the settings view, <c>Views/User/Settings.cshtml</c>, in its own layout.</para>
     /// </summary>
     [Route("user")]
     public class UserController : Controller
@@ -39,6 +39,22 @@ namespace DiGi.User.WebAPI.UI.Classes
             // Only an address inside this application is ever returned to. Url.IsLocalUrl rejects an absolute URL,
             // so a crafted returnUrl cannot turn the sign-in page into a redirector to somebody else's site.
             ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
+
+            return View();
+        }
+
+        /// <summary>
+        /// Returns the settings page, where a signed-in visitor changes their first and last name.
+        /// <para>Routed at the site root (<c>/settings</c>) like <see cref="Login"/>. A visitor with no session cookie is sent to the sign-in page, which returns here; the page itself fills from <see cref="GetMeAsync"/> and saves through <see cref="SetSettingsAsync"/>, so a cookie the service no longer accepts ends there in the same sign-in.</para>
+        /// </summary>
+        /// <returns>An <see cref="IActionResult"/> holding the settings view, or a redirect to the sign-in page.</returns>
+        [HttpGet("/settings", Name = $"{nameof(UserController)}_{nameof(Settings)}")]
+        public IActionResult Settings()
+        {
+            if (HttpContext.UserTokenString() is null)
+            {
+                return Redirect(Url.Content("~/login") + "?returnUrl=" + System.Uri.EscapeDataString(Url.Content("~/settings")));
+            }
 
             return View();
         }
@@ -213,6 +229,41 @@ namespace DiGi.User.WebAPI.UI.Classes
             }
 
             return Ok();
+        }
+
+        /// <summary>
+        /// Changes the signed-in visitor's settings - their first and last name - and answers the stored user record, for the page and the header to show.
+        /// <para>The service decides what is stored: it trims each name, clears a blank one, and refuses one that is too long or holds a control character with 400, which is relayed as it stands. The visitor changed is the one the session cookie names; nothing in the body can choose another.</para>
+        /// <para>A 401 is relayed with the cookie kept, like every read here: the page refreshes the session once and retries (<c>fetchWithAuth</c> in <c>user.js</c>).</para>
+        /// </summary>
+        /// <param name="userSettingsParameter">The submitted settings.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the stored user record, or the status the change was refused with.</returns>
+        [HttpPost("settings", Name = $"{nameof(UserController)}_{nameof(SetSettingsAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> SetSettingsAsync([FromBody] UserSettingsParameter? userSettingsParameter, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (userSettingsParameter is null)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.UserSettingsUri, tokenString, userSettingsParameter, cancellationToken);
+
+            return Relay(userServiceResponse);
         }
 
         /// <summary>

@@ -147,54 +147,54 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 The email of the signed\-in visitor, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when nobody is signed in or the session cannot be confirmed\.
 
-<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken)'></a>
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,object,System.Threading.CancellationToken)'></a>
 
-## Query\.UserServiceResponseAsync\(this HttpClient, HttpMethod, string, string, UserLoginParameter, CancellationToken\) Method
+## Query\.UserServiceResponseAsync\(this HttpClient, HttpMethod, string, string, object, CancellationToken\) Method
 
 Asynchronously relays a request to the user authentication service, and reads back the status it answered with together with the body it returned\.
 
 [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') is returned for the failures that carry no status at all: no client, no method, no URL, the service unreachable or timing out. Those are the cases where nothing was answered, as opposed to something being refused - see [UserServiceResponse](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserServiceResponse 'DiGi\.User\.WebAPI\.UI\.Classes\.UserServiceResponse').
 
-A cancellation requested through [cancellationToken](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).cancellationToken 'DiGi\.User\.WebAPI\.UI\.Query\.UserServiceResponseAsync\(this System\.Net\.Http\.HttpClient, System\.Net\.Http\.HttpMethod, string, string, DiGi\.User\.WebAPI\.UI\.Classes\.UserLoginParameter, System\.Threading\.CancellationToken\)\.cancellationToken') is rethrown rather than reported as an unreachable service: the caller asked to stop, nothing failed.
+A cancellation requested through [cancellationToken](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,object,System.Threading.CancellationToken).cancellationToken 'DiGi\.User\.WebAPI\.UI\.Query\.UserServiceResponseAsync\(this System\.Net\.Http\.HttpClient, System\.Net\.Http\.HttpMethod, string, string, object, System\.Threading\.CancellationToken\)\.cancellationToken') is rethrown rather than reported as an unreachable service: the caller asked to stop, nothing failed.
 
 The token is attached as `Authorization: Bearer` when one is given, and omitted entirely when it is not, so the same method serves an anonymous sign-in and an authenticated read.
 
 ```csharp
-public static System.Threading.Tasks.Task<DiGi.User.WebAPI.UI.Classes.UserServiceResponse?> UserServiceResponseAsync(this System.Net.Http.HttpClient? httpClient, System.Net.Http.HttpMethod? httpMethod, string? requestUri, string? bearerToken, DiGi.User.WebAPI.UI.Classes.UserLoginParameter? userLoginParameter=null, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+public static System.Threading.Tasks.Task<DiGi.User.WebAPI.UI.Classes.UserServiceResponse?> UserServiceResponseAsync(this System.Net.Http.HttpClient? httpClient, System.Net.Http.HttpMethod? httpMethod, string? requestUri, string? bearerToken, object? body=null, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
 #### Parameters
 
-<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).httpClient'></a>
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,object,System.Threading.CancellationToken).httpClient'></a>
 
 `httpClient` [System\.Net\.Http\.HttpClient](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient 'System\.Net\.Http\.HttpClient')
 
 The HTTP client used for the request\. This value can be null\.
 
-<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).httpMethod'></a>
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,object,System.Threading.CancellationToken).httpMethod'></a>
 
 `httpMethod` [System\.Net\.Http\.HttpMethod](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpmethod 'System\.Net\.Http\.HttpMethod')
 
 The HTTP method to use\. This value can be null\.
 
-<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).requestUri'></a>
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,object,System.Threading.CancellationToken).requestUri'></a>
 
 `requestUri` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 The URL to relay to\. This value can be null\.
 
-<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).bearerToken'></a>
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,object,System.Threading.CancellationToken).bearerToken'></a>
 
 `bearerToken` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 The session token to present, or null to make the request anonymously\.
 
-<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).userLoginParameter'></a>
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,object,System.Threading.CancellationToken).body'></a>
 
-`userLoginParameter` [UserLoginParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserLoginParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserLoginParameter')
+`body` [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object')
 
-The credentials sent as the JSON body of a sign\-in, or null to send no body\. The only body this relay ever sends\.
+The JSON body \- [UserLoginParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserLoginParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserLoginParameter') for a sign\-in, [UserSettingsParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserSettingsParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserSettingsParameter') for a settings change \- or null to send no body\. Serialized by its runtime type\.
 
-<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken).cancellationToken'></a>
+<a name='DiGi.User.WebAPI.UI.Query.UserServiceResponseAsync(thisSystem.Net.Http.HttpClient,System.Net.Http.HttpMethod,string,string,object,System.Threading.CancellationToken).cancellationToken'></a>
 
 `cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
 
