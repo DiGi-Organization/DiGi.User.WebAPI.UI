@@ -44,6 +44,19 @@ public const int HttpClientTimeoutSeconds = 10;
 #### Field Value
 [System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.UserAccessTokensUri'></a>
+
+## Default\.UserAccessTokensUri Field
+
+The address of the authentication service's personal access token routes: GET lists the signed\-in user's active tokens, POST creates one, DELETE \(with `id`\) revokes one\.
+
+```csharp
+public const string UserAccessTokensUri = "https://api.digiproject.uk/user/accesstokens";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.UserLoginUri'></a>
 
 ## Default\.UserLoginUri Field

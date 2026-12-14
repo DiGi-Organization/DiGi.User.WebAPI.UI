@@ -267,6 +267,97 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
+        /// Lists the signed-in visitor's active personal access tokens - names, scopes and expiry, never the secrets.
+        /// </summary>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the token descriptions, or the status the read was refused with.</returns>
+        [HttpGet("accesstokens", Name = $"{nameof(UserController)}_{nameof(GetAccessTokensAsync)}")]
+        public async Task<IActionResult> GetAccessTokensAsync(CancellationToken cancellationToken = default)
+        {
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, Constants.Default.UserAccessTokensUri, tokenString, cancellationToken: cancellationToken);
+
+            return Relay(userServiceResponse);
+        }
+
+        /// <summary>
+        /// Creates a personal access token for the signed-in visitor and answers its secret, which the service shows this once and never again.
+        /// <para>The service decides what is allowed - the name, the lifetime, the active-token limit - and its 400 or 409 is relayed as it stands. The token is created for the visitor the session cookie names; nothing in the body can choose another.</para>
+        /// </summary>
+        /// <param name="userAccessTokenParameter">The name and lifetime of the new token.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the secret and the token description, or the status the request was refused with.</returns>
+        [HttpPost("accesstokens", Name = $"{nameof(UserController)}_{nameof(CreateAccessTokenAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> CreateAccessTokenAsync([FromBody] UserAccessTokenParameter? userAccessTokenParameter, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (userAccessTokenParameter is null)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.UserAccessTokensUri, tokenString, userAccessTokenParameter, cancellationToken);
+
+            return Relay(userServiceResponse);
+        }
+
+        /// <summary>
+        /// Revokes one of the signed-in visitor's personal access tokens.
+        /// <para>A JSON POST rather than a DELETE, like every write this relay accepts, so the JSON content-type check guards it too. A token of another user is never matched by the service and answers 404.</para>
+        /// </summary>
+        /// <param name="userAccessTokenRevokeParameter">The identifier of the token to revoke.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> that is 200 when the token was revoked, or the status the request was refused with.</returns>
+        [HttpPost("accesstokens/revoke", Name = $"{nameof(UserController)}_{nameof(RevokeAccessTokenAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> RevokeAccessTokenAsync([FromBody] UserAccessTokenRevokeParameter? userAccessTokenRevokeParameter, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (userAccessTokenRevokeParameter?.Id is not Guid id || id == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = Constants.Default.UserAccessTokensUri + "?id=" + id.ToString("D", System.Globalization.CultureInfo.InvariantCulture);
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Delete, requestUri, tokenString, cancellationToken: cancellationToken);
+
+            return Relay(userServiceResponse);
+        }
+
+        /// <summary>
         /// Turns a relayed response into the result this controller answers with.
         /// <para>The upstream status is mirrored rather than reinterpreted: a 500 from the authentication service is a server fault, and answering it as a bad request would blame the caller for it.</para>
         /// <para>Only a successful body is passed on. A failure body carries the service's own diagnostics - a trace identifier and its build number - which are of no use to the page and need not be published to whoever asked.</para>

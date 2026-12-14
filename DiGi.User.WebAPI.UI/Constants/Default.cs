@@ -42,6 +42,11 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string UserSettingsUri = UserWebAPIUri + "/user/settings";
 
         /// <summary>
+        /// The address of the authentication service's personal access token routes: GET lists the signed-in user's active tokens, POST creates one, DELETE (with <c>id</c>) revokes one.
+        /// </summary>
+        public const string UserAccessTokensUri = UserWebAPIUri + "/user/accesstokens";
+
+        /// <summary>
         /// URI of the endpoint that introspects the presented session.
         /// </summary>
         public const string UserSessionUri = UserWebAPIUri + "/user/session";
