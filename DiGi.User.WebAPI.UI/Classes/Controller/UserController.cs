@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,20 +13,23 @@ namespace DiGi.User.WebAPI.UI.Classes
     /// <para>The session token never reaches the browser. It is written into the host's HttpOnly, host-only cookie by <see cref="LoginAsync"/>, read back out of that cookie here on every later call, and presented to the service as a bearer token - so a script on the page can act as the visitor but can never read, copy or forward the credential that lets it.</para>
     /// <para>Every POST action accepts <c>application/json</c> only, answering 415 otherwise: an HTML form can send only <c>application/x-www-form-urlencoded</c>, <c>multipart/form-data</c> or <c>text/plain</c>, and a script on another origin cannot send JSON without a CORS preflight, which this host never grants. Together with the <c>SameSite=Lax</c> cookie (<see cref="Create.UserTokenCookieOptions"/>) this is the CSRF defence of these actions; they carry no antiforgery token. Pages post <c>{}</c> where an action needs no body.</para>
     /// <para><see cref="ConsumesAttribute"/> alone is not enough: it lets a request with no <c>Content-Type</c> through, and a body-less <c>no-cors</c> POST from a sibling subdomain is same-site, so it carries the Lax cookie. Every POST action therefore also requires the JSON content type itself.</para>
-    /// <para>The host supplies the sign-in view, <c>Views/User/Login.cshtml</c>, and the settings view, <c>Views/User/Settings.cshtml</c>, in its own layout.</para>
+    /// <para>The host supplies the sign-in view, <c>Views/User/Login.cshtml</c>, in its own layout. The settings views (<c>Views/User/SettingsAccount</c>, <c>SettingsIntegrations</c>, <c>SettingsNodes</c>, <c>SettingsNodesDownload</c> and the tab bar <c>_SettingsTabs</c>) are shipped by this library; a host may override one by placing its own at the same path, and lists the tabs it offers in <see cref="UserWebAPIUIOptions.SettingsTabs"/> (D50).</para>
     /// </summary>
     [Route("user")]
     public class UserController : Controller
     {
         private readonly IHttpClientFactory httpClientFactory;
+        private readonly UserWebAPIUIOptions userWebAPIUIOptions;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="UserController"/> class.
         /// </summary>
         /// <param name="httpClientFactory">The HTTP client factory the <see cref="Constants.Default.HttpClientName"/> client is created from.</param>
-        public UserController(IHttpClientFactory httpClientFactory)
+        /// <param name="userWebAPIUIOptions">The options of the host; this value can be null, in which case the library's default - all three settings tabs - applies.</param>
+        public UserController(IHttpClientFactory httpClientFactory, IOptions<UserWebAPIUIOptions>? userWebAPIUIOptions = null)
         {
             this.httpClientFactory = httpClientFactory;
+            this.userWebAPIUIOptions = userWebAPIUIOptions?.Value ?? new UserWebAPIUIOptions();
         }
 
         /// <summary>
@@ -44,16 +49,90 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
-        /// Returns the settings page, where a signed-in visitor changes their first and last name.
-        /// <para>Routed at the site root (<c>/settings</c>) like <see cref="Login"/>. A visitor with no session cookie is sent to the sign-in page, which returns here; the page itself fills from <see cref="GetMeAsync"/> and saves through <see cref="SetSettingsAsync"/>, so a cookie the service no longer accepts ends there in the same sign-in.</para>
+        /// Redirects the settings address to the Account tab, so the navigation link <c>~/settings</c> in a host's layout and every bookmark keep working.
         /// </summary>
-        /// <returns>An <see cref="IActionResult"/> holding the settings view, or a redirect to the sign-in page.</returns>
+        /// <returns>An <see cref="IActionResult"/> that is a 302 redirect to <c>/settings/account</c>.</returns>
         [HttpGet("/settings", Name = $"{nameof(UserController)}_{nameof(Settings)}")]
         public IActionResult Settings()
         {
-            if (HttpContext.UserTokenString() is null)
+            return Redirect("/settings/account");
+        }
+
+        /// <summary>
+        /// Returns the Account tab: the profile of the signed-in visitor (first and last name), and later the password, the sessions and the account deletion.
+        /// </summary>
+        /// <returns>An <see cref="IActionResult"/> holding the Account view, 404 when this host does not offer the tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
+        [HttpGet("/settings/account", Name = $"{nameof(UserController)}_{nameof(SettingsAccount)}")]
+        public IActionResult SettingsAccount()
+        {
+            IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Account);
+            if (settingsPage is not null)
             {
-                return Redirect(Url.Content("~/login") + "?returnUrl=" + System.Uri.EscapeDataString(Url.Content("~/settings")));
+                return settingsPage;
+            }
+
+            return View();
+        }
+
+        /// <summary>
+        /// Returns the Integrations tab: the personal access tokens for scripts and AI models, and later the AI permissions and the AI models (D51).
+        /// </summary>
+        /// <returns>An <see cref="IActionResult"/> holding the Integrations view, 404 when this host does not offer the tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
+        [HttpGet("/settings/integrations", Name = $"{nameof(UserController)}_{nameof(SettingsIntegrations)}")]
+        public IActionResult SettingsIntegrations()
+        {
+            IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Integrations);
+            if (settingsPage is not null)
+            {
+                return settingsPage;
+            }
+
+            return View();
+        }
+
+        /// <summary>
+        /// Returns the Nodes tab: the visitor's machines, running a calculation, the jobs and the activity.
+        /// </summary>
+        /// <returns>An <see cref="IActionResult"/> holding the Nodes view, 404 when this host does not offer the tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
+        [HttpGet("/settings/nodes", Name = $"{nameof(UserController)}_{nameof(SettingsNodes)}")]
+        public IActionResult SettingsNodes()
+        {
+            IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Nodes);
+            if (settingsPage is not null)
+            {
+                return settingsPage;
+            }
+
+            return View(new SettingsNodesModel());
+        }
+
+        /// <summary>
+        /// Returns the Nodes view in pairing mode - the page the tray's pairing link opens with a <c>code</c> query. The code itself is not read here: what the pairing panel does with it is DiGi-Organization/DiGi.User.WebAPI.UI#5.
+        /// </summary>
+        /// <returns>An <see cref="IActionResult"/> holding the Nodes view with <see cref="SettingsNodesModel.Pairing"/> set, 404 when this host does not offer the tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
+        [HttpGet("/settings/nodes/pair", Name = $"{nameof(UserController)}_{nameof(SettingsNodesPair)}")]
+        public IActionResult SettingsNodesPair()
+        {
+            IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Nodes);
+            if (settingsPage is not null)
+            {
+                return settingsPage;
+            }
+
+            return View("SettingsNodes", new SettingsNodesModel { Pairing = true });
+        }
+
+        /// <summary>
+        /// Returns the download page of the tray application, part of the Nodes tab.
+        /// </summary>
+        /// <returns>An <see cref="IActionResult"/> holding the download view, 404 when this host does not offer the Nodes tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
+        [HttpGet("/settings/nodes/download", Name = $"{nameof(UserController)}_{nameof(SettingsNodesDownload)}")]
+        public IActionResult SettingsNodesDownload()
+        {
+            IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Nodes);
+            if (settingsPage is not null)
+            {
+                return settingsPage;
             }
 
             return View();
@@ -384,6 +463,29 @@ namespace DiGi.User.WebAPI.UI.Classes
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Delete, requestUri, tokenString, cancellationToken: cancellationToken);
 
             return Relay(userServiceResponse);
+        }
+
+        /// <summary>
+        /// Answers everything a settings tab route must answer before its view: 404 for a tab this host does not offer in <see cref="UserWebAPIUIOptions.SettingsTabs"/>, a redirect to the sign-in page carrying this address as <c>returnUrl</c> when nobody is signed in, or null when the caller may return its view.
+        /// <para>The tab check comes first, so a tab the host does not list is a 404 whatever the visitor holds. The <c>returnUrl</c> is the path the visitor asked for with its query string - a pairing code or a job id survives the sign-in round trip that way - and <see cref="Login"/> accepts it only when <c>Url.IsLocalUrl</c> does, so it can never point at another site.</para>
+        /// </summary>
+        /// <param name="settingsTab">The key of the tab, one of <see cref="Constants.SettingsTab"/>.</param>
+        /// <returns>The result to answer with, or null when the caller returns its view.</returns>
+        private IActionResult? SettingsPage(string settingsTab)
+        {
+            if (!userWebAPIUIOptions.SettingsTabs.Contains(settingsTab))
+            {
+                return NotFound();
+            }
+
+            if (HttpContext.UserTokenString() is null)
+            {
+                string returnUrl = Request.Path.Value + Request.QueryString.Value;
+
+                return Redirect(Url.Content("~/login") + "?returnUrl=" + System.Uri.EscapeDataString(returnUrl));
+            }
+
+            return null;
         }
 
         /// <summary>

@@ -164,3 +164,55 @@ public const string UserWebAPIUri = "https://api.digiproject.uk";
 
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.SettingsTab'></a>
+
+## SettingsTab Class
+
+The keys of the settings tabs a host lists in [SettingsTabs](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.SettingsTabs 'DiGi\.User\.WebAPI\.UI\.Classes\.UserWebAPIUIOptions\.SettingsTabs') \(D50\)\.
+
+```csharp
+public static class SettingsTab
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → SettingsTab
+### Fields
+
+<a name='DiGi.User.WebAPI.UI.Constants.SettingsTab.Account'></a>
+
+## SettingsTab\.Account Field
+
+The Account tab at `/settings/account`: the profile, and later the password, the sessions and the account deletion\.
+
+```csharp
+public const string Account = "Account";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.SettingsTab.Integrations'></a>
+
+## SettingsTab\.Integrations Field
+
+The Integrations tab at `/settings/integrations`: the personal access tokens, and later the AI permissions and the AI models \(D51\)\.
+
+```csharp
+public const string Integrations = "Integrations";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.SettingsTab.Nodes'></a>
+
+## SettingsTab\.Nodes Field
+
+The Nodes tab at `/settings/nodes`: the machines, running a calculation, the jobs and the activity \(D51\)\.
+
+```csharp
+public const string Nodes = "Nodes";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')

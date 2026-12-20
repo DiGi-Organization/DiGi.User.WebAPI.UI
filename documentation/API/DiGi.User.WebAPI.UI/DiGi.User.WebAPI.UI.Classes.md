@@ -3,6 +3,32 @@
 ## DiGi\.User\.WebAPI\.UI\.Classes Namespace
 ### Classes
 
+<a name='DiGi.User.WebAPI.UI.Classes.SettingsNodesModel'></a>
+
+## SettingsNodesModel Class
+
+The model of `Views/User/SettingsNodes.cshtml`: which of its modes the page renders in\.
+
+```csharp
+public class SettingsNodesModel
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → SettingsNodesModel
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.SettingsNodesModel.Pairing'></a>
+
+## SettingsNodesModel\.Pairing Property
+
+Gets or sets a value indicating whether the view renders in pairing mode \- the page behind `/settings/nodes/pair?code=`, which the tray's pairing link opens \- rather than as the plain Nodes tab\.
+
+```csharp
+public bool Pairing { get; set; }
+```
+
+#### Property Value
+[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')
+
 <a name='DiGi.User.WebAPI.UI.Classes.UserAccessTokenParameter'></a>
 
 ## UserAccessTokenParameter Class
@@ -80,7 +106,7 @@ Every POST action accepts `application/json` only, answering 415 otherwise: an H
 
 [Microsoft\.AspNetCore\.Mvc\.ConsumesAttribute](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.consumesattribute 'Microsoft\.AspNetCore\.Mvc\.ConsumesAttribute') alone is not enough: it lets a request with no `Content-Type` through, and a body-less `no-cors` POST from a sibling subdomain is same-site, so it carries the Lax cookie. Every POST action therefore also requires the JSON content type itself.
 
-The host supplies the sign-in view, `Views/User/Login.cshtml`, and the settings view, `Views/User/Settings.cshtml`, in its own layout.
+The host supplies the sign-in view, `Views/User/Login.cshtml`, in its own layout. The settings views (`Views/User/SettingsAccount`, `SettingsIntegrations`, `SettingsNodes`, `SettingsNodesDownload` and the tab bar `_SettingsTabs`) are shipped by this library; a host may override one by placing its own at the same path, and lists the tabs it offers in [SettingsTabs](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.SettingsTabs 'DiGi\.User\.WebAPI\.UI\.Classes\.UserWebAPIUIOptions\.SettingsTabs') (D50).
 
 ```csharp
 public class UserController : Microsoft.AspNetCore.Mvc.Controller
@@ -89,22 +115,28 @@ public class UserController : Microsoft.AspNetCore.Mvc.Controller
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → [Microsoft\.AspNetCore\.Mvc\.ControllerBase](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.controllerbase 'Microsoft\.AspNetCore\.Mvc\.ControllerBase') → [Microsoft\.AspNetCore\.Mvc\.Controller](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.controller 'Microsoft\.AspNetCore\.Mvc\.Controller') → UserController
 ### Constructors
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.UserController(System.Net.Http.IHttpClientFactory)'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.UserController(System.Net.Http.IHttpClientFactory,Microsoft.Extensions.Options.IOptions_DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions_)'></a>
 
-## UserController\(IHttpClientFactory\) Constructor
+## UserController\(IHttpClientFactory, IOptions\<UserWebAPIUIOptions\>\) Constructor
 
 Initializes a new instance of the [UserController](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController') class\.
 
 ```csharp
-public UserController(System.Net.Http.IHttpClientFactory httpClientFactory);
+public UserController(System.Net.Http.IHttpClientFactory httpClientFactory, Microsoft.Extensions.Options.IOptions<DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions>? userWebAPIUIOptions=null);
 ```
 #### Parameters
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.UserController(System.Net.Http.IHttpClientFactory).httpClientFactory'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.UserController(System.Net.Http.IHttpClientFactory,Microsoft.Extensions.Options.IOptions_DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions_).httpClientFactory'></a>
 
 `httpClientFactory` [System\.Net\.Http\.IHttpClientFactory](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.ihttpclientfactory 'System\.Net\.Http\.IHttpClientFactory')
 
 The HTTP client factory the [HttpClientName](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.HttpClientName 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.HttpClientName') client is created from\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.UserController(System.Net.Http.IHttpClientFactory,Microsoft.Extensions.Options.IOptions_DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions_).userWebAPIUIOptions'></a>
+
+`userWebAPIUIOptions` [Microsoft\.Extensions\.Options\.IOptions&lt;](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.options.ioptions-1 'Microsoft\.Extensions\.Options\.IOptions\`1')[UserWebAPIUIOptions](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions 'DiGi\.User\.WebAPI\.UI\.Classes\.UserWebAPIUIOptions')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.options.ioptions-1 'Microsoft\.Extensions\.Options\.IOptions\`1')
+
+The options of the host; this value can be null, in which case the library's default \- all three settings tabs \- applies\.
 ### Methods
 
 <a name='DiGi.User.WebAPI.UI.Classes.UserController.CreateAccessTokenAsync(DiGi.User.WebAPI.UI.Classes.UserAccessTokenParameter,System.Threading.CancellationToken)'></a>
@@ -388,9 +420,7 @@ An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us
 
 ## UserController\.Settings\(\) Method
 
-Returns the settings page, where a signed\-in visitor changes their first and last name\.
-
-Routed at the site root (`/settings`) like [Login\(string\)](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.Login(string) 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.Login\(string\)'). A visitor with no session cookie is sent to the sign-in page, which returns here; the page itself fills from [GetMeAsync\(CancellationToken\)](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.GetMeAsync(System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.GetMeAsync\(System\.Threading\.CancellationToken\)') and saves through [SetSettingsAsync\(UserSettingsParameter, CancellationToken\)](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.SetSettingsAsync(DiGi.User.WebAPI.UI.Classes.UserSettingsParameter,System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.SetSettingsAsync\(DiGi\.User\.WebAPI\.UI\.Classes\.UserSettingsParameter, System\.Threading\.CancellationToken\)'), so a cookie the service no longer accepts ends there in the same sign-in.
+Redirects the settings address to the Account tab, so the navigation link `~/settings` in a host's layout and every bookmark keep working\.
 
 ```csharp
 public Microsoft.AspNetCore.Mvc.IActionResult Settings();
@@ -398,7 +428,100 @@ public Microsoft.AspNetCore.Mvc.IActionResult Settings();
 
 #### Returns
 [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the settings view, or a redirect to the sign\-in page\.
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') that is a 302 redirect to `/settings/account`\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsAccount()'></a>
+
+## UserController\.SettingsAccount\(\) Method
+
+Returns the Account tab: the profile of the signed\-in visitor \(first and last name\), and later the password, the sessions and the account deletion\.
+
+```csharp
+public Microsoft.AspNetCore.Mvc.IActionResult SettingsAccount();
+```
+
+#### Returns
+[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Account view, 404 when this host does not offer the tab, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsIntegrations()'></a>
+
+## UserController\.SettingsIntegrations\(\) Method
+
+Returns the Integrations tab: the personal access tokens for scripts and AI models, and later the AI permissions and the AI models \(D51\)\.
+
+```csharp
+public Microsoft.AspNetCore.Mvc.IActionResult SettingsIntegrations();
+```
+
+#### Returns
+[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Integrations view, 404 when this host does not offer the tab, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodes()'></a>
+
+## UserController\.SettingsNodes\(\) Method
+
+Returns the Nodes tab: the visitor's machines, running a calculation, the jobs and the activity\.
+
+```csharp
+public Microsoft.AspNetCore.Mvc.IActionResult SettingsNodes();
+```
+
+#### Returns
+[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Nodes view, 404 when this host does not offer the tab, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodesDownload()'></a>
+
+## UserController\.SettingsNodesDownload\(\) Method
+
+Returns the download page of the tray application, part of the Nodes tab\.
+
+```csharp
+public Microsoft.AspNetCore.Mvc.IActionResult SettingsNodesDownload();
+```
+
+#### Returns
+[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the download view, 404 when this host does not offer the Nodes tab, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodesPair()'></a>
+
+## UserController\.SettingsNodesPair\(\) Method
+
+Returns the Nodes view in pairing mode \- the page the tray's pairing link opens with a `code` query\. The code itself is not read here: what the pairing panel does with it is DiGi\-Organization/DiGi\.User\.WebAPI\.UI\#5\.
+
+```csharp
+public Microsoft.AspNetCore.Mvc.IActionResult SettingsNodesPair();
+```
+
+#### Returns
+[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Nodes view with [Pairing](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.SettingsNodesModel.Pairing 'DiGi\.User\.WebAPI\.UI\.Classes\.SettingsNodesModel\.Pairing') set, 404 when this host does not offer the tab, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsPage(string)'></a>
+
+## UserController\.SettingsPage\(string\) Method
+
+Answers everything a settings tab route must answer before its view: 404 for a tab this host does not offer in [SettingsTabs](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.SettingsTabs 'DiGi\.User\.WebAPI\.UI\.Classes\.UserWebAPIUIOptions\.SettingsTabs'), a redirect to the sign\-in page carrying this address as `returnUrl` when nobody is signed in, or null when the caller may return its view\.
+
+The tab check comes first, so a tab the host does not list is a 404 whatever the visitor holds. The `returnUrl` is the path the visitor asked for with its query string - a pairing code or a job id survives the sign-in round trip that way - and [Login\(string\)](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.Login(string) 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.Login\(string\)') accepts it only when `Url.IsLocalUrl` does, so it can never point at another site.
+
+```csharp
+private Microsoft.AspNetCore.Mvc.IActionResult? SettingsPage(string settingsTab);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsPage(string).settingsTab'></a>
+
+`settingsTab` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The key of the tab, one of [SettingsTab](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.SettingsTab 'DiGi\.User\.WebAPI\.UI\.Constants\.SettingsTab')\.
+
+#### Returns
+[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
+The result to answer with, or null when the caller returns its view\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.UserLoginParameter'></a>
 
@@ -571,3 +694,31 @@ public string? LastName { get; set; }
 
 #### Property Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions'></a>
+
+## UserWebAPIUIOptions Class
+
+The options a host sets for the shared settings pages this library serves \(D50\)\.
+
+Registered by [InitializeAsync\(this IServiceCollection\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Modify.InitializeAsync(thisMicrosoft.Extensions.DependencyInjection.IServiceCollection) 'DiGi\.User\.WebAPI\.UI\.Modify\.InitializeAsync\(this Microsoft\.Extensions\.DependencyInjection\.IServiceCollection\)'); a host changes them with `services.Configure<UserWebAPIUIOptions>(...)`.
+
+```csharp
+public class UserWebAPIUIOptions
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserWebAPIUIOptions
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.SettingsTabs'></a>
+
+## UserWebAPIUIOptions\.SettingsTabs Property
+
+Gets or sets the settings tabs this host offers: the keys of [SettingsTab](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.SettingsTab 'DiGi\.User\.WebAPI\.UI\.Constants\.SettingsTab')\. A tab that is not listed answers 404 and is missing from the tab bar; a host that sets nothing offers all three, so it behaves as it did before the tabs existed\.
+
+```csharp
+public string[] SettingsTabs { get; set; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')[\[\]](https://learn.microsoft.com/en-us/dotnet/api/system.array 'System\.Array')

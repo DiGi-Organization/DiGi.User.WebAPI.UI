@@ -1,0 +1,71 @@
+@{
+    // Rendered by UserController.SettingsIntegrations of DiGi.User.WebAPI.UI, which sends a visitor with no session to /login first.
+    // The access-token card moved here from the GIS host's Settings.cshtml (D50): the data-role hooks and the
+    // digiUser.setupAccessTokens('<section id>') call are unchanged, so wwwroot/js/user.js needs no change either.
+    ViewData["Title"] = "Settings";
+    ViewData["Description"] = "Manage the personal access tokens of your DigiProject account.";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+
+@await Html.PartialAsync("_SettingsTabs", "Integrations")
+
+<div class="settings-panel">
+    @* Personal access tokens: managed through DiGi.User.WebAPI.UI's /user/accesstokens relay (digiUser.setupAccessTokens). *@
+    <section id="gis-access-tokens" class="settings-card settings-card-narrow" aria-labelledby="gis-access-tokens-title">
+        <h1 id="gis-access-tokens-title" class="settings-title">Access tokens for AI models and scripts</h1>
+        <p>
+            A personal access token lets a script or an AI model read data as you, without signing in. Today a token
+            can read the Orto Data test areas and their label export, and nothing else. It cannot change any data,
+            and it stops working when it expires or when you revoke it.
+        </p>
+
+        @* maxlength matches DiGi.User.WebAPI Constants.AccessToken.NameMaxLength; the lifetimes stay within LifetimeDays_Maximum. *@
+        <form>
+            <label class="settings-field-label">Name
+                <input type="text" name="tokenName" maxlength="100" placeholder="For example: Claude" required />
+            </label>
+            <label class="settings-field-label">Expires after
+                <select name="tokenDays">
+                    <option value="30">30 days</option>
+                    <option value="90" selected>90 days</option>
+                    <option value="180">180 days</option>
+                    <option value="365">365 days</option>
+                </select>
+            </label>
+            <button type="submit" class="gis-button">Create token</button>
+        </form>
+
+        <div data-role="secret" class="settings-token-secret" hidden>
+            <label class="settings-field-label">Your new token - copy it now, it is not shown again
+                <input type="text" data-role="secret-value" readonly spellcheck="false" />
+            </label>
+            <button type="button" class="gis-button" data-role="copy">Copy</button>
+        </div>
+
+        <p data-role="status" role="status" aria-live="polite" hidden></p>
+
+        <h2 class="settings-token-heading">Active tokens</h2>
+        <ul data-role="list" class="settings-token-list"></ul>
+        <p data-role="empty" hidden>You have no active tokens.</p>
+
+        <details class="settings-token-help">
+            <summary>How an AI model uses a token</summary>
+            <p>Give the model the token and the addresses below. It sends the token in the <code>Authorization</code> header:</p>
+            <pre><code>Authorization: Bearer digi_pat_...</code></pre>
+            <p>Every test area, with its bounding box (JSON):</p>
+            <pre><code>GET https://api.digiproject.uk/gis/ortoarea/areas</code></pre>
+            <p>The label rows of every area in one CSV file, the same columns as Export CSV:</p>
+            <pre><code>GET https://api.digiproject.uk/gis/ortoarea/labelsexport</code></pre>
+            <p>One area only - its bounding box in EPSG:2180:</p>
+            <pre><code>GET https://api.digiproject.uk/gis/ortoarea/labelsexport?x_1=...&amp;y_1=...&amp;x_2=...&amp;y_2=...</code></pre>
+            <p>Treat the token like a password: anyone holding it can read this data as you.</p>
+        </details>
+    </section>
+</div>
+
+@section Scripts {
+    @* user.js is already loaded by the layout for the header control, so only the wiring is needed here. *@
+    <script>
+        digiUser.setupAccessTokens('gis-access-tokens');
+    </script>
+}

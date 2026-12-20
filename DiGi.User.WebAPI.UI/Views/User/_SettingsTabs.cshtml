@@ -1,0 +1,37 @@
+@* The tab bar of the settings pages (D50): a row of links, one per tab this host lists in UserWebAPIUIOptions.SettingsTabs,
+   with aria-current="page" on the active one. Pages, not client-side switching: every tab is its own server route, so a deep
+   link, a refresh and the back button all land on the right tab without any JavaScript state. *@
+@model string
+@inject Microsoft.Extensions.Options.IOptions<DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions> UserWebAPIUIOptions
+
+@* The stylesheet ships with this library and reaches the host's wwwroot through its CopyUserAssets target; the link lives in
+   this partial because every tab renders it and no host layout has a section for it. *@
+<link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
+
+<nav class="settings-tabs" aria-label="Settings">
+    @foreach (string settingsTab in UserWebAPIUIOptions.Value.SettingsTabs)
+    {
+        string href = settingsTab switch
+        {
+            DiGi.User.WebAPI.UI.Constants.SettingsTab.Account => "/settings/account",
+            DiGi.User.WebAPI.UI.Constants.SettingsTab.Integrations => "/settings/integrations",
+            DiGi.User.WebAPI.UI.Constants.SettingsTab.Nodes => "/settings/nodes",
+            _ => string.Empty
+        };
+
+        @* A key this host invented has no route, so it is not a link. *@
+        if (href.Length == 0)
+        {
+            continue;
+        }
+
+        if (settingsTab == Model)
+        {
+            <a class="settings-tab" href="@href" aria-current="page">@settingsTab</a>
+        }
+        else
+        {
+            <a class="settings-tab" href="@href">@settingsTab</a>
+        }
+    }
+</nav>

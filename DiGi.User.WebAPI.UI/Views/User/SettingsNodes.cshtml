@@ -1,0 +1,49 @@
+@model DiGi.User.WebAPI.UI.Classes.SettingsNodesModel
+@{
+    // Rendered by UserController.SettingsNodes, or by SettingsNodesPair with SettingsNodesModel.Pairing set - the page the
+    // tray's pairing link opens. The sections are the ones the Nodes tab is made of; their content (the machine list, the
+    // run form, the jobs, the activity and the limits) and the wiring - digiUser.setupNodes(...) in a Scripts section
+    // here - are DiGi-Organization/DiGi.User.WebAPI.UI#5.
+    ViewData["Title"] = "Settings";
+    ViewData["Description"] = "Run DiGi calculations on your own machines from your DigiProject account.";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+
+@await Html.PartialAsync("_SettingsTabs", "Nodes")
+
+<div class="settings-panel">
+    @if (Model.Pairing)
+    {
+        <section id="settings-nodes-pairing" class="settings-card settings-card-narrow" data-role="pairing">
+            <h2 class="settings-title">Pair a machine</h2>
+            <p class="settings-card-text">Enter the pairing code DiGi Node shows to add that machine to your account.</p>
+            <div data-role="pairing-form"></div>
+        </section>
+    }
+
+    <section id="settings-nodes-machines" class="settings-card" aria-labelledby="settings-nodes-machines-title">
+        <h1 id="settings-nodes-machines-title" class="settings-title">Machines</h1>
+        <p class="settings-card-text">Run DiGi calculations on your own computers.</p>
+        <div data-role="machines"></div>
+    </section>
+
+    <section id="settings-nodes-run" class="settings-card" aria-labelledby="settings-nodes-run-title">
+        <h2 id="settings-nodes-run-title" class="settings-title">Run a calculation</h2>
+        <div data-role="run"></div>
+    </section>
+
+    <section id="settings-nodes-jobs" class="settings-card" aria-labelledby="settings-nodes-jobs-title">
+        <h2 id="settings-nodes-jobs-title" class="settings-title">Jobs</h2>
+        <div data-role="jobs"></div>
+    </section>
+
+    <section id="settings-nodes-activity" class="settings-card" aria-labelledby="settings-nodes-activity-title">
+        <h2 id="settings-nodes-activity-title" class="settings-title">Activity</h2>
+        <div data-role="activity"></div>
+    </section>
+
+    <section id="settings-nodes-limits" class="settings-card" aria-labelledby="settings-nodes-limits-title">
+        <h2 id="settings-nodes-limits-title" class="settings-title">Limits and storage</h2>
+        <div data-role="limits"></div>
+    </section>
+</div>

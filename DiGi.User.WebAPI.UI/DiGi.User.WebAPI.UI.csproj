@@ -1,10 +1,15 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<!-- Razor class library (D50): ships the shared settings views (Views/User/Settings*), the tab bar partial and the
+     settings styles for every host. A host may override a view by placing its own at the same path. -->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
 		<OutputPath>..\bin\</OutputPath>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+		<!-- Compiles the .cshtml files into this assembly as MVC views, so a host that references only the DLL
+		     serves them; without it the Razor SDK compiles tag helpers only. -->
+		<AddRazorSupportForMvc>true</AddRazorSupportForMvc>
 	</PropertyGroup>
 
 	<!-- A library for UI web hosts (DiGi.WebAPI.UI, DiGi.GIS.WebAPI.UI), never a DiGi.WebAPI.WindowsService extension:

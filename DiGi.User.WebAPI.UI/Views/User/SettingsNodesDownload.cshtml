@@ -1,0 +1,22 @@
+@{
+    // Rendered by UserController.SettingsNodesDownload of DiGi.User.WebAPI.UI, which sends a visitor with no session to
+    // /login first. The download links and the current version are DiGi-Organization/DiGi.User.WebAPI.UI#5.
+    ViewData["Title"] = "Settings";
+    ViewData["Description"] = "Download DiGi Node and run DiGi calculations on your own computer.";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+
+@await Html.PartialAsync("_SettingsTabs", "Nodes")
+
+<div class="settings-panel">
+    <section id="settings-nodes-download" class="settings-card settings-card-narrow" aria-labelledby="settings-nodes-download-title">
+        <h1 id="settings-nodes-download-title" class="settings-title">Download DiGi Node</h1>
+        <p class="settings-card-text">
+            Install DiGi Node on a Windows computer you use, pair it with your account and it appears under
+            Machines - ready to run your calculations.
+        </p>
+        <div data-role="download"></div>
+
+        <a href="~/settings/nodes" class="settings-back">&#8592; Back to Machines</a>
+    </section>
+</div>
