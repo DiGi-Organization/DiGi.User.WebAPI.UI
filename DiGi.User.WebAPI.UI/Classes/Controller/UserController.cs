@@ -85,6 +85,27 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
 
+            // The address the browser signed in from, so the service counts failed attempts per client rather
+            // than per web server (DiGi-Organization/DiGi.User.WebAPI#6). X-Forwarded-For's first entry is what
+            // our proxy recorded for the browser; without one the connection says it all. A CF-Connecting-IP the
+            // browser sent to this host is never read: this host replaces it with what it resolved, so a forged
+            // value stops here and does not travel on. The client is created here and used only here - the
+            // factory hands out a new one per call - so a default header on it cannot outlive this request.
+            string? forwarded = Request.Headers["X-Forwarded-For"];
+            if (!string.IsNullOrWhiteSpace(forwarded))
+            {
+                int comma = forwarded.IndexOf(',');
+                string first = (comma < 0 ? forwarded : forwarded[..comma]).Trim();
+                if (System.Net.IPAddress.TryParse(first, out System.Net.IPAddress? parsed))
+                {
+                    httpClient.DefaultRequestHeaders.TryAddWithoutValidation("CF-Connecting-IP", parsed.ToString());
+                }
+            }
+            else if (HttpContext.Connection.RemoteIpAddress is not null)
+            {
+                httpClient.DefaultRequestHeaders.TryAddWithoutValidation("CF-Connecting-IP", HttpContext.Connection.RemoteIpAddress.ToString());
+            }
+
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.UserLoginUri, null, userLoginParameter, cancellationToken);
             if (userServiceResponse is null)
             {
@@ -99,6 +120,14 @@ namespace DiGi.User.WebAPI.UI.Classes
                 // A refusal is passed through as it stands - an upstream 500 is a server fault and must not be
                 // reported as a bad request, which would blame the caller for it. A 200 carrying no usable token is
                 // a broken contract rather than a refusal, so it is reported as a bad gateway.
+                //
+                // A 429 keeps its wait as well: the service says how long the failed attempts are counted for, and
+                // the page repeats that number instead of guessing one of its own (DiGi-Organization/DiGi.User.WebAPI#6).
+                if (userServiceResponse.StatusCode == StatusCodes.Status429TooManyRequests && !string.IsNullOrWhiteSpace(userServiceResponse.RetryAfter))
+                {
+                    Response.Headers["Retry-After"] = userServiceResponse.RetryAfter;
+                }
+
                 return StatusCode(userServiceResponse.StatusCode == StatusCodes.Status200OK ? StatusCodes.Status502BadGateway : userServiceResponse.StatusCode);
             }
 

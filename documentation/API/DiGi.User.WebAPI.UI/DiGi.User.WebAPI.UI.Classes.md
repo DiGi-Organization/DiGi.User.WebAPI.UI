@@ -447,9 +447,11 @@ public string? Password { get; set; }
 
 ## UserServiceResponse Class
 
-The outcome of a single request relayed to the user authentication service: the status it answered with, and the body it carried\.
+The outcome of a single request relayed to the user authentication service: the status it answered with, the body it carried, and the `Retry-After` header of an answer that names a wait\.
 
 For authentication the status is the answer. A refused credential (401) has to stay distinct from a faulting service (500) and from a service that could not be reached at all, because collapsing them reports an outage to the visitor as a wrong password and hides it from everyone else.
+
+The wait is carried as it arrived: a 429 for too many failed sign-in attempts (DiGi-Organization/DiGi.User.WebAPI#6) says how long, and the page repeats it rather than guessing a number of its own.
 
 ```csharp
 public class UserServiceResponse
@@ -458,28 +460,34 @@ public class UserServiceResponse
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserServiceResponse
 ### Constructors
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse.UserServiceResponse(int,string)'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse.UserServiceResponse(int,string,string)'></a>
 
-## UserServiceResponse\(int, string\) Constructor
+## UserServiceResponse\(int, string, string\) Constructor
 
 Initializes a new instance of the [UserServiceResponse](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserServiceResponse 'DiGi\.User\.WebAPI\.UI\.Classes\.UserServiceResponse') class\.
 
 ```csharp
-public UserServiceResponse(int statusCode, string? json=null);
+public UserServiceResponse(int statusCode, string? json=null, string? retryAfter=null);
 ```
 #### Parameters
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse.UserServiceResponse(int,string).statusCode'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse.UserServiceResponse(int,string,string).statusCode'></a>
 
 `statusCode` [System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
 
 The HTTP status code the service answered with\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse.UserServiceResponse(int,string).json'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse.UserServiceResponse(int,string,string).json'></a>
 
 `json` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 The response body, or null when the response carried none\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse.UserServiceResponse(int,string,string).retryAfter'></a>
+
+`retryAfter` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The value of the response's `Retry-After` header, or null when it carried none\.
 ### Properties
 
 <a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse.Json'></a>
@@ -490,6 +498,19 @@ Gets the response body, or null when the response carried none\.
 
 ```csharp
 public string? Json { get; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse.RetryAfter'></a>
+
+## UserServiceResponse\.RetryAfter Property
+
+Gets the value of the response's `Retry-After` header, or null when it carried none\.
+
+```csharp
+public string? RetryAfter { get; }
 ```
 
 #### Property Value

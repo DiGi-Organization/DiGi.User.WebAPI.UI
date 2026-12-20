@@ -56,7 +56,11 @@ namespace DiGi.User.WebAPI.UI
 
                 string json = await httpResponseMessage.Content.ReadAsStringAsync(cancellationToken);
 
-                return new UserServiceResponse((int)httpResponseMessage.StatusCode, string.IsNullOrWhiteSpace(json) ? null : json);
+                // The wait of a 429 is carried as it arrived, so the page repeats the service's number rather than
+                // guessing one of its own (DiGi-Organization/DiGi.User.WebAPI#6).
+                string? retryAfter = httpResponseMessage.Headers.TryGetValues("Retry-After", out System.Collections.Generic.IEnumerable<string>? values) ? string.Join(", ", values) : null;
+
+                return new UserServiceResponse((int)httpResponseMessage.StatusCode, string.IsNullOrWhiteSpace(json) ? null : json, retryAfter);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
