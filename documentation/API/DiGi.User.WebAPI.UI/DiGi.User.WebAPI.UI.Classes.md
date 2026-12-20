@@ -68,6 +68,19 @@ public string? Name { get; set; }
 #### Property Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Classes.UserAccessTokenParameter.Scope'></a>
+
+## UserAccessTokenParameter\.Scope Property
+
+Gets or sets the scope the page's scope choice sends \- the scope the token is created for, such as `gis.ortoarea.read` or `node.read`\. Null when the page sends none, and omitted from the relayed body then, so the service gives the token its default scope exactly as it did before the choice existed\.
+
+```csharp
+public string? Scope { get; set; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Classes.UserAccessTokenRevokeParameter'></a>
 
 ## UserAccessTokenRevokeParameter Class

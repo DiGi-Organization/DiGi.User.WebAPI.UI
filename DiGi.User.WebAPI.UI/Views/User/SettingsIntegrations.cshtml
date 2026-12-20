@@ -14,12 +14,13 @@
     <section id="gis-access-tokens" class="settings-card settings-card-narrow" aria-labelledby="gis-access-tokens-title">
         <h1 id="gis-access-tokens-title" class="settings-title">Access tokens for AI models and scripts</h1>
         <p>
-            A personal access token lets a script or an AI model read data as you, without signing in. Today a token
-            can read the Orto Data test areas and their label export, and nothing else. It cannot change any data,
-            and it stops working when it expires or when you revoke it.
+            A personal access token lets a script or an AI model read data as you, without signing in. It cannot
+            change any data, and it stops working when it expires or when you revoke it. What a token may read
+            is the scope chosen below.
         </p>
 
-        @* maxlength matches DiGi.User.WebAPI Constants.AccessToken.NameMaxLength; the lifetimes stay within LifetimeDays_Maximum. *@
+        @* maxlength matches DiGi.User.WebAPI Constants.AccessToken.NameMaxLength; the lifetimes stay within LifetimeDays_Maximum.
+           The scope values are the ones DiGi.User.WebAPI accepts; node.read is DiGi-Organization/DiGi.User.WebAPI#5. *@
         <form>
             <label class="settings-field-label">Name
                 <input type="text" name="tokenName" maxlength="100" placeholder="For example: Claude" required />
@@ -32,6 +33,19 @@
                     <option value="365">365 days</option>
                 </select>
             </label>
+            <label class="settings-field-label">Scope
+                <select name="tokenScope">
+                    <option value="gis.ortoarea.read" selected>Orto Data test areas - read</option>
+                    <option value="node.read">Machines, jobs and events - read</option>
+                </select>
+            </label>
+
+            <p class="settings-field-hint">
+                The first scope lets the token read the Orto Data test areas and their label export. The second
+                lets it read your machines with their specifications and fit, your jobs, workflows and events -
+                never events of severity Security. A token only ever reads: it starts and changes nothing.
+            </p>
+
             <button type="submit" class="gis-button">Create token</button>
         </form>
 

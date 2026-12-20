@@ -131,6 +131,13 @@
     background: var(--bg-table-zebra, #f8f9fa);
 }
 
+/* Plain-words explanation under a field - the scope choice of the Integrations tab. */
+.settings-field-hint {
+    margin: -0.25rem 0 1rem;
+    font-size: 0.875rem;
+    color: var(--text-muted, #666);
+}
+
 /* --- Access-token card (Integrations tab) --- */
 .settings-token-secret {
     display: flex;
