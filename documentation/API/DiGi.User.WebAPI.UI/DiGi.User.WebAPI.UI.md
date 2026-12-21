@@ -83,6 +83,31 @@ public static class Query
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Query
 ### Methods
 
+<a name='DiGi.User.WebAPI.UI.Query.ClientAddress(thisMicrosoft.AspNetCore.Http.HttpContext)'></a>
+
+## Query\.ClientAddress\(this HttpContext\) Method
+
+The address of the browser a request came from, as the sign\-in relay passes it on to the user authentication service \([ClientAddressHeaderName](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.ClientAddressHeaderName 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.ClientAddressHeaderName')\)\.
+
+The `CF-Connecting-IP` the request carries: Cloudflare, in front of every public host, sets it to the address it received the request from and refuses a request that already carries one, so a browser cannot choose it. Without one - a request that did not pass Cloudflare - the address of the connection. `X-Forwarded-For` is never read: Cloudflare appends to a value the browser sent, so its first entry is the browser's own choice (DiGi-Organization/DiGi.User.WebAPI.UI#18).
+
+IPv4-mapped IPv6 is answered in its plain IPv4 form, so one browser is one address to the service.
+
+```csharp
+public static string? ClientAddress(this Microsoft.AspNetCore.Http.HttpContext? httpContext);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.ClientAddress(thisMicrosoft.AspNetCore.Http.HttpContext).httpContext'></a>
+
+`httpContext` [Microsoft\.AspNetCore\.Http\.HttpContext](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpcontext 'Microsoft\.AspNetCore\.Http\.HttpContext')
+
+The request\. This value can be null\.
+
+#### Returns
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
+The browser's address, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the request names none\.
+
 <a name='DiGi.User.WebAPI.UI.Query.TokenString(thisstring)'></a>
 
 ## Query\.TokenString\(this string\) Method

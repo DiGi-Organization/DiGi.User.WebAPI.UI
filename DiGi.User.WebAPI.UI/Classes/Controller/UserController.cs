@@ -165,24 +165,19 @@ namespace DiGi.User.WebAPI.UI.Classes
             HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
 
             // The address the browser signed in from, so the service counts failed attempts per client rather
-            // than per web server (DiGi-Organization/DiGi.User.WebAPI#6). X-Forwarded-For's first entry is what
-            // our proxy recorded for the browser; without one the connection says it all. A CF-Connecting-IP the
-            // browser sent to this host is never read: this host replaces it with what it resolved, so a forged
-            // value stops here and does not travel on. The client is created here and used only here - the
-            // factory hands out a new one per call - so a default header on it cannot outlive this request.
-            string? forwarded = Request.Headers["X-Forwarded-For"];
-            if (!string.IsNullOrWhiteSpace(forwarded))
+            // than per web server (DiGi-Organization/DiGi.User.WebAPI#6). It travels in a header of our own: the
+            // service sits behind Cloudflare, which refuses a request that already carries CF-Connecting-IP (403,
+            // error 1000), so that header broke every sign-in (DiGi-Organization/DiGi.User.WebAPI.UI#18). The
+            // browser's address is the CF-Connecting-IP this host received - Cloudflare sets it and refuses one a
+            // browser sends - or the connection's address without one. X-Forwarded-For is not read: Cloudflare
+            // appends to a value the browser sent, so its first entry is the browser's choice. A value the browser
+            // put in X-DiGi-Client-IP is never passed on: the header is written here from what was resolved. The
+            // client is created here and used only here - the factory hands out a new one per call - so a default
+            // header on it cannot outlive this request.
+            string? clientAddress = HttpContext.ClientAddress();
+            if (clientAddress is not null)
             {
-                int comma = forwarded.IndexOf(',');
-                string first = (comma < 0 ? forwarded : forwarded[..comma]).Trim();
-                if (System.Net.IPAddress.TryParse(first, out System.Net.IPAddress? parsed))
-                {
-                    httpClient.DefaultRequestHeaders.TryAddWithoutValidation("CF-Connecting-IP", parsed.ToString());
-                }
-            }
-            else if (HttpContext.Connection.RemoteIpAddress is not null)
-            {
-                httpClient.DefaultRequestHeaders.TryAddWithoutValidation("CF-Connecting-IP", HttpContext.Connection.RemoteIpAddress.ToString());
+                httpClient.DefaultRequestHeaders.TryAddWithoutValidation(Constants.Default.ClientAddressHeaderName, clientAddress);
             }
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.UserLoginUri, null, userLoginParameter, cancellationToken);
@@ -207,7 +202,15 @@ namespace DiGi.User.WebAPI.UI.Classes
                     Response.Headers["Retry-After"] = userServiceResponse.RetryAfter;
                 }
 
-                return StatusCode(userServiceResponse.StatusCode == StatusCodes.Status200OK ? StatusCodes.Status502BadGateway : userServiceResponse.StatusCode);
+                // A 403 is none of the service's answers to user/login (200, 401, 429, 500): it is the edge proxy
+                // refusing the relay's request before the service saw it, and passing it on would read as a refused
+                // password on the page (DiGi-Organization/DiGi.User.WebAPI.UI#18). It is the gateway's failure.
+                if (userServiceResponse.StatusCode == StatusCodes.Status200OK || userServiceResponse.StatusCode == StatusCodes.Status403Forbidden)
+                {
+                    return StatusCode(StatusCodes.Status502BadGateway);
+                }
+
+                return StatusCode(userServiceResponse.StatusCode);
             }
 
             Response.Cookies.Append(Constants.Default.UserTokenCookieName, tokenString, Create.UserTokenCookieOptions());
@@ -298,7 +301,15 @@ namespace DiGi.User.WebAPI.UI.Classes
                 // cookie that every later call would be refused for while the header still claims a session.
                 Response.Cookies.Delete(Constants.Default.UserTokenCookieName, Create.UserTokenCookieOptions());
 
-                return StatusCode(userServiceResponse.StatusCode == StatusCodes.Status200OK ? StatusCodes.Status502BadGateway : userServiceResponse.StatusCode);
+                // A 403 is none of the service's answers to user/login (200, 401, 429, 500): it is the edge proxy
+                // refusing the relay's request before the service saw it, and passing it on would read as a refused
+                // password on the page (DiGi-Organization/DiGi.User.WebAPI.UI#18). It is the gateway's failure.
+                if (userServiceResponse.StatusCode == StatusCodes.Status200OK || userServiceResponse.StatusCode == StatusCodes.Status403Forbidden)
+                {
+                    return StatusCode(StatusCodes.Status502BadGateway);
+                }
+
+                return StatusCode(userServiceResponse.StatusCode);
             }
 
             Response.Cookies.Append(Constants.Default.UserTokenCookieName, tokenString_New, Create.UserTokenCookieOptions());

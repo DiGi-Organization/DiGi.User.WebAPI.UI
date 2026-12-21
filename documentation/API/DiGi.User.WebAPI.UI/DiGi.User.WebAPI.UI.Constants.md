@@ -16,6 +16,21 @@ public static class Default
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Default
 ### Fields
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.ClientAddressHeaderName'></a>
+
+## Default\.ClientAddressHeaderName Field
+
+The request header the relay names the signing\-in browser's address in, for the service's limit on sign\-in attempts\. It must match `Constants.SignIn.ClientAddressHeaderName` of DiGi\.User\.WebAPI, which reads it only from the web servers named in its `DIGI_TRUSTED_RELAYS`\.
+
+Not `CF-Connecting-IP`: the service is behind Cloudflare, which refuses a request that already carries that header (403, error 1000) - it broke every sign-in (DiGi-Organization/DiGi.User.WebAPI.UI#18).
+
+```csharp
+public const string ClientAddressHeaderName = "X-DiGi-Client-IP";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.HttpClientName'></a>
 
 ## Default\.HttpClientName Field

@@ -52,6 +52,12 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string UserSessionUri = UserWebAPIUri + "/user/session";
 
         /// <summary>
+        /// The request header the relay names the signing-in browser's address in, for the service's limit on sign-in attempts. It must match <c>Constants.SignIn.ClientAddressHeaderName</c> of DiGi.User.WebAPI, which reads it only from the web servers named in its <c>DIGI_TRUSTED_RELAYS</c>.
+        /// <para>Not <c>CF-Connecting-IP</c>: the service is behind Cloudflare, which refuses a request that already carries that header (403, error 1000) - it broke every sign-in (DiGi-Organization/DiGi.User.WebAPI.UI#18).</para>
+        /// </summary>
+        public const string ClientAddressHeaderName = "X-DiGi-Client-IP";
+
+        /// <summary>
         /// The name of the cookie a host keeps a visitor's session token in.
         /// <para>The token never reaches the browser as a value: the cookie is written HttpOnly by the server and read back by it on every relayed request, so a script on the page cannot read, copy or leak it. See <see cref="Create.UserTokenCookieOptions"/>.</para>
         /// <para>Every host uses the same name, and that is safe only because the cookie is host-only: gis.digiproject.uk and digi.digiproject.uk each hold their own and never see the other's.</para>
