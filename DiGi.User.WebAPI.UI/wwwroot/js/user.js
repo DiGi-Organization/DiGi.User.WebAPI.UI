@@ -897,6 +897,40 @@ const digiUser = (function () {
         13: 'Expired'
     };
 
+    // Why a job was last interrupted, or why it ended (the server's NodeJobReason); 0 says nothing.
+    const nodeJobReasonTexts = {
+        1: 'cancelled by you',
+        2: 'cancelled by the machine\u2019s owner',
+        3: 'access to the machine ended',
+        4: 'the machine was removed',
+        5: 'the machine went offline',
+        6: 'Windows was shut down',
+        7: 'the PC went to sleep',
+        8: 'DiGi Node was closed on the machine',
+        9: 'DiGi Node was updated',
+        10: 'another machine finished it',
+        11: 'over the time limit',
+        12: 'the script crashed',
+        13: 'the script failed a check',
+        14: 'memory was needed on the PC',
+        15: 'the PC was in use',
+        16: 'handed back',
+        17: 'the request was denied',
+        18: 'the request was not answered in time',
+        19: 'AI requests are paused',
+        20: 'the account was deleted',
+        21: 'this version of the script is disabled',
+        22: 'cancelled at the machine',
+        23: 'the GPU could not be used',
+        24: 'the output does not match the script',
+        25: 'the output is over the limit',
+        26: 'the storage quota is used up',
+        27: 'stopped by the operator',
+        28: 'the battery ran low',
+        29: 'it waited too long for a machine',
+        30: 'it needed more than its memory limit'
+    };
+
     // The marks of a fit verdict (the server's NodeFit): fits, below recommended, below a minimum.
     // The mark and its meaning travel together in the title, so nobody depends on the symbol alone.
     const nodeFitMarks = {
@@ -1265,6 +1299,60 @@ const digiUser = (function () {
         }
 
         return `${Math.round(hours / 24)} days ago`;
+    }
+
+    // A span of time: "45 s", "6 min", "2 h 5 min", "3 days".
+    function formatDuration(milliseconds) {
+        if (!Number.isFinite(milliseconds) || milliseconds < 0) {
+            return '\u2014';
+        }
+
+        const seconds = Math.round(milliseconds / 1000);
+        if (seconds < 60) {
+            return `${seconds} s`;
+        }
+
+        const minutes = Math.round(seconds / 60);
+        if (minutes < 60) {
+            return `${minutes} min`;
+        }
+
+        const hours = Math.floor(minutes / 60);
+        return hours < 48 ? `${hours} h ${minutes % 60} min` : `${Math.round(hours / 24)} days`;
+    }
+
+    function formatDateTime(value) {
+        const time = value ? Date.parse(value) : NaN;
+        return Number.isNaN(time) ? '\u2014' : new Date(time).toLocaleString();
+    }
+
+    // The status of a job as a person reads it, the cases of 10 §2.3 spelled out.
+    function nodeJobStatusText(job, machineName) {
+        const total = job.ProgressTotal;
+        const current = job.ProgressCurrent;
+
+        if (job.Status === 5) {
+            const since = Date.parse(job.InterruptedAt || '');
+            return `Waiting for ${machineName} to reconnect${Number.isNaN(since) ? '' : ` (${formatDuration(Date.now() - since)})`}`;
+        }
+
+        if (job.Status === 1) {
+            if (job.Reason === 16) {
+                return 'Handed back. Queued again';
+            }
+
+            return job.CheckpointSeq > 0 && total > 0 && Number.isFinite(current)
+                ? `Queued (resumes from ${Math.round((current / total) * 100)} %)`
+                : 'Queued';
+        }
+
+        if (job.Status === 12 && (job.Reason === 2 || job.Reason === 22)) {
+            return job.Reason === 2 ? 'Cancelled by the machine\u2019s owner' : 'Cancelled at the machine';
+        }
+
+        const status = nodeJobStatusTexts[job.Status] || 'Unknown';
+        const reason = job.Status === 11 || job.Status === 13 ? nodeJobReasonTexts[job.Reason] : '';
+        return reason ? `${status} (${reason})` : status;
     }
 
     /**
@@ -2454,13 +2542,193 @@ const digiUser = (function () {
     }
 
     /**
-     * Wires the Jobs section of the Nodes tab: the job list with its progress and its Cancel and
-     * Run again buttons, and the run form - its fields generated from the chosen script's parameter
+     * Builds the details of one job: package, machine, timings, error, the result as a collapsed tree
+     * (the host's json-tree.js, imported when a result is first shown), the last 200 log lines and the
+     * job's history in the server's own words. Everything from the server is written as text.
+     *
+     * @param {{treeUrl: string, packageOf: function(string): Object, machineOf: function(string): string}} context - What the panel reads from the list around it.
+     * @returns {{element: HTMLElement, refresh: function(Object): Promise<void>}} The panel; refresh reads again only what may have changed.
+     */
+    function createNodeJobDetails(context) {
+        const element = createNodeElement('div', 'digi-node-job-details');
+        element.hidden = true;
+
+        const note = createNodeElement('p', 'settings-field-hint');
+        note.setAttribute('role', 'status');
+        note.textContent = 'Loading\u2026';
+        const facts = createNodeElement('div', 'digi-node-job-facts');
+        const errorElement = createNodeElement('p', 'digi-node-job-error text-danger');
+        errorElement.hidden = true;
+
+        function block(title, content) {
+            const wrapper = createNodeElement('div', 'digi-node-job-block');
+            const heading = createNodeElement('div', 'digi-node-detail-label');
+            heading.textContent = title;
+            wrapper.append(heading, content);
+            wrapper.hidden = true;
+            return wrapper;
+        }
+
+        const resultElement = createNodeElement('div', 'digi-node-job-result');
+        const resultBlock = block('Result', resultElement);
+        const logElement = createNodeElement('pre', 'digi-node-log');
+        logElement.tabIndex = 0;
+        const logBlock = block('Log (last 200 lines)', logElement);
+        const historyElement = createNodeElement('ul', 'digi-node-history');
+        const historyBlock = block('History', historyElement);
+        element.append(note, facts, errorElement, resultBlock, logBlock, historyBlock);
+
+        let loading = false;
+        let loaded = '';
+        let historyLoaded = '';
+        let resultShown = null;
+
+        function showFacts(job) {
+            facts.textContent = '';
+
+            function fact(label, value) {
+                if (!value) {
+                    return;
+                }
+
+                const line = createNodeElement('div', 'digi-node-detail');
+                const labelElement = createNodeElement('span', 'digi-node-detail-label');
+                labelElement.textContent = label;
+                const valueElement = createNodeElement('span', 'digi-node-detail-value');
+                valueElement.textContent = value;
+                line.append(labelElement, valueElement);
+                facts.appendChild(line);
+            }
+
+            const nodePackage = context.packageOf(job.PackageId);
+            const machineId = job.ClaimedNodeId || job.NodeId;
+            const started = Date.parse(job.StartedAt || '');
+            const finished = Date.parse(job.FinishedAt || '');
+            const reason = job.Status === 10 ? '' : (nodeJobReasonTexts[job.Reason] || '');
+
+            fact('Script', nodePackage ? `${nodePackage.name}${nodePackage.version ? ` ${nodePackage.version}` : ''}` : job.PackageId);
+            fact('Script hash', nodePackage ? nodePackage.sha256 : '');
+            fact('Machine', machineId ? context.machineOf(machineId) : 'Any machine (none yet)');
+            fact('Reason', reason ? reason.charAt(0).toUpperCase() + reason.slice(1) : '');
+            fact('Created', formatDateTime(job.CreatedAt));
+            fact('Started', Number.isNaN(started) ? '' : formatDateTime(job.StartedAt));
+            fact('Finished', Number.isNaN(finished) ? '' : `${formatDateTime(job.FinishedAt)}${job.FinishedLate ? ' (finished late)' : ''}`);
+            fact('Waited', Number.isNaN(started) ? '' : formatDuration(started - Date.parse(job.CreatedAt || '')));
+            fact(Number.isNaN(finished) ? 'Running for' : 'Ran for',
+                Number.isNaN(started) || (Number.isNaN(finished) && job.Status !== 3 && job.Status !== 4) ? '' : formatDuration((Number.isNaN(finished) ? Date.now() : finished) - started));
+            fact('Attempts', job.Attempts > 1 ? String(job.Attempts) : '');
+
+            const error = [job.ErrorType, job.ErrorMessage].filter(Boolean).join(': ');
+            errorElement.textContent = error;
+            errorElement.hidden = !error;
+        }
+
+        async function showResult(resultJson) {
+            if (resultJson === resultShown) {
+                return;
+            }
+
+            resultShown = resultJson;
+            resultElement.textContent = '';
+            resultBlock.hidden = !resultJson;
+            if (!resultJson) {
+                return;
+            }
+
+            try {
+                const value = JSON.parse(resultJson);
+                const module = await import(context.treeUrl);
+                const tree = new module.JsonTree();
+                tree.setData(value);
+                resultElement.appendChild(tree.element);
+            } catch (error) {
+                console.error('Error showing the result of a job:', error);
+                const raw = createNodeElement('pre', 'digi-node-log');
+                raw.textContent = resultJson;
+                resultElement.appendChild(raw);
+            }
+        }
+
+        function showLog(lines) {
+            const value = (lines || []).slice(-200).join('\n');
+            logBlock.hidden = !value;
+            if (logElement.textContent === value) {
+                return;
+            }
+
+            // A reader at the end follows the new lines; one who scrolled up stays where they are.
+            const atEnd = !logElement.textContent || logElement.scrollTop + logElement.clientHeight >= logElement.scrollHeight - 4;
+            logElement.textContent = value;
+            if (atEnd) {
+                logElement.scrollTop = logElement.scrollHeight;
+            }
+        }
+
+        async function showHistory(job) {
+            const signature = `${job.Status}|${job.Reason}|${job.Attempts}|${job.ClaimedNodeId}`;
+            if (signature === historyLoaded) {
+                return;
+            }
+
+            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/events?jobId=${encodeURIComponent(job.Id)}&take=50`);
+            if (!result.ok || !result.data) {
+                return;
+            }
+
+            historyLoaded = signature;
+            historyElement.textContent = '';
+            const events = (result.data.NodeEvents || []).slice().reverse();
+            for (const event of events) {
+                const line = document.createElement('li');
+                line.textContent = `${formatDateTime(event.CreatedAt)} \u2014 ${event.Text || ''}`;
+                historyElement.appendChild(line);
+            }
+
+            historyBlock.hidden = events.length === 0;
+        }
+
+        // A job that runs writes new log lines; any other is read again only when the list says it changed.
+        async function refresh(job) {
+            const signature = `${job.Status}|${job.Reason}|${job.ProgressCurrent}|${job.Attempts}|${job.FinishedAt}`;
+            const running = job.Status === 2 || job.Status === 3 || job.Status === 4;
+            if (loading || (signature === loaded && !running)) {
+                return;
+            }
+
+            loading = true;
+            try {
+                const result = await fetchNodeJson(`${baseUrl()}/user/nodes/jobs/item?id=${encodeURIComponent(job.Id)}`);
+                const details = result.ok ? result.data : null;
+                if (!details || !details.NodeJob) {
+                    note.textContent = result.status === 404 ? 'This job no longer exists.' : 'The details could not be read. They are asked for again.';
+                    note.hidden = false;
+                    return;
+                }
+
+                loaded = signature;
+                note.hidden = true;
+                showFacts(details.NodeJob);
+                showLog(details.LogLines);
+                await showResult(details.NodeJob.ResultJson);
+                await showHistory(details.NodeJob);
+            } finally {
+                loading = false;
+            }
+        }
+
+        return { element: element, refresh: refresh };
+    }
+
+    /**
+     * Wires the Jobs section of the Nodes tab: the job list (the newest 20, "Show more" up to 200)
+     * with its progress, its Cancel and Run again buttons and the expandable details of each job -
+     * /settings/nodes?job=<id> opens that one even when it is not among the newest - and the run form - its fields generated from the chosen script's parameter
      * schema, and its machine picker with the fit marks of that script (fits, below recommended with
      * the reason, or below a minimum, greyed out), straight from the server's fit route.
      *
-     * Expected hooks inside sectionId: [data-role="list"], [data-role="empty"], [data-role="status"],
-     * and for the run form: [data-role="run-form"], [data-role="run-empty"] (shown with no machine),
+     * Expected hooks inside sectionId: [data-role="list"] (its data-json-tree names the host's
+     * json-tree.js), [data-role="empty"], [data-role="status"], [data-role="more"] (button),
+     * [data-role="job-missing"] (shown when the linked job does not exist), and for the run form: [data-role="run-form"], [data-role="run-empty"] (shown with no machine),
      * [data-role="run-script"] (select), [data-role="run-requirements"], [data-role="run-parameters"]
      * (the generated fields), [data-role="run-json"] holding [data-role="run-input"] (the input as JSON,
      * for a schema the form cannot show), [data-role="run-machine"] (select), [data-role="run-fit"]
@@ -2494,7 +2762,44 @@ const digiUser = (function () {
 
         // Names by id; null marks an id the server no longer lists, so it is not asked for again.
         const machineNames = {};
-        const packageNames = {};
+        const packageInfos = {};
+
+        const moreButton = section.querySelector('[data-role="more"]');
+        const missingElement = section.querySelector('[data-role="job-missing"]');
+        const context = {
+            treeUrl: (listElement && listElement.getAttribute('data-json-tree')) || `${baseUrl()}/js/json-tree.js`,
+            packageOf: function (id) { return packageInfos[id] || null; },
+            machineOf: function (id) { return machineNames[id] || 'Removed machine'; }
+        };
+
+        // ?job=<id> (10 §2.3): that job stands in the list, open, however old it is.
+        const linkedParameter = (new URLSearchParams(window.location.search).get('job') || '').toLowerCase();
+        const linkedJobId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(linkedParameter) ? linkedParameter : '';
+        let linkedJob = null;
+        let linkedMissing = false;
+        let linkedShown = false;
+        let takeCount = 20;
+
+        function isLinked(job) {
+            return !!linkedJobId && (job.Id || '').toLowerCase() === linkedJobId;
+        }
+
+        // A finished job no longer changes, so it is read once.
+        async function readLinkedJob() {
+            if (linkedJob && linkedJob.Status >= 10) {
+                return linkedJob;
+            }
+
+            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/jobs/item?id=${linkedJobId}`);
+            if (result.ok && result.data && result.data.NodeJob) {
+                linkedJob = result.data.NodeJob;
+            } else if (result.status === 404) {
+                linkedJob = null;
+                linkedMissing = true;
+            }
+
+            return linkedJob;
+        }
 
         const rows = listElement ? createNodeRows(listElement, createJobRow) : null;
         const poll = createNodePoll(section, 10 * 1000, load);
@@ -2529,12 +2834,27 @@ const digiUser = (function () {
                 loadPackages();
             }
 
-            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/jobs?take=20`);
+            const take = takeCount;
+            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/jobs?take=${take}`);
             if (!result.ok) {
                 return null;
             }
 
-            const jobs = (result.data && result.data.NodeJobs) || [];
+            const jobs = ((result.data && result.data.NodeJobs) || []).slice();
+            if (moreButton) {
+                moreButton.hidden = !(jobs.length >= take && take < 200);
+            }
+
+            if (linkedJobId && !linkedMissing && !jobs.some(isLinked)) {
+                const linked = await readLinkedJob();
+                if (linked) {
+                    jobs.unshift(linked);
+                }
+            }
+
+            if (missingElement) {
+                missingElement.hidden = !linkedMissing;
+            }
 
             // The Machines section names the machines; waiting for it saves a second read of the same list.
             if (nodeListAnnounced && overviews === null) {
@@ -2547,13 +2867,22 @@ const digiUser = (function () {
                     return { id: machine.Id, name: machine.DisplayName || machine.MachineName || 'Machine' };
                 });
 
-            await readNames(packageNames, jobs.map(function (job) { return job.PackageId; }),
+            await readNames(packageInfos, jobs.map(function (job) { return job.PackageId; }),
                 '/user/nodes/packages', 'NodePackages', function (nodePackage) {
-                    return { id: nodePackage.Id, name: (nodePackage.Manifest || {}).Name || 'Script' };
+                    const manifest = nodePackage.Manifest || {};
+                    return { id: nodePackage.Id, name: { name: manifest.Name || 'Script', version: manifest.Version || '', sha256: nodePackage.Sha256 || '' } };
                 });
 
             if (rows) {
                 rows.show(jobs, function (job) { return job.Id || ''; });
+
+                const linkedRow = linkedShown ? null : jobs.find(isLinked);
+                if (linkedRow) {
+                    linkedShown = true;
+                    const row = rows.get(linkedRow.Id);
+                    row.open();
+                    row.element.scrollIntoView({ block: 'center' });
+                }
             }
 
             if (emptyElement) {
@@ -2577,7 +2906,27 @@ const digiUser = (function () {
             let job = {};
 
             const row = createNodeElement('div', 'digi-node-job');
-            const title = createNodeElement('div', 'digi-node-job-head');
+            const head = createNodeElement('div', 'digi-node-job-head');
+            const title = document.createElement('span');
+            const toggle = createNodeElement('button', 'digi-node-icon digi-node-toggle');
+            toggle.type = 'button';
+            toggle.textContent = '\u25be';
+            toggle.setAttribute('aria-label', 'Details of the job');
+            toggle.title = 'Details';
+            toggle.setAttribute('aria-expanded', 'false');
+            head.append(title, toggle);
+
+            const details = createNodeJobDetails(context);
+
+            function setOpen(open) {
+                details.element.hidden = !open;
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (open) {
+                    details.refresh(job);
+                }
+            }
+
+            toggle.addEventListener('click', function () { setOpen(details.element.hidden); });
 
             const progress = createNodeElement('div', 'digi-node-job-progress');
             const bar = createNodeElement('div', 'digi-load-bar');
@@ -2603,15 +2952,21 @@ const digiUser = (function () {
                 await poll.refresh();
             });
 
-            row.append(title, progress, message, cancelButton, rerunButton);
+            row.append(head, progress, message, cancelButton, rerunButton, details.element);
 
             function update(value) {
                 job = value;
                 row.setAttribute('data-job-id', job.Id || '');
 
                 const machineId = job.ClaimedNodeId || job.NodeId;
-                const machineName = machineId ? (machineNames[machineId] || 'Removed machine') : 'Any machine';
-                title.textContent = `${packageNames[job.PackageId] || job.PackageId || 'Script'} \u00b7 ${machineName} \u00b7 ${nodeJobStatusTexts[job.Status] || 'Unknown'}`;
+                const machineName = machineId ? context.machineOf(machineId) : 'Any machine';
+                const packageName = (context.packageOf(job.PackageId) || {}).name || job.PackageId || 'Script';
+
+                // A job waiting for its machine names it in the status already.
+                title.textContent = [packageName, job.Status === 5 ? '' : machineName, nodeJobStatusText(job, machineName)].filter(Boolean).join(' \u00b7 ');
+                if (!details.element.hidden) {
+                    details.refresh(job);
+                }
 
                 const total = job.ProgressTotal;
                 const current = job.ProgressCurrent;
@@ -2633,7 +2988,16 @@ const digiUser = (function () {
                 rerunButton.hidden = !(job.Status === 11 || job.Status === 12 || job.Status === 13);
             }
 
-            return { element: row, update: update };
+            return { element: row, update: update, open: function () { setOpen(true); } };
+        }
+
+        if (moreButton) {
+            moreButton.addEventListener('click', async function () {
+                takeCount = Math.min(takeCount + 20, 200);
+                moreButton.disabled = true;
+                await poll.refresh();
+                moreButton.disabled = false;
+            });
         }
 
         // The run form. null means not read yet: the scripts, the machines, the verdicts of the chosen script.

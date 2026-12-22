@@ -1,4 +1,5 @@
 @model DiGi.User.WebAPI.UI.Classes.SettingsNodesModel
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersionProvider
 @{
     // Rendered by UserController.SettingsNodes, or by SettingsNodesPair with SettingsNodesModel.Pairing set - the page the
     // tray's pairing link opens. The data-role hooks are what the digiUser.setupNode... functions of wwwroot/js/user.js
@@ -85,8 +86,11 @@
         <section id="settings-nodes-jobs" class="settings-card" aria-labelledby="settings-nodes-jobs-title">
             <h2 id="settings-nodes-jobs-title" class="settings-title">Jobs</h2>
             <p data-role="status" role="status" aria-live="polite" hidden></p>
+            <p data-role="job-missing" hidden>The linked job no longer exists.</p>
             <p data-role="empty" hidden>No jobs yet.</p>
-            <div data-role="list"></div>
+            @* The result of a job is shown by the host's copy of json-tree.js, imported when first needed. *@
+            <div data-role="list" data-json-tree="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/json-tree.js"))"></div>
+            <button type="button" class="gis-button" data-role="more" hidden>Show more</button>
         </section>
     </div>
 
