@@ -242,6 +242,14 @@
     border-bottom: 1px solid var(--border-color-light, #e0e0e0);
 }
 
+/* The rows are kept between polls, so their parts are hidden rather than removed; a display rule of the
+   host's styles must not bring one back. */
+.digi-node-row [hidden],
+.digi-node-job [hidden],
+.digi-node-event [hidden] {
+    display: none !important;
+}
+
 .digi-node-row-head,
 .digi-node-job-head,
 .digi-node-event-head {
@@ -260,7 +268,6 @@
 .digi-node-seen,
 .digi-node-event-time,
 .digi-node-event-actor,
-.digi-node-event-category,
 .digi-node-setting-range,
 .digi-node-setting-usage {
     color: var(--text-muted, #666);

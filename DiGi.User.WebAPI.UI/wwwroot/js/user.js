@@ -488,6 +488,36 @@ const digiUser = (function () {
     }
 
     /**
+     * Copies the value of a field, inside the click that asked for it.
+     *
+     * The asynchronous clipboard API is refused when the document is not focused, in an embedded browser or
+     * outside a secure context. Selecting the field alone copies nothing, so the refusal falls back to the
+     * synchronous copy of the selected field.
+     *
+     * @param {HTMLInputElement|HTMLTextAreaElement} field - The field holding the text.
+     * @returns {Promise<boolean>} Whether the text reached the clipboard; when not, the field is left selected.
+     */
+    async function copyFieldText(field) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+                await navigator.clipboard.writeText(field.value);
+                return true;
+            } catch (error) {
+                // The synchronous copy below.
+            }
+        }
+
+        field.focus();
+        field.select();
+        field.setSelectionRange(0, field.value.length);
+        try {
+            return document.execCommand('copy');
+        } catch (error) {
+            return false;
+        }
+    }
+
+    /**
      * Wires the personal access token section of the settings page: lists the visitor's active tokens, creates
      * one (showing its secret this once), and revokes one.
      *
@@ -653,29 +683,7 @@ const digiUser = (function () {
 
         if (copyButton && secretInput) {
             copyButton.addEventListener('click', async function () {
-                // The asynchronous clipboard API is refused when the document is not focused, in an embedded
-                // browser or outside a secure context. Selecting the field alone copies nothing, so the refusal
-                // falls back to the synchronous copy of the selected field, still inside the click.
-                let copied = false;
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    try {
-                        await navigator.clipboard.writeText(secretInput.value);
-                        copied = true;
-                    } catch (error) {
-                        copied = false;
-                    }
-                }
-
-                if (!copied) {
-                    secretInput.focus();
-                    secretInput.select();
-                    secretInput.setSelectionRange(0, secretInput.value.length);
-                    try {
-                        copied = document.execCommand('copy');
-                    } catch (error) {
-                        copied = false;
-                    }
-                }
+                const copied = await copyFieldText(secretInput);
 
                 copyButton.textContent = copied ? 'Copied' : 'Copy';
                 showStatus(copied
@@ -897,6 +905,18 @@ const digiUser = (function () {
         3: { mark: '\u2717', meaning: 'Below a minimum' }
     };
 
+    // The names of the event categories, as the events route takes them (the server's NodeEventCategory).
+    const nodeCategoryNames = {
+        1: 'Security',
+        2: 'Decisions',
+        3: 'Jobs',
+        4: 'Interruptions',
+        5: 'Machines',
+        6: 'Sharing',
+        7: 'Info',
+        8: 'Operator'
+    };
+
     // The labels of the event categories and actors (the server's NodeEventCategory and NodeEventActor).
     const nodeCategoryTexts = {
         1: 'Security',
@@ -994,19 +1014,25 @@ const digiUser = (function () {
     }
 
     /**
-     * Polls one section the way 10 §2.3 asks: the next round starts only when the previous one
-     * finished, nothing runs while the tab is hidden, and after two failures in a row the section
+     * Polls one section the way 10 §2.3 asks: one round at a time, the next one scheduled only when the
+     * previous one finished, nothing while the tab is hidden, and after two failures in a row the section
      * says "Reconnecting" and backs off to 30 seconds with the last data kept on screen.
+     *
+     * Every read of the section goes through the poll, so an action never starts a second round beside a
+     * running one: refresh() answers when a round that began after the call has finished.
      *
      * @param {HTMLElement} section - The section the status line lives in.
      * @param {number} baseDelayMs - The delay between rounds while things are well.
      * @param {function(): Promise<number|null>} load - Reads and renders one round; answers the delay for the next one, or null when it failed.
-     * @returns {{start: function, stop: function}} The poll.
+     * @returns {{start: function, refresh: function}} The poll.
      */
     function createNodePoll(section, baseDelayMs, load) {
         const statusElement = section.querySelector('[data-role="status"]');
         let timer = null;
-        let stopped = true;
+        let statusTimer = null;
+        let running = null;
+        let queued = null;
+        let started = false;
         let failures = 0;
         let updatedAt = 0;
 
@@ -1016,33 +1042,30 @@ const digiUser = (function () {
             }
 
             if (failures < 2) {
+                window.clearInterval(statusTimer);
+                statusTimer = null;
                 statusElement.hidden = true;
                 statusElement.textContent = '';
                 return;
             }
 
-            // The time of the last good answer is shown as it grows ("(updated 40 s ago)"), so the
-            // visitor sees the page is stale rather than frozen.
-            const seconds = updatedAt === 0 ? 0 : Math.max(1, Math.round((Date.now() - updatedAt) / 1000));
-            statusElement.textContent = seconds === 0 ? 'Reconnecting.' : `Reconnecting. (updated ${seconds} s ago)`;
+            // The age of the last good answer grows on screen, so the visitor sees the page is stale
+            // rather than frozen.
+            const seconds = Math.max(1, Math.round((Date.now() - updatedAt) / 1000));
+            statusElement.textContent = updatedAt === 0 ? 'Reconnecting\u2026' : `Reconnecting\u2026 (updated ${seconds} s ago)`;
             statusElement.hidden = false;
+            if (statusTimer === null) {
+                statusTimer = window.setInterval(showStatus, 1000);
+            }
         }
 
-        async function tick() {
-            if (stopped) {
-                return;
-            }
-
+        async function round() {
             let delay = null;
             try {
                 delay = await load();
             } catch (error) {
                 console.error('Error polling the Nodes tab:', error);
                 delay = null;
-            }
-
-            if (stopped) {
-                return;
             }
 
             if (delay === null) {
@@ -1053,39 +1076,129 @@ const digiUser = (function () {
             }
 
             showStatus();
-            schedule(failures >= 2 ? 30 * 1000 : (delay === null ? baseDelayMs : delay));
+            return delay;
         }
 
         function schedule(delay) {
             window.clearTimeout(timer);
-            if (!stopped) {
-                timer = window.setTimeout(tick, delay);
+            if (document.visibilityState === 'visible') {
+                timer = window.setTimeout(run, delay);
             }
+        }
+
+        function run() {
+            window.clearTimeout(timer);
+            running = round().then(function (delay) {
+                running = null;
+                schedule(failures >= 2 ? 30 * 1000 : (delay === null ? baseDelayMs : delay));
+            });
+            return running;
+        }
+
+        function refresh() {
+            started = true;
+            if (!running) {
+                return run();
+            }
+
+            // The running round may have read before the change the caller made: one more follows it.
+            if (!queued) {
+                queued = running.then(function () {
+                    queued = null;
+                    return run();
+                });
+            }
+
+            return queued;
         }
 
         function start() {
-            if (!stopped) {
-                return;
+            if (!started) {
+                refresh();
             }
-
-            stopped = false;
-            tick();
-        }
-
-        function stop() {
-            stopped = true;
-            window.clearTimeout(timer);
         }
 
         document.addEventListener('visibilitychange', function () {
             if (document.visibilityState !== 'visible') {
                 window.clearTimeout(timer);
-            } else if (!stopped) {
-                tick();
+            } else if (started && !running) {
+                run();
             }
         });
 
-        return { start: start, stop: stop };
+        return { start: start, refresh: refresh };
+    }
+
+    /**
+     * Keeps the rows of a list across polls: a row is built once per id and updated in place, and it moves
+     * only when its position changed, so an open panel and the focus survive a round.
+     *
+     * @param {HTMLElement} listElement - The list the rows live in.
+     * @param {function(): {element: HTMLElement, update: function(Object)}} createRow - Builds an empty row.
+     * @returns {{show: function(Object[], function(Object): string)}} The rows.
+     */
+    function createNodeRows(listElement, createRow) {
+        const rows = new Map();
+
+        function show(items, idOf) {
+            const ids = new Set(items.map(idOf));
+            for (const [id, row] of rows) {
+                if (!ids.has(id)) {
+                    row.element.remove();
+                    rows.delete(id);
+                }
+            }
+
+            items.forEach(function (item, index) {
+                const id = idOf(item);
+                let row = rows.get(id);
+                if (!row) {
+                    row = createRow();
+                    rows.set(id, row);
+                }
+
+                row.update(item);
+                if (listElement.children[index] !== row.element) {
+                    listElement.insertBefore(row.element, listElement.children[index] || null);
+                }
+            });
+        }
+
+        return { show: show };
+    }
+
+    /**
+     * Builds one button of a list row. It is disabled while its action runs, so it cannot run twice.
+     *
+     * @param {string} text - The label.
+     * @param {function(): Promise<*>} action - What a click does.
+     * @param {string} [className] - Extra classes.
+     * @returns {HTMLButtonElement} The button.
+     */
+    function createNodeButton(text, action, className) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className ? `gis-button ${className}` : 'gis-button';
+        button.textContent = text;
+        button.addEventListener('click', async function () {
+            button.disabled = true;
+            await action();
+            button.disabled = false;
+        });
+        return button;
+    }
+
+    /**
+     * Builds one element with a class.
+     *
+     * @param {string} tag - The tag name.
+     * @param {string} className - The classes.
+     * @returns {HTMLElement} The element.
+     */
+    function createNodeElement(tag, className) {
+        const element = document.createElement(tag);
+        element.className = className;
+        return element;
     }
 
     /**
@@ -1110,6 +1223,18 @@ const digiUser = (function () {
         }
 
         return diskGiB >= 1024 ? `${(diskGiB / 1024).toFixed(1)} TB free` : `${diskGiB} GB free`;
+    }
+
+    /**
+     * Formats a measured download speed. The wire value is in kilobits per second.
+     *
+     * @param {number|null} downKbps - The speed in kbit/s, or null when the machine could not measure it.
+     * @returns {string} The formatted speed, or "-" for an unread value.
+     */
+    function formatDownload(downKbps) {
+        return Number.isFinite(downKbps)
+            ? `${(downKbps / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} Mbit/s down`
+            : '-';
     }
 
     /**
@@ -1184,6 +1309,9 @@ const digiUser = (function () {
             return;
         }
 
+        const rows = createNodeRows(listElement, createMachineRow);
+        const poll = createNodePoll(section, 10 * 1000, load);
+
         async function load() {
             const result = await fetchNodeJson(`${baseUrl()}/user/nodes`);
             if (!result.ok) {
@@ -1191,11 +1319,7 @@ const digiUser = (function () {
             }
 
             const overviews = (result.data && result.data.NodeOverviews) || [];
-            listElement.textContent = '';
-
-            for (const overview of overviews) {
-                listElement.appendChild(machineRow(overview));
-            }
+            rows.show(overviews, function (overview) { return (overview.Node || {}).Id || ''; });
 
             if (emptyElement) {
                 emptyElement.hidden = overviews.length > 0;
@@ -1204,102 +1328,46 @@ const digiUser = (function () {
             return 10 * 1000;
         }
 
-        function machineRow(overview) {
-            const machine = overview.Node || {};
-            const specification = machine.Specification;
-
-            const row = document.createElement('div');
-            row.className = 'digi-node-row';
-            row.setAttribute('data-node-id', machine.Id || '');
-
-            const head = document.createElement('div');
-            head.className = 'digi-node-row-head';
-
-            // The display name, with the Windows name in brackets when the two differ.
-            const name = document.createElement('span');
-            name.className = 'digi-node-name';
-            const displayName = (machine.DisplayName || '').trim();
-            const machineName = (machine.MachineName || '').trim();
-            name.textContent = displayName
-                ? (machineName && machineName !== displayName ? `${displayName} (${machineName})` : displayName)
-                : (machineName || 'Machine');
-
-            const version = document.createElement('span');
-            version.className = 'digi-node-version';
-            version.textContent = machine.AppVersion || '-';
-
-            const status = document.createElement('span');
-            status.className = 'digi-node-status';
-            const dot = document.createElement('span');
-            dot.className = 'digi-node-dot';
-            dot.setAttribute('data-status', String(overview.Status));
-            const statusText = nodeStatusTexts[overview.Status] || 'Unknown';
-            status.textContent = overview.Status === 11 && nodeBusyReasonTexts[machine.BusyReason]
-                ? `Busy \u2013 ${nodeBusyReasonTexts[machine.BusyReason]}`
-                : statusText;
-            status.insertBefore(dot, status.firstChild);
-
-            const seen = document.createElement('span');
-            seen.className = 'digi-node-seen';
-            seen.textContent = formatAge(machine.LastSeenAt);
-
-            head.appendChild(name);
-            head.appendChild(version);
-            head.appendChild(status);
-            head.appendChild(seen);
-
-            if (overview.IsDefault) {
-                const badge = document.createElement('span');
-                badge.className = 'digi-node-default';
-                badge.textContent = 'Default';
-                head.appendChild(badge);
+        // The buttons read the machine as the last round left it, never as it was when the row was built.
+        async function write(route, body) {
+            const result = await postNodeJson(`${baseUrl()}${route}`, body);
+            if (result.ok) {
+                await poll.refresh();
+            } else if (result.status === 401) {
+                signInAgain();
             }
+        }
 
-            const defaultButton = document.createElement('button');
-            defaultButton.type = 'button';
-            defaultButton.className = 'gis-button';
-            defaultButton.textContent = overview.IsDefault ? 'Remove default' : 'Set as default';
-            defaultButton.addEventListener('click', async function () {
-                defaultButton.disabled = true;
-                const result = await postNodeJson(`${baseUrl()}/user/nodes/default`, { Id: machine.Id, IsDefault: !overview.IsDefault });
-                defaultButton.disabled = false;
-                if (result.ok) {
-                    await load();
-                } else if (result.status === 401) {
-                    signInAgain();
-                }
+        function createMachineRow() {
+            let overview = {};
+            let machine = {};
+
+            const row = createNodeElement('div', 'digi-node-row');
+            const head = createNodeElement('div', 'digi-node-row-head');
+            const name = createNodeElement('span', 'digi-node-name');
+            const version = createNodeElement('span', 'digi-node-version');
+            const status = createNodeElement('span', 'digi-node-status');
+            const dot = createNodeElement('span', 'digi-node-dot');
+            const statusText = document.createElement('span');
+            status.append(dot, statusText);
+            const seen = createNodeElement('span', 'digi-node-seen');
+            const badge = createNodeElement('span', 'digi-node-default');
+            badge.textContent = 'Default';
+
+            const defaultButton = createNodeButton('Set as default', function () {
+                return write('/user/nodes/default', { Id: machine.Id, IsDefault: !overview.IsDefault });
             });
-            head.appendChild(defaultButton);
 
-            const removeButton = document.createElement('button');
-            removeButton.type = 'button';
-            removeButton.className = 'gis-button text-danger';
-            removeButton.textContent = 'Remove';
-            removeButton.addEventListener('click', async function () {
-                const label = name.textContent;
-                if (!window.confirm(`Remove '${label}'? It will stop running jobs immediately and must be connected again to come back.`)) {
-                    return;
+            const removeButton = createNodeButton('Remove', async function () {
+                if (window.confirm(`Remove '${name.textContent}'? It will stop running jobs immediately and must be connected again to come back.`)) {
+                    await write('/user/nodes/remove', { Id: machine.Id });
                 }
+            }, 'text-danger');
 
-                removeButton.disabled = true;
-                const result = await postNodeJson(`${baseUrl()}/user/nodes/remove`, { Id: machine.Id });
-                removeButton.disabled = false;
-                if (result.ok) {
-                    await load();
-                } else if (result.status === 401) {
-                    signInAgain();
-                }
-            });
-            head.appendChild(removeButton);
+            head.append(name, version, status, seen, badge, defaultButton, removeButton);
 
-            row.appendChild(head);
-
-            const spec = document.createElement('div');
-            spec.className = 'digi-node-spec';
-            spec.textContent = specification ? specificationLine(specification, machine) : 'Specification not reported yet';
-            row.appendChild(spec);
-
-            row.appendChild(loadBar(overview, machine));
+            const spec = createNodeElement('div', 'digi-node-spec');
+            const loadBar_Machine = loadBar();
 
             const detailsButton = document.createElement('button');
             detailsButton.type = 'button';
@@ -1307,24 +1375,61 @@ const digiUser = (function () {
             detailsButton.textContent = 'Details';
             detailsButton.setAttribute('aria-expanded', 'false');
 
-            const detailsPanel = document.createElement('div');
-            detailsPanel.className = 'digi-node-details';
+            const detailsPanel = createNodeElement('div', 'digi-node-details');
             detailsPanel.hidden = true;
+            const facts = document.createElement('div');
+            const canRunTitle = createNodeElement('div', 'digi-node-detail-label');
+            canRunTitle.textContent = 'Can run';
+            const canRunList = createNodeElement('div', 'digi-node-canrun');
+            detailsPanel.append(facts, canRunTitle, canRunList);
 
-            let detailsLoaded = false;
+            let canRunLoaded = false;
             detailsButton.addEventListener('click', async function () {
                 const open = detailsPanel.hidden;
                 detailsPanel.hidden = !open;
                 detailsButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-                if (open && !detailsLoaded) {
-                    detailsLoaded = true;
-                    await fillDetails(detailsPanel, machine);
+                if (!open) {
+                    return;
+                }
+
+                fillDetails(facts, machine);
+                if (!canRunLoaded) {
+                    canRunLoaded = true;
+                    await fillCanRun(canRunList, machine);
                 }
             });
 
-            row.appendChild(detailsButton);
-            row.appendChild(detailsPanel);
-            return row;
+            row.append(head, spec, loadBar_Machine.element, detailsButton, detailsPanel);
+
+            function update(value) {
+                overview = value;
+                machine = value.Node || {};
+                row.setAttribute('data-node-id', machine.Id || '');
+
+                // The display name, with the Windows name in brackets when the two differ.
+                const displayName = (machine.DisplayName || '').trim();
+                const machineName = (machine.MachineName || '').trim();
+                name.textContent = displayName
+                    ? (machineName && machineName !== displayName ? `${displayName} (${machineName})` : displayName)
+                    : (machineName || 'Machine');
+
+                version.textContent = machine.AppVersion || '-';
+                dot.setAttribute('data-status', String(overview.Status));
+                statusText.textContent = overview.Status === 11 && nodeBusyReasonTexts[machine.BusyReason]
+                    ? `Busy \u2013 ${nodeBusyReasonTexts[machine.BusyReason]}`
+                    : (nodeStatusTexts[overview.Status] || 'Unknown');
+                seen.textContent = formatAge(machine.LastSeenAt);
+                badge.hidden = !overview.IsDefault;
+                defaultButton.textContent = overview.IsDefault ? 'Remove default' : 'Set as default';
+                spec.textContent = machine.Specification ? specificationLine(machine.Specification, machine) : 'Specification not reported yet';
+                loadBar_Machine.update(overview, machine);
+
+                if (!detailsPanel.hidden) {
+                    fillDetails(facts, machine);
+                }
+            }
+
+            return { element: row, update: update };
         }
 
         function specificationLine(specification, machine) {
@@ -1354,7 +1459,7 @@ const digiUser = (function () {
             return parts.join(' \u00b7 ');
         }
 
-        function loadBar(overview, machine) {
+        function loadBar() {
             const wrap = document.createElement('div');
             wrap.className = 'digi-node-load';
 
@@ -1376,45 +1481,47 @@ const digiUser = (function () {
 
             const number = document.createElement('span');
             number.className = 'digi-node-load-number';
+            wrap.append(label, bar, number);
 
-            const percent = machine.CpuPercent;
-            if (Number.isFinite(percent)) {
-                const meaning = `Processor ${percent} % busy, all programs together`;
-                bar.setAttribute('aria-valuenow', String(percent));
-                bar.setAttribute('aria-label', meaning);
-                bar.title = meaning;
-                fill.style.width = `${percent}%`;
+            function update(overview, machine) {
+                const percent = machine.CpuPercent;
+                if (Number.isFinite(percent)) {
+                    const meaning = `Processor ${percent} % busy, all programs together`;
+                    bar.setAttribute('aria-valuenow', String(percent));
+                    bar.setAttribute('aria-label', meaning);
+                    bar.title = meaning;
+                    fill.style.width = `${percent}%`;
 
-                // The level is the server's (its NodeLoadLevel); the thresholds of D108 (green below
-                // 60 %, amber from 60 %, red from 85 %) are only the fallback for a server that sent
-                // no level with the number.
-                let level = { 1: 'low', 2: 'elevated', 3: 'high' }[overview.LoadLevel];
-                if (!level) {
-                    level = percent < 60 ? 'low' : (percent < 85 ? 'elevated' : 'high');
+                    // The level is the server's (its NodeLoadLevel); the thresholds of D108 (green below
+                    // 60 %, amber from 60 %, red from 85 %) are only the fallback for a server that sent
+                    // no level with the number.
+                    let level = { 1: 'low', 2: 'elevated', 3: 'high' }[overview.LoadLevel];
+                    if (!level) {
+                        level = percent < 60 ? 'low' : (percent < 85 ? 'elevated' : 'high');
+                    }
+
+                    fill.setAttribute('data-level', level);
+                    number.textContent = `${percent} %`;
+                } else {
+                    // Without a current value (a machine that is off) the bar stays empty and shows "-".
+                    const meaning = 'Processor load unknown';
+                    bar.removeAttribute('aria-valuenow');
+                    bar.setAttribute('aria-label', meaning);
+                    bar.title = meaning;
+                    fill.style.width = '0';
+                    number.textContent = '\u2014';
                 }
-
-                fill.setAttribute('data-level', level);
-                number.textContent = `${percent} %`;
-            } else {
-                // Without a current value (a machine that is off) the bar stays empty and shows "-".
-                const meaning = 'Processor load unknown';
-                bar.setAttribute('aria-label', meaning);
-                bar.title = meaning;
-                number.textContent = '\u2014';
             }
 
-            wrap.appendChild(label);
-            wrap.appendChild(bar);
-            wrap.appendChild(number);
-            return wrap;
+            return { element: wrap, update: update };
         }
 
-        async function fillDetails(detailsPanel, machine) {
+        function fillDetails(factsElement, machine) {
             const specification = machine.Specification || {};
             const benchmark = specification.Benchmark;
             const budget = machine.Budget;
 
-            detailsPanel.textContent = '';
+            factsElement.textContent = '';
 
             function detail(label, text) {
                 const line = document.createElement('div');
@@ -1426,7 +1533,7 @@ const digiUser = (function () {
                 valueElement.textContent = text;
                 line.appendChild(labelElement);
                 line.appendChild(valueElement);
-                detailsPanel.appendChild(line);
+                factsElement.appendChild(line);
             }
 
             const cpu = specification.Cpu;
@@ -1442,23 +1549,17 @@ const digiUser = (function () {
                 ? `${(benchmark.MultiThread || 0).toLocaleString()} multi-thread \u00b7 ${(benchmark.SingleThread || 0).toLocaleString()} single-thread (measured ${formatAge(benchmark.MeasuredAt)})`
                 : '-');
             detail('Connection', Number.isFinite(machine.DownKbps) || Number.isFinite(machine.RttMs)
-                ? `${Number.isFinite(machine.DownKbps) ? `${machine.DownKbps} Mbit/s down` : '-'} \u00b7 ${Number.isFinite(machine.RttMs) ? `${machine.RttMs} ms` : '-'}`
+                ? `${formatDownload(machine.DownKbps)} \u00b7 ${Number.isFinite(machine.RttMs) ? `${machine.RttMs} ms` : '-'}`
                 : '-');
             detail('DiGi Node', [
                 Number.isFinite(machine.MaxCpuPercent) ? `Max CPU ${machine.MaxCpuPercent} %` : null,
                 budget && Number.isFinite(budget.MaxConcurrentJobs) ? `Max ${budget.MaxConcurrentJobs} concurrent jobs` : null,
                 `Sandbox ${machine.SandboxOk === true ? 'OK' : (machine.SandboxOk === false ? 'check failed' : 'unknown')}`
             ].filter(Boolean).join(' \u00b7 '));
+        }
 
-            const canRunTitle = document.createElement('div');
-            canRunTitle.className = 'digi-node-detail-label';
-            canRunTitle.textContent = 'Can run';
-            detailsPanel.appendChild(canRunTitle);
-
-            const canRunList = document.createElement('div');
-            canRunList.className = 'digi-node-canrun';
+        async function fillCanRun(canRunList, machine) {
             canRunList.textContent = 'Loading.';
-            detailsPanel.appendChild(canRunList);
 
             // The verdicts are the server's: a mark per script with the server's own reason
             // ("below recommended: 32 GB memory"), never recomputed in the browser (D63).
@@ -1503,8 +1604,7 @@ const digiUser = (function () {
             window.location.assign(`${baseUrl()}/login?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         }
 
-        load();
-        createNodePoll(section, 10 * 1000, load).start();
+        poll.start();
     }
 
     /**
@@ -1677,7 +1777,36 @@ const digiUser = (function () {
         const inputArea = section.querySelector('[data-role="run-input"]');
         const runButton = section.querySelector('[data-role="run-submit"]');
 
-        let machineNames = {};
+        // Names by id; null marks an id the server no longer lists, so it is not asked for again.
+        const machineNames = {};
+        const packageNames = {};
+
+        const rows = listElement ? createNodeRows(listElement, createJobRow) : null;
+        const poll = createNodePoll(section, 10 * 1000, load);
+
+        // A list of names is read when a job names an id that is not known yet, and only then.
+        async function readNames(names, ids, route, property, nameOf) {
+            const unknown = ids.filter(function (id) { return id && !(id in names); });
+            if (unknown.length === 0) {
+                return;
+            }
+
+            const result = await fetchNodeJson(`${baseUrl()}${route}`);
+            if (!result.ok || !result.data) {
+                return;
+            }
+
+            for (const item of result.data[property] || []) {
+                const entry = nameOf(item);
+                names[entry.id] = entry.name;
+            }
+
+            for (const id of unknown) {
+                if (!(id in names)) {
+                    names[id] = null;
+                }
+            }
+        }
 
         async function load() {
             const result = await fetchNodeJson(`${baseUrl()}/user/nodes/jobs?take=20`);
@@ -1687,20 +1816,19 @@ const digiUser = (function () {
 
             const jobs = (result.data && result.data.NodeJobs) || [];
 
-            if (Object.keys(machineNames).length === 0) {
-                const machines = await fetchNodeJson(`${baseUrl()}/user/nodes`);
-                const overviews = (machines.data && machines.data.NodeOverviews) || [];
-                for (const overview of overviews) {
+            await readNames(machineNames, jobs.flatMap(function (job) { return [job.ClaimedNodeId, job.NodeId]; }),
+                '/user/nodes', 'NodeOverviews', function (overview) {
                     const machine = overview.Node || {};
-                    machineNames[machine.Id] = machine.DisplayName || machine.MachineName || 'Machine';
-                }
-            }
+                    return { id: machine.Id, name: machine.DisplayName || machine.MachineName || 'Machine' };
+                });
 
-            if (listElement) {
-                listElement.textContent = '';
-                for (const job of jobs) {
-                    listElement.appendChild(jobRow(job));
-                }
+            await readNames(packageNames, jobs.map(function (job) { return job.PackageId; }),
+                '/user/nodes/packages', 'NodePackages', function (nodePackage) {
+                    return { id: nodePackage.Id, name: (nodePackage.Manifest || {}).Name || 'Script' };
+                });
+
+            if (rows) {
+                rows.show(jobs, function (job) { return job.Id || ''; });
             }
 
             if (emptyElement) {
@@ -1720,85 +1848,67 @@ const digiUser = (function () {
             return active ? 3 * 1000 : (waiting ? 10 * 1000 : 30 * 1000);
         }
 
-        function jobRow(job) {
-            const row = document.createElement('div');
-            row.className = 'digi-node-job';
-            row.setAttribute('data-job-id', job.Id || '');
+        function createJobRow() {
+            let job = {};
 
-            const title = document.createElement('div');
-            title.className = 'digi-node-job-head';
-            title.textContent = `${job.PackageName || 'Job'} \u00b7 ${machineNames[job.ClaimedNodeId] || machineNames[job.NodeId] || 'Any machine'} \u00b7 ${nodeJobStatusTexts[job.Status] || 'Unknown'}`;
-            row.appendChild(title);
+            const row = createNodeElement('div', 'digi-node-job');
+            const title = createNodeElement('div', 'digi-node-job-head');
 
-            const total = job.ProgressTotal;
-            const current = job.ProgressCurrent;
-            if (Number.isFinite(total) && total > 0 && Number.isFinite(current)) {
-                const progress = document.createElement('div');
-                progress.className = 'digi-node-job-progress';
+            const progress = createNodeElement('div', 'digi-node-job-progress');
+            const bar = createNodeElement('div', 'digi-load-bar');
+            bar.setAttribute('role', 'meter');
+            bar.setAttribute('aria-valuemin', '0');
+            const fill = createNodeElement('div', 'digi-load-fill');
+            fill.setAttribute('data-level', 'low');
+            bar.appendChild(fill);
+            const numbers = createNodeElement('span', 'digi-node-load-number');
+            progress.append(bar, numbers);
 
-                const bar = document.createElement('div');
-                bar.className = 'digi-load-bar';
-                bar.setAttribute('role', 'meter');
-                bar.setAttribute('aria-valuemin', '0');
-                bar.setAttribute('aria-valuemax', String(total));
-                bar.setAttribute('aria-valuenow', String(current));
-                const percent = Math.round((current / total) * 100);
-                const meaning = `${current.toLocaleString()} of ${total.toLocaleString()} (${percent} %)`;
-                bar.setAttribute('aria-label', meaning);
-                bar.title = meaning;
+            const message = createNodeElement('div', 'digi-node-job-message');
 
-                const fill = document.createElement('div');
-                fill.className = 'digi-load-fill';
-                fill.setAttribute('data-level', 'low');
-                fill.style.width = `${percent}%`;
-                bar.appendChild(fill);
-
-                const numbers = document.createElement('span');
-                numbers.className = 'digi-node-load-number';
-                numbers.textContent = `${current.toLocaleString()}/${total.toLocaleString()}`;
-
-                progress.appendChild(bar);
-                progress.appendChild(numbers);
-                row.appendChild(progress);
-            }
-
-            if (job.ProgressMessage) {
-                const message = document.createElement('div');
-                message.className = 'digi-node-job-message';
-                message.textContent = job.ProgressMessage;
-                row.appendChild(message);
-            }
-
-            if (job.Status === 1 || job.Status === 2 || job.Status === 3 || job.Status === 4) {
-                row.appendChild(jobButton('Cancel', async function () {
-                    // The wire name of UserNodeJobCancelParameter.
-                    await postNodeJson(`${baseUrl()}/user/nodes/jobs/cancel`, { Id: job.Id });
-                    await load();
-                }));
-            }
-
-            if (job.Status === 11 || job.Status === 12 || job.Status === 13) {
-                row.appendChild(jobButton('Run again', async function () {
-                    // The wire name of UserNodeJobRerunParameter; no PackageId means the same script.
-                    await postNodeJson(`${baseUrl()}/user/nodes/jobs/rerun`, { Id: job.Id });
-                    await load();
-                }));
-            }
-
-            return row;
-        }
-
-        function jobButton(text, action) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'gis-button';
-            button.textContent = text;
-            button.addEventListener('click', async function () {
-                button.disabled = true;
-                await action();
-                button.disabled = false;
+            const cancelButton = createNodeButton('Cancel', async function () {
+                // The wire name of UserNodeJobCancelParameter.
+                await postNodeJson(`${baseUrl()}/user/nodes/jobs/cancel`, { Id: job.Id });
+                await poll.refresh();
             });
-            return button;
+
+            const rerunButton = createNodeButton('Run again', async function () {
+                // The wire name of UserNodeJobRerunParameter; no PackageId means the same script.
+                await postNodeJson(`${baseUrl()}/user/nodes/jobs/rerun`, { Id: job.Id });
+                await poll.refresh();
+            });
+
+            row.append(title, progress, message, cancelButton, rerunButton);
+
+            function update(value) {
+                job = value;
+                row.setAttribute('data-job-id', job.Id || '');
+
+                const machineId = job.ClaimedNodeId || job.NodeId;
+                const machineName = machineId ? (machineNames[machineId] || 'Removed machine') : 'Any machine';
+                title.textContent = `${packageNames[job.PackageId] || job.PackageId || 'Script'} \u00b7 ${machineName} \u00b7 ${nodeJobStatusTexts[job.Status] || 'Unknown'}`;
+
+                const total = job.ProgressTotal;
+                const current = job.ProgressCurrent;
+                progress.hidden = !(Number.isFinite(total) && total > 0 && Number.isFinite(current));
+                if (!progress.hidden) {
+                    const percent = Math.round((current / total) * 100);
+                    const meaning = `${current.toLocaleString()} of ${total.toLocaleString()} (${percent} %)`;
+                    bar.setAttribute('aria-valuemax', String(total));
+                    bar.setAttribute('aria-valuenow', String(current));
+                    bar.setAttribute('aria-label', meaning);
+                    bar.title = meaning;
+                    fill.style.width = `${percent}%`;
+                    numbers.textContent = `${current.toLocaleString()}/${total.toLocaleString()}`;
+                }
+
+                message.textContent = job.ProgressMessage || '';
+                message.hidden = !job.ProgressMessage;
+                cancelButton.hidden = !(job.Status === 1 || job.Status === 2 || job.Status === 3 || job.Status === 4);
+                rerunButton.hidden = !(job.Status === 11 || job.Status === 12 || job.Status === 13);
+            }
+
+            return { element: row, update: update };
         }
 
         if (scriptSelect) {
@@ -1859,6 +1969,10 @@ const digiUser = (function () {
             }
         }
 
+        // The run that has no definite answer yet: clicking again with the same choice repeats its
+        // requestId, so the server answers with the job it may already have created.
+        let pendingRun = null;
+
         if (runButton) {
             runButton.addEventListener('click', async function () {
                 const packageId = scriptSelect ? scriptSelect.value : '';
@@ -1874,25 +1988,35 @@ const digiUser = (function () {
                 const body = {
                     PackageId: packageId,
                     Target: machineValue === 'AnyAccessibleNode' ? 3 : (machineValue === 'OwnNodes' ? 2 : 1),
-                    InputJson: (inputArea && inputArea.value.trim()) || '{}',
-                    RequestId: newNodeRequestId()
+                    InputJson: (inputArea && inputArea.value.trim()) || '{}'
                 };
 
                 if (body.Target === 1) {
                     body.NodeId = machineValue;
                 }
 
+                const run = JSON.stringify(body);
+                if (!pendingRun || pendingRun.run !== run) {
+                    pendingRun = { run: run, requestId: newNodeRequestId() };
+                }
+
+                body.RequestId = pendingRun.requestId;
+
                 const result = await postNodeJson(`${baseUrl()}/user/nodes/jobs`, body);
                 runButton.disabled = false;
 
+                // A lost answer and a server failure say nothing about the job; anything else does.
+                if (result.ok || (result.status >= 400 && result.status < 500)) {
+                    pendingRun = null;
+                }
+
                 if (result.ok) {
-                    await load();
+                    await poll.refresh();
                 }
             });
         }
 
-        load();
-        createNodePoll(section, 10 * 1000, load).start();
+        poll.start();
     }
 
     /**
@@ -1923,9 +2047,12 @@ const digiUser = (function () {
         if (categoryFilter && categoryFilter.options.length === 0) {
             categoryFilter.appendChild(new Option('Every category', ''));
             for (const key of Object.keys(nodeCategoryTexts)) {
-                categoryFilter.appendChild(new Option(nodeCategoryTexts[key], nodeCategoryTexts[key].split(' ')[0].toLowerCase()));
+                categoryFilter.appendChild(new Option(nodeCategoryTexts[key], nodeCategoryNames[key]));
             }
         }
+
+        const rows = listElement ? createNodeRows(listElement, createEventRow) : null;
+        const poll = createNodePoll(section, 30 * 1000, load);
 
         if (nodeFilter) {
             fetchNodeJson(`${baseUrl()}/user/nodes`).then(function (result) {
@@ -1937,15 +2064,15 @@ const digiUser = (function () {
                 }
             });
 
-            nodeFilter.addEventListener('change', load);
+            nodeFilter.addEventListener('change', poll.refresh);
         }
 
         if (jobFilter) {
-            jobFilter.addEventListener('change', load);
+            jobFilter.addEventListener('change', poll.refresh);
         }
 
         if (categoryFilter) {
-            categoryFilter.addEventListener('change', load);
+            categoryFilter.addEventListener('change', poll.refresh);
         }
 
         async function load() {
@@ -1968,11 +2095,8 @@ const digiUser = (function () {
             }
 
             const events = (result.data && result.data.NodeEvents) || [];
-            if (listElement) {
-                listElement.textContent = '';
-                for (const event of events) {
-                    listElement.appendChild(eventRow(event));
-                }
+            if (rows) {
+                rows.show(events, function (event) { return event.Id || ''; });
             }
 
             if (emptyElement) {
@@ -1982,83 +2106,54 @@ const digiUser = (function () {
             return 30 * 1000;
         }
 
-        function eventRow(event) {
-            const row = document.createElement('div');
-            row.className = 'digi-node-event';
+        function createEventRow() {
+            let event = {};
 
-            const head = document.createElement('div');
-            head.className = 'digi-node-event-head';
+            const row = createNodeElement('div', 'digi-node-event');
+            const head = createNodeElement('div', 'digi-node-event-head');
+            const time = createNodeElement('span', 'digi-node-event-time');
+            const who = createNodeElement('span', 'digi-node-event-actor');
+            head.append(time, who);
 
-            const time = document.createElement('span');
-            time.className = 'digi-node-event-time';
-            time.textContent = formatAge(event.CreatedAt);
-
-            const who = document.createElement('span');
-            who.className = 'digi-node-event-actor';
-            who.textContent = nodeActorTexts[event.Actor] || 'Unknown';
-
-            const category = document.createElement('span');
-            category.className = 'digi-node-event-category';
-            category.textContent = nodeCategoryTexts[event.Category] || '';
-
-            head.appendChild(time);
-            head.appendChild(who);
-            head.appendChild(category);
-            row.appendChild(head);
-
-            const text = document.createElement('div');
             // The text is the server's own (17 §4): what happened, in the words the service chose.
-            text.className = 'digi-node-event-text';
-            text.textContent = event.Text || '';
-            row.appendChild(text);
+            const text = createNodeElement('div', 'digi-node-event-text');
 
-            const actions = document.createElement('div');
-            actions.className = 'digi-node-event-actions';
+            const actions = createNodeElement('div', 'digi-node-event-actions');
 
-            if (event.JobId) {
-                const openButton = eventButton('Open job', function () {
-                    if (jobFilter) {
-                        jobFilter.value = event.JobId;
-                    }
-
-                    return load();
-                });
-                actions.appendChild(openButton);
-
-                if (event.Type === 3 || event.Type === 4) {
-                    actions.appendChild(eventButton('Run again', async function () {
-                        await postNodeJson(`${baseUrl()}/user/nodes/jobs/rerun`, { Id: event.JobId });
-                        return load();
-                    }));
+            const openButton = createNodeButton('Open job', function () {
+                if (jobFilter) {
+                    jobFilter.value = event.JobId;
                 }
-            }
 
-            if (!event.ReadAt) {
-                actions.appendChild(eventButton('Mark read', async function () {
-                    // The wire name of the upstream's NodeEventReadRequest.
-                    await postNodeJson(`${baseUrl()}/user/nodes/events/read`, { Ids: [event.Id] });
-                    return load();
-                }));
-            }
-
-            if (actions.childNodes.length > 0) {
-                row.appendChild(actions);
-            }
-
-            return row;
-        }
-
-        function eventButton(text, action) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'gis-button';
-            button.textContent = text;
-            button.addEventListener('click', async function () {
-                button.disabled = true;
-                await action();
-                button.disabled = false;
+                return poll.refresh();
             });
-            return button;
+
+            const rerunButton = createNodeButton('Run again', async function () {
+                await postNodeJson(`${baseUrl()}/user/nodes/jobs/rerun`, { Id: event.JobId });
+                await poll.refresh();
+            });
+
+            const readButton = createNodeButton('Mark read', async function () {
+                // The wire name of the upstream's NodeEventReadRequest.
+                await postNodeJson(`${baseUrl()}/user/nodes/events/read`, { Ids: [event.Id] });
+                await poll.refresh();
+            });
+
+            actions.append(openButton, rerunButton, readButton);
+            row.append(head, text, actions);
+
+            function update(value) {
+                event = value;
+                time.textContent = formatAge(event.CreatedAt);
+                who.textContent = nodeActorTexts[event.Actor] || 'Unknown';
+                text.textContent = event.Text || '';
+                openButton.hidden = !event.JobId;
+                // A job that failed, was cancelled or expired (the server's NodeEventType 10, 11, 12).
+                rerunButton.hidden = !(event.JobId && (event.Type === 10 || event.Type === 11 || event.Type === 12));
+                readButton.hidden = !!event.ReadAt;
+            }
+
+            return { element: row, update: update };
         }
 
         if (notificationsElement) {
@@ -2129,8 +2224,7 @@ const digiUser = (function () {
             element.appendChild(saveButton);
         }
 
-        load();
-        createNodePoll(section, 30 * 1000, load).start();
+        poll.start();
     }
 
     /**
@@ -2224,10 +2318,21 @@ const digiUser = (function () {
         tick();
     }
 
+    // The settings the "Limits and storage" card shows, in its order, by the server's key.
+    const nodeSettingTexts = {
+        'nodes.maxPerAccount': { label: 'Machines', editable: false },
+        'jobs.maxActive': { label: 'Active jobs', editable: false },
+        'jobs.maxPerHour': { label: 'Jobs per hour', editable: false },
+        'workflows.maxRunning': { label: 'Running workflows', editable: false },
+        'artifacts.quotaGB': { label: 'Stored files (GB)', editable: false },
+        'retention.jobDays': { label: 'Keep finished jobs (days)', editable: true },
+        'retention.outputDays': { label: 'Keep output files (days)', editable: true }
+    };
+
     /**
      * Wires the "Limits and storage" card of the Nodes tab: what the account uses of its limits and
-     * how long its jobs and files are kept, from the settings relay (24 §3). Each setting can be
-     * changed or reset to the default; the server owns the ranges and refuses a value outside them.
+     * how long its jobs and files are kept, from the settings relay (24 §3). Only the two retention
+     * times can be changed or reset; the server owns the ranges and refuses a value outside them.
      *
      * Expected hooks inside sectionId: [data-role="list"], [data-role="empty"] and [data-role="status"].
      *
@@ -2263,89 +2368,80 @@ const digiUser = (function () {
             const settings = (result.data && result.data.NodeSettingResults) || [];
             const usages = (result.data && result.data.NodeSettingUsages) || [];
 
+            const shown = Object.keys(nodeSettingTexts).map(function (key) {
+                return settings.find(function (setting) { return setting.Key === key; });
+            }).filter(Boolean);
+
             if (listElement) {
                 listElement.textContent = '';
-                for (const setting of settings) {
+                for (const setting of shown) {
                     listElement.appendChild(settingRow(setting, usages));
                 }
             }
 
             if (emptyElement) {
-                emptyElement.hidden = settings.length > 0;
+                emptyElement.hidden = shown.length > 0;
             }
 
             return null;
         }
 
         function settingRow(setting, usages) {
-            const row = document.createElement('div');
-            row.className = 'digi-node-setting';
+            const card = nodeSettingTexts[setting.Key];
+            const row = createNodeElement('div', 'digi-node-setting');
+            row.setAttribute('data-setting', setting.Key);
 
-            const label = document.createElement('span');
-            label.className = 'digi-node-setting-key';
-            label.textContent = setting.Key || '';
+            const label = createNodeElement('span', 'digi-node-setting-key');
+            label.textContent = card.label;
             row.appendChild(label);
+
+            if (!card.editable) {
+                // A limit of the account: told, not offered for change.
+                const usage = usages.find(function (item) { return item.Key === setting.Key; });
+                const value = createNodeElement('span', 'digi-node-setting-usage');
+                value.textContent = usage && Number.isFinite(usage.Value) ? `${usage.Value} of ${setting.Value}` : String(setting.Value);
+                row.appendChild(value);
+                return row;
+            }
+
+            // The range a user may pick from: down to the user minimum, up to what is allowed (24 §3).
+            const minimum = Number.isFinite(setting.UserMinimum) ? setting.UserMinimum : setting.Minimum;
+            const maximum = Number.isFinite(setting.Allowed) ? setting.Allowed : setting.Maximum;
 
             const input = document.createElement('input');
             input.type = 'number';
+            input.min = String(minimum);
+            input.max = String(maximum);
             input.value = Number.isFinite(setting.Value) ? String(setting.Value) : '';
+            input.setAttribute('aria-label', card.label);
             row.appendChild(input);
 
-            const range = document.createElement('span');
-            range.className = 'digi-node-setting-range';
-            range.textContent = Number.isFinite(setting.Minimum) && Number.isFinite(setting.Maximum)
-                ? `${setting.Minimum} \u2026 ${setting.Maximum}`
-                : '';
+            const range = createNodeElement('span', 'digi-node-setting-range');
+            range.textContent = `${minimum} \u2026 ${maximum}`;
             row.appendChild(range);
 
-            const usage = usages.find(function (item) { return item.Key === setting.Key; });
-            if (usage && Number.isFinite(usage.Value)) {
-                const usageElement = document.createElement('span');
-                usageElement.className = 'digi-node-setting-usage';
-                usageElement.textContent = `using ${usage.Value}`;
-                row.appendChild(usageElement);
+            async function save(value, done) {
+                // The wire names of the upstream's NodeUserSettingRequest: Key, Value.
+                const result = await postNodeJson(`${baseUrl()}/user/nodes/settings`, { Key: setting.Key, Value: value });
+                showStatus(result.ok ? done : refusalText(result.status), !result.ok);
+                if (result.ok) {
+                    await load();
+                }
             }
 
-            const saveButton = document.createElement('button');
-            saveButton.type = 'button';
-            saveButton.className = 'gis-button';
-            saveButton.textContent = 'Save';
-            saveButton.addEventListener('click', async function () {
-                saveButton.disabled = true;
-                // The wire names of the upstream's NodeUserSettingRequest: Key, Value.
-                const result = await postNodeJson(`${baseUrl()}/user/nodes/settings`, {
-                    Key: setting.Key,
-                    Value: input.value === '' ? null : Number(input.value)
-                });
-                saveButton.disabled = false;
-                showStatus(result.ok ? 'Saved.' : refusalText(result.status), !result.ok);
-                if (result.ok) {
-                    await load();
-                }
-            });
-            row.appendChild(saveButton);
-
-            const resetButton = document.createElement('button');
-            resetButton.type = 'button';
-            resetButton.className = 'gis-button';
-            resetButton.textContent = 'Reset';
-            resetButton.addEventListener('click', async function () {
-                resetButton.disabled = true;
-                const result = await postNodeJson(`${baseUrl()}/user/nodes/settings`, { Key: setting.Key, Value: null });
-                resetButton.disabled = false;
-                showStatus(result.ok ? 'Reset to the default.' : refusalText(result.status), !result.ok);
-                if (result.ok) {
-                    await load();
-                }
-            });
-            row.appendChild(resetButton);
+            row.appendChild(createNodeButton('Save', function () {
+                return save(input.value === '' ? null : Number(input.value), 'Saved.');
+            }));
+            row.appendChild(createNodeButton('Reset', function () {
+                return save(null, 'Reset to the default.');
+            }));
 
             return row;
         }
 
         function refusalText(status) {
             return status === 400 ? 'That value is outside the allowed range.'
-                : status === 403 ? 'You may not change this setting.'
+                : status === 403 ? 'Sign in with your password again to change this setting.'
                     : status === 401 ? 'Sign in again to change settings.'
                         : 'Saving failed. Try again later.';
         }
