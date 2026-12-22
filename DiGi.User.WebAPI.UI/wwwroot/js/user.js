@@ -4130,6 +4130,104 @@ const digiUser = (function () {
         load();
     }
 
+    /**
+     * Wires the download page of DiGi Node (10 §7): the version, size and checksum of the current
+     * release, the periods of "What DiGi Node collects", and, away from Windows, the sentence that
+     * replaces the download button. Nothing about a release is typed into the page: when the relay
+     * does not answer, the page says so and shows no checksum.
+     *
+     * Expected hooks inside sectionId: [data-role="release"], [data-role="release-error"],
+     * [data-role="button"], [data-role="elsewhere"], [data-role="checksum"] (details) holding
+     * [data-role="sha256"] (input), [data-role="copy"] and [data-role="copy-message"], and any
+     * number of [data-setting="retention.…"] elements.
+     *
+     * @param {string} sectionId - The id of the element holding the download card.
+     */
+    function setupNodeDownload(sectionId) {
+        const section = document.getElementById(sectionId);
+        if (!section) {
+            return;
+        }
+
+        const releaseElement = section.querySelector('[data-role="release"]');
+        const errorElement = section.querySelector('[data-role="release-error"]');
+        const button = section.querySelector('[data-role="button"]');
+        const elsewhereElement = section.querySelector('[data-role="elsewhere"]');
+        const checksumElement = section.querySelector('[data-role="checksum"]');
+        const checksumField = section.querySelector('[data-role="sha256"]');
+        const copyButton = section.querySelector('[data-role="copy"]');
+        const copyMessage = section.querySelector('[data-role="copy-message"]');
+
+        // The installer runs on Windows only; a phone or a Mac is told where to open the page instead.
+        const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.userAgent || '';
+        if (button && elsewhereElement && !/windows/i.test(platform)) {
+            button.hidden = true;
+            elsewhereElement.hidden = false;
+        }
+
+        // The link "What DiGi Node collects" of the Nodes tab arrives at the opened table.
+        if (window.location.hash === '#collects') {
+            const collects = document.getElementById('collects');
+            if (collects) {
+                collects.open = true;
+                collects.scrollIntoView({ block: 'start' });
+            }
+        }
+
+        if (copyButton && checksumField) {
+            copyButton.addEventListener('click', async function () {
+                const copied = await copyFieldText(checksumField);
+                if (copyMessage) {
+                    copyMessage.textContent = copied ? 'Copied.' : 'The browser did not allow copying. The value is selected: press Ctrl+C.';
+                    copyMessage.hidden = false;
+                }
+            });
+        }
+
+        async function loadRelease() {
+            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/release`);
+            const release = (result.ok && result.data) || null;
+            if (!release || !release.Sha256) {
+                if (errorElement) {
+                    errorElement.hidden = false;
+                }
+
+                return;
+            }
+
+            if (releaseElement) {
+                const released = Date.parse(release.ReleasedAt);
+                releaseElement.textContent = [
+                    release.Version ? `Version ${release.Version}` : null,
+                    Number.isNaN(released) ? null : new Date(released).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+                    release.Size > 0 ? `${Math.round(release.Size / 1048576)} MB` : null,
+                    'Windows 11, 64-bit'
+                ].filter(Boolean).join(' \u00b7 ');
+                releaseElement.hidden = false;
+            }
+
+            if (checksumElement && checksumField) {
+                // Get-FileHash prints capitals.
+                checksumField.value = String(release.Sha256).toUpperCase();
+                checksumElement.hidden = false;
+            }
+        }
+
+        async function loadPeriods() {
+            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/settings`);
+            const settings = (result.ok && result.data && result.data.NodeSettingResults) || [];
+            for (const element of section.querySelectorAll('[data-setting]')) {
+                const setting = settings.find(function (item) { return item.Key === element.getAttribute('data-setting'); });
+                if (setting && Number.isFinite(setting.Value)) {
+                    element.textContent = `${setting.Value} days`;
+                }
+            }
+        }
+
+        loadRelease();
+        loadPeriods();
+    }
+
     // On a phone the settings tab bar scrolls sideways; the tab of this page is brought into view.
     function showActiveTab() {
         const tab = document.querySelector('.settings-tab[aria-current="page"]');
@@ -4165,6 +4263,7 @@ const digiUser = (function () {
         setupNodeActivity: setupNodeActivity,
         setupNodeBell: setupNodeBell,
         setupNodeSettings: setupNodeSettings,
+        setupNodeDownload: setupNodeDownload,
         signIn: signIn
     };
 })();

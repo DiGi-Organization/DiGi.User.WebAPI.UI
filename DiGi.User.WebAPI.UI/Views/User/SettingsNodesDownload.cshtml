@@ -1,6 +1,6 @@
 @{
     // Rendered by UserController.SettingsNodesDownload of DiGi.User.WebAPI.UI, which sends a visitor with no session to
-    // /login first. The download links and the current version are DiGi-Organization/DiGi.User.WebAPI.UI#5.
+    // /login first. The version, size and checksum come from user/nodes/release (10 §7); none of them is typed here.
     ViewData["Title"] = "Settings";
     ViewData["Description"] = "Download DiGi Node and run DiGi calculations on your own computer.";
     ViewData["Robots"] = "noindex, nofollow";
@@ -9,14 +9,158 @@
 @await Html.PartialAsync("_SettingsTabs", "Nodes")
 
 <div class="settings-panel">
-    <section id="settings-nodes-download" class="settings-card settings-card-narrow" aria-labelledby="settings-nodes-download-title">
+    <section id="settings-nodes-download" class="settings-card" aria-labelledby="settings-nodes-download-title">
         <h1 id="settings-nodes-download-title" class="settings-title">Download DiGi Node</h1>
         <p class="settings-card-text">
             Install DiGi Node on a Windows computer you use, pair it with your account and it appears under
             Machines - ready to run your calculations.
         </p>
-        <div data-role="download"></div>
+        <p data-role="release" class="digi-node-release" hidden></p>
+
+        @* The warning comes before the download, not after Windows has shown it (D34). *@
+        <ol class="digi-node-steps">
+            <li>Open the downloaded file. No administrator rights are needed.</li>
+            <li>
+                Windows may say <strong>&ldquo;Windows protected your PC&rdquo;</strong>, because DiGi Node is not signed with a
+                publisher certificate yet. Choose <strong>More info</strong>, then <strong>Run anyway</strong>, only if you
+                downloaded the file from this page.
+            </li>
+            <li>DiGi Node opens. Click <strong>Connect</strong> and confirm the code in the browser.</li>
+        </ol>
+
+        <a class="gis-button digi-node-download" data-role="button" href="~/user/nodes/download">Download DiGi.Node-win-Setup.exe</a>
+        <p data-role="elsewhere" class="digi-node-elsewhere" hidden>Open this page on the Windows computer you want to connect.</p>
+        <p data-role="release-error" class="text-danger" role="status" hidden>The checksum could not be loaded.</p>
+
+        <details data-role="checksum" class="digi-node-details" hidden>
+            <summary>Check the file (SHA-256)</summary>
+            <p>A file with another value is not this release: do not open it.</p>
+            <div class="digi-node-checksum">
+                <input type="text" data-role="sha256" aria-label="SHA-256 of the installer" readonly spellcheck="false" />
+                <button type="button" class="gis-button" data-role="copy">Copy</button>
+            </div>
+            <p data-role="copy-message" role="status" aria-live="polite" hidden></p>
+            <p>In PowerShell, in the folder of the file: <code>Get-FileHash .\DiGi.Node-win-Setup.exe</code></p>
+        </details>
+
+        <details class="digi-node-details">
+            <summary>Your company&rsquo;s computer may block unsigned programs</summary>
+            <p>Then DiGi Node cannot run on it yet.</p>
+        </details>
+
+        <details id="collects" class="digi-node-details">
+            <summary>What DiGi Node collects</summary>
+            <table class="digi-node-collects">
+                <thead>
+                    <tr>
+                        <th scope="col">Information</th>
+                        <th scope="col">Collected from</th>
+                        <th scope="col">Who can see it</th>
+                        <th scope="col">Kept</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">Machine name and display name</th>
+                        <td data-label="Collected from">DiGi Node</td>
+                        <td data-label="Who can see it">You; members see the display name</td>
+                        <td data-label="Kept">While paired, then 30 days</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Specification (processor, memory, graphics, free disk, battery, speed)</th>
+                        <td data-label="Collected from">DiGi Node</td>
+                        <td data-label="Who can see it">You; members, without operating system and country, and the AI models you or they use</td>
+                        <td data-label="Kept">While paired</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Current processor use and free memory</th>
+                        <td data-label="Collected from">DiGi Node</td>
+                        <td data-label="Who can see it">You, and the AI models you use</td>
+                        <td data-label="Kept">Only the last value</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Country of the machine&rsquo;s IP address (never the address itself)</th>
+                        <td data-label="Collected from">The server</td>
+                        <td data-label="Who can see it">You only</td>
+                        <td data-label="Kept">While paired</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Job inputs, results and logs</th>
+                        <td data-label="Collected from">Your jobs</td>
+                        <td data-label="Who can see it">You. On a shared machine its owner <em>could</em> read them at the machine</td>
+                        <td data-label="Kept"><span data-setting="retention.jobDays">The period set under Limits and storage</span></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">What each job used: memory, processor time, running time, data sent and received</th>
+                        <td data-label="Collected from">DiGi Node</td>
+                        <td data-label="Who can see it">You; the operator only as a percentile per script, without names</td>
+                        <td data-label="Kept">With the job</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Your saved setups: name, script, parameters, machine</th>
+                        <td data-label="Collected from">You</td>
+                        <td data-label="Who can see it">You, and the AI models you use</td>
+                        <td data-label="Kept">Until you delete them</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">What each job read, produced and stored</th>
+                        <td data-label="Collected from">The server</td>
+                        <td data-label="Who can see it">You</td>
+                        <td data-label="Kept">With the job</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">The activity feed</th>
+                        <td data-label="Collected from">The server</td>
+                        <td data-label="Who can see it">You</td>
+                        <td data-label="Kept"><span data-setting="retention.eventDays">The period the server sets</span></td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Your own AI models: service, model name, the encrypted key and its last four characters, the time of adding, the last use and the last test</th>
+                        <td data-label="Collected from">You</td>
+                        <td data-label="Who can see it">You, without the key</td>
+                        <td data-label="Kept">Until you remove the model or the account</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">How many messages and tokens you used with the assistants per day</th>
+                        <td data-label="Collected from">The website</td>
+                        <td data-label="Who can see it">You; the operator</td>
+                        <td data-label="Kept">90 days</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">The record of your own scripts: when one was saved or run, its name and hashes, and the machine, never the source</th>
+                        <td data-label="Collected from">The server</td>
+                        <td data-label="Who can see it">You; the operator</td>
+                        <td data-label="Kept">1 year</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Machine names, owners, states, job times and error types</th>
+                        <td data-label="Collected from">The server</td>
+                        <td data-label="Who can see it">The operator too, on the operator&rsquo;s page. It shows no inputs, results or logs, but whoever runs the database <em>could</em> read them there</td>
+                        <td data-label="Kept">As above</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Your e-mail address, name and the text of a message, once e-mail is available</th>
+                        <td data-label="Collected from">Your account</td>
+                        <td data-label="Who can see it">You; the e-mail provider</td>
+                        <td data-label="Kept">The record of a message 90 days, without its text</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Never collected</th>
+                        <td data-label="Collected from">&mdash;</td>
+                        <td data-label="Who can see it">Serial numbers, MAC addresses, disk ids, user names, installed software, files outside the job folder</td>
+                        <td data-label="Kept">&mdash;</td>
+                    </tr>
+                </tbody>
+            </table>
+        </details>
 
         <a href="~/settings/nodes" class="settings-back">&#8592; Back to Machines</a>
     </section>
 </div>
+
+@section Scripts {
+    @* user.js is already loaded by the layout for the header control, so only the wiring is needed here. *@
+    <script>
+        digiUser.setupNodeDownload('settings-nodes-download');
+    </script>
+}

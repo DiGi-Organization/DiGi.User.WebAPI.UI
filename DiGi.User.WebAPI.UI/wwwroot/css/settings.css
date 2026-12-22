@@ -919,3 +919,104 @@
 .digi-node-notification .digi-node-check {
     font-weight: 400;
 }
+
+/* --- Download DiGi Node --- */
+.digi-node-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.digi-node-card-actions a:not(.gis-button) {
+    color: var(--primary-color, #0078d4);
+}
+
+.digi-node-release {
+    font-weight: 600;
+}
+
+.digi-node-steps {
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+}
+
+.digi-node-steps li {
+    margin-bottom: 0.35rem;
+}
+
+.digi-node-download {
+    display: inline-block;
+}
+
+.digi-node-download[hidden] {
+    display: none;
+}
+
+.digi-node-elsewhere {
+    font-weight: 600;
+}
+
+.digi-node-details {
+    margin-top: 0.75rem;
+}
+
+.digi-node-details summary {
+    cursor: pointer;
+}
+
+.digi-node-checksum {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.digi-node-checksum input {
+    flex: 1;
+    min-width: 0;
+    font-family: monospace;
+    font-size: 0.85rem;
+}
+
+.digi-node-collects {
+    width: 100%;
+    margin-top: 0.5rem;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.digi-node-collects th,
+.digi-node-collects td {
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid var(--border-color-light, #e0e0e0);
+    text-align: left;
+    vertical-align: top;
+}
+
+.digi-node-collects tbody th {
+    font-weight: 600;
+}
+
+/* A phone has no room for four columns: each row becomes a block that names its values. */
+@media (max-width: 600px) {
+    .digi-node-collects thead {
+        display: none;
+    }
+
+    .digi-node-collects tr {
+        display: block;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--border-color-light, #e0e0e0);
+    }
+
+    .digi-node-collects th,
+    .digi-node-collects td {
+        display: block;
+        padding: 0.1rem 0;
+        border: 0;
+    }
+
+    .digi-node-collects td::before {
+        content: attr(data-label) ": ";
+        color: var(--text-muted, #666);
+    }
+}
