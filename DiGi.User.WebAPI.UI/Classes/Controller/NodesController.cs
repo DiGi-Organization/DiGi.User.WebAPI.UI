@@ -403,17 +403,18 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
-        /// Lists the signed-in user's events, newest first, with the cursor to ask for the newer ones (04 §6).
+        /// Lists the signed-in user's events, newest first, with the cursors to ask for the newer and the older ones (04 §6).
         /// </summary>
         /// <param name="after">The serial of an event - the microseconds since the epoch of its time - to list only the ones after it.</param>
         /// <param name="take">How many at most; 50 by default, never over 200.</param>
         /// <param name="nodeId">A machine, to list only the events about it.</param>
         /// <param name="jobId">A job, to list only the events about it.</param>
         /// <param name="category">A <c>NodeEventCategory</c> by name or number, to list only the events in it (17 §6).</param>
+        /// <param name="before">The <c>OlderCursor</c> of a page, to list the page of older events that follows it, under the same filters.</param>
         /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
         /// <returns>An <see cref="IActionResult"/> holding the events, or the status the read was refused with.</returns>
         [HttpGet("events", Name = $"{nameof(NodesController)}_{nameof(GetEventsAsync)}")]
-        public async Task<IActionResult> GetEventsAsync([FromQuery(Name = "after")] long? after, [FromQuery(Name = "take")] int? take, [FromQuery(Name = "nodeId")] Guid? nodeId, [FromQuery(Name = "jobId")] Guid? jobId, [FromQuery(Name = "category")] string? category, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetEventsAsync([FromQuery(Name = "after")] long? after, [FromQuery(Name = "take")] int? take, [FromQuery(Name = "nodeId")] Guid? nodeId, [FromQuery(Name = "jobId")] Guid? jobId, [FromQuery(Name = "category")] string? category, [FromQuery(Name = "before")] string? before, CancellationToken cancellationToken = default)
         {
             string? tokenString = HttpContext.UserTokenString();
             if (tokenString is null)
@@ -428,7 +429,8 @@ namespace DiGi.User.WebAPI.UI.Classes
                 ("take", take?.ToString(CultureInfo.InvariantCulture)),
                 ("nodeId", nodeId?.ToString("D", CultureInfo.InvariantCulture)),
                 ("jobId", jobId?.ToString("D", CultureInfo.InvariantCulture)),
-                ("category", string.IsNullOrWhiteSpace(category) ? null : Uri.EscapeDataString(category)));
+                ("category", string.IsNullOrWhiteSpace(category) ? null : Uri.EscapeDataString(category)),
+                ("before", string.IsNullOrWhiteSpace(before) ? null : Uri.EscapeDataString(before)));
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, requestUri, tokenString, cancellationToken: cancellationToken);
 

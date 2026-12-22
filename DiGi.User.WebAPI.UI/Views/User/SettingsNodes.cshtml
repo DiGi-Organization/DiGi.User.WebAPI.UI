@@ -109,11 +109,20 @@
         </div>
         <p data-role="status" role="status" aria-live="polite" hidden></p>
         <p data-role="empty" hidden>Nothing has happened yet.</p>
+        <p data-role="message" role="status" aria-live="polite" hidden></p>
         <div data-role="list"></div>
-        <details class="digi-node-preferences">
-            <summary>Notification preferences</summary>
+        <button type="button" class="gis-button" data-role="older" hidden>Show older</button>
+        <button type="button" class="gis-button digi-node-notifications-open" data-role="notifications-open">Notification settings</button>
+        <dialog data-role="notifications-dialog" class="digi-node-dialog" aria-labelledby="settings-nodes-notifications-title">
+            <h3 id="settings-nodes-notifications-title" class="settings-title">Notification settings</h3>
+            <p class="settings-field-hint">Where each kind of event also goes; all of them are listed under Activity. E-mail is not available yet.</p>
             <div data-role="notifications"></div>
-        </details>
+            <p data-role="notifications-message" role="status" aria-live="polite" hidden></p>
+            <div class="digi-node-dialog-actions">
+                <button type="button" class="gis-button" data-role="notifications-save">Save</button>
+                <button type="button" class="gis-button" data-role="notifications-close">Close</button>
+            </div>
+        </dialog>
     </section>
 
     <section id="settings-nodes-limits" class="settings-card" aria-labelledby="settings-nodes-limits-title">

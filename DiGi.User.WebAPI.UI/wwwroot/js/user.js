@@ -1471,6 +1471,9 @@ const digiUser = (function () {
 
         nodeListAnnounced = true;
 
+        // Another section removed a machine: the list is read again.
+        document.addEventListener('digi:nodes-changed', function () { poll.refresh(); });
+
         const rows = createNodeRows(listElement, createMachineRow);
         const banners = bannersElement ? createNodeRows(bannersElement, createBanner) : null;
         const poll = createNodePoll(section, 10 * 1000, load);
@@ -2774,7 +2777,7 @@ const digiUser = (function () {
 
         // ?job=<id> (10 §2.3): that job stands in the list, open, however old it is.
         const linkedParameter = (new URLSearchParams(window.location.search).get('job') || '').toLowerCase();
-        const linkedJobId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(linkedParameter) ? linkedParameter : '';
+        let linkedJobId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(linkedParameter) ? linkedParameter : '';
         let linkedJob = null;
         let linkedMissing = false;
         let linkedShown = false;
@@ -2990,6 +2993,25 @@ const digiUser = (function () {
 
             return { element: row, update: update, open: function () { setOpen(true); } };
         }
+
+        // "Open job" of the Activity section: the job is opened here as a linked one is.
+        document.addEventListener('digi:job-open', async function (event) {
+            const jobId = ((event.detail || {}).jobId || '').toLowerCase();
+            if (!jobId) {
+                return;
+            }
+
+            linkedJobId = jobId;
+            linkedJob = null;
+            linkedMissing = false;
+            linkedShown = false;
+            await poll.refresh();
+            if (linkedMissing && missingElement) {
+                missingElement.scrollIntoView({ block: 'center' });
+            }
+        });
+
+        document.addEventListener('digi:jobs-changed', function () { poll.refresh(); });
 
         if (moreButton) {
             moreButton.addEventListener('click', async function () {
@@ -3372,15 +3394,139 @@ const digiUser = (function () {
         poll.start();
     }
 
+    // The channels a category always uses, whatever was chosen (17 §6, the server's NodeNotificationChannels):
+    // Security every one, Decisions the bell and the tray, the operator's alarms the bell.
+    const nodeFixedChannels = { 1: [1, 2, 3], 2: [1, 2], 8: [1] };
+    const nodeChannelTexts = { 1: 'Bell', 2: 'Tray', 3: 'E-mail' };
+
+    /**
+     * Wires the "Notification settings" dialog of the Activity section: where each category of event
+     * also goes. The preferences are read when the dialog opens and written as a whole.
+     *
+     * Expected hooks inside the section: [data-role="notifications-open"] (button),
+     * [data-role="notifications-dialog"] (dialog) holding [data-role="notifications"],
+     * [data-role="notifications-message"], [data-role="notifications-save"] and
+     * [data-role="notifications-close"] (buttons).
+     *
+     * @param {HTMLElement} section - The Activity section.
+     */
+    function setupNodeNotifications(section) {
+        const openButton = section.querySelector('[data-role="notifications-open"]');
+        const dialog = section.querySelector('[data-role="notifications-dialog"]');
+        const element = section.querySelector('[data-role="notifications"]');
+        const messageElement = section.querySelector('[data-role="notifications-message"]');
+        const saveButton = section.querySelector('[data-role="notifications-save"]');
+        const closeButton = section.querySelector('[data-role="notifications-close"]');
+        if (!openButton || !dialog || !element || !saveButton) {
+            return;
+        }
+
+        // The preferences on screen; null while they could not be read, so nothing is written over them.
+        let preferences = null;
+
+        function say(message, isError) {
+            if (messageElement) {
+                messageElement.textContent = message;
+                messageElement.classList.toggle('text-danger', !!isError);
+                messageElement.hidden = !message;
+            }
+        }
+
+        function show() {
+            element.textContent = '';
+            for (const preference of preferences || []) {
+                const line = createNodeElement('fieldset', 'digi-node-notification');
+                line.setAttribute('data-category', String(preference.Category));
+                const legend = document.createElement('legend');
+                legend.textContent = nodeCategoryTexts[preference.Category] || 'Unknown';
+                line.appendChild(legend);
+
+                for (const channel of [1, 2, 3]) {
+                    const fixed = (nodeFixedChannels[preference.Category] || []).indexOf(channel) !== -1;
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = String(channel);
+                    checkbox.checked = fixed || (preference.Channels || []).indexOf(channel) !== -1;
+                    // E-mail is not sent yet (D40); the stored choice is kept and written back unchanged.
+                    checkbox.disabled = fixed || channel === 3;
+                    if (fixed) {
+                        checkbox.title = 'Always on';
+                    }
+
+                    const label = createNodeElement('label', 'digi-node-check');
+                    label.append(checkbox, document.createTextNode(nodeChannelTexts[channel]));
+                    line.appendChild(label);
+                }
+
+                element.appendChild(line);
+            }
+        }
+
+        openButton.addEventListener('click', async function () {
+            preferences = null;
+            saveButton.disabled = true;
+            element.textContent = 'Loading\u2026';
+            say('');
+            dialog.showModal();
+
+            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/notifications`);
+            if (!result.ok || !result.data) {
+                element.textContent = '';
+                say('The notification settings could not be loaded. Close and try again.', true);
+                return;
+            }
+
+            preferences = result.data.NodeNotificationPreferences || [];
+            saveButton.disabled = false;
+            show();
+        });
+
+        saveButton.addEventListener('click', async function () {
+            if (!preferences) {
+                return;
+            }
+
+            const body = {
+                NodeNotificationPreferences: preferences.map(function (preference) {
+                    const line = element.querySelector(`[data-category="${preference.Category}"]`);
+                    const channels = line ? Array.from(line.querySelectorAll('input:checked')).map(function (checkbox) { return Number(checkbox.value); }) : [];
+                    return { Category: preference.Category, Channels: channels };
+                })
+            };
+
+            saveButton.disabled = true;
+            say('');
+            const result = await postNodeJson(`${baseUrl()}/user/nodes/notifications`, body);
+            saveButton.disabled = false;
+            if (!result.ok) {
+                say('Saving failed. Try again.', true);
+                return;
+            }
+
+            // The server answers what counts now.
+            if (result.data && result.data.NodeNotificationPreferences) {
+                preferences = result.data.NodeNotificationPreferences;
+                show();
+            }
+
+            say('Saved.');
+        });
+
+        if (closeButton) {
+            closeButton.addEventListener('click', function () { dialog.close(); });
+        }
+    }
+
     /**
      * Wires the Activity section of the Nodes tab: every event the server still keeps (90 days by
      * default), newest first, filterable by machine, job and category - the filtering is the
-     * server's - each with who did it and what can be done about it. Also the notification
-     * preferences of the section, written as a whole.
+     * server's - each with who did it and what can be done about it. The newest page is polled;
+     * "Show older" adds the page before it. Also the notification settings dialog.
      *
      * Expected hooks inside sectionId: [data-role="list"], [data-role="empty"], [data-role="status"],
      * [data-role="filter-node"] (select), [data-role="filter-job"] (input), [data-role="filter-category"]
-     * (select) and [data-role="notifications"] (the preferences block).
+     * (select), [data-role="older"] (button), [data-role="message"] (the outcome of an action) and the
+     * hooks of setupNodeNotifications.
      *
      * @param {string} sectionId - The id of the element holding the activity section.
      */
@@ -3395,7 +3541,8 @@ const digiUser = (function () {
         const nodeFilter = section.querySelector('[data-role="filter-node"]');
         const jobFilter = section.querySelector('[data-role="filter-job"]');
         const categoryFilter = section.querySelector('[data-role="filter-category"]');
-        const notificationsElement = section.querySelector('[data-role="notifications"]');
+        const olderButton = section.querySelector('[data-role="older"]');
+        const messageElement = section.querySelector('[data-role="message"]');
 
         if (categoryFilter && categoryFilter.options.length === 0) {
             categoryFilter.appendChild(new Option('Every category', ''));
@@ -3407,28 +3554,25 @@ const digiUser = (function () {
         const rows = listElement ? createNodeRows(listElement, createEventRow) : null;
         const poll = createNodePoll(section, 30 * 1000, load);
 
-        if (nodeFilter) {
-            fetchNodeJson(`${baseUrl()}/user/nodes`).then(function (result) {
-                nodeFilter.appendChild(new Option('Every machine', ''));
-                const overviews = (result.data && result.data.NodeOverviews) || [];
-                for (const overview of overviews) {
-                    const machine = overview.Node || {};
-                    nodeFilter.appendChild(new Option(machine.DisplayName || machine.MachineName || 'Machine', machine.Id || ''));
-                }
-            });
+        // The events on screen by id, read under the filters of shownFilters; olderCursor asks for the
+        // page before the oldest of them.
+        let shown = new Map();
+        let shownFilters = null;
+        let olderCursor = null;
+        let olderRead = false;
 
-            nodeFilter.addEventListener('change', poll.refresh);
+        // The signed-in user's machines by id; null while they are not known.
+        let machines = null;
+
+        function say(message, isError) {
+            if (messageElement) {
+                messageElement.textContent = message;
+                messageElement.classList.toggle('text-danger', !!isError);
+                messageElement.hidden = !message;
+            }
         }
 
-        if (jobFilter) {
-            jobFilter.addEventListener('change', poll.refresh);
-        }
-
-        if (categoryFilter) {
-            categoryFilter.addEventListener('change', poll.refresh);
-        }
-
-        async function load() {
+        function filters() {
             const parameters = ['take=50'];
             if (nodeFilter && nodeFilter.value) {
                 parameters.push(`nodeId=${encodeURIComponent(nodeFilter.value)}`);
@@ -3442,12 +3586,18 @@ const digiUser = (function () {
                 parameters.push(`category=${encodeURIComponent(categoryFilter.value)}`);
             }
 
-            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/events?${parameters.join('&')}`);
-            if (!result.ok) {
-                return null;
+            return parameters.join('&');
+        }
+
+        function render() {
+            if (shownFilters === null) {
+                return;
             }
 
-            const events = (result.data && result.data.NodeEvents) || [];
+            const events = Array.from(shown.values()).sort(function (first, second) {
+                return (Date.parse(second.CreatedAt) || 0) - (Date.parse(first.CreatedAt) || 0);
+            });
+
             if (rows) {
                 rows.show(events, function (event) { return event.Id || ''; });
             }
@@ -3456,7 +3606,134 @@ const digiUser = (function () {
                 emptyElement.hidden = events.length > 0;
             }
 
+            if (olderButton) {
+                olderButton.hidden = !olderCursor;
+            }
+        }
+
+        async function load() {
+            const parameters = filters();
+            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/events?${parameters}`);
+            if (!result.ok) {
+                return null;
+            }
+
+            // The filters changed while this page was read: the round that follows reads under the new ones.
+            if (parameters !== filters()) {
+                return 30 * 1000;
+            }
+
+            const page = (result.data && result.data.NodeEvents) || [];
+
+            // With older pages on screen the newest one is added to them, unless so much is new that
+            // there would be a gap between the two.
+            const gap = page.length >= 50 && !page.some(function (event) { return shown.has(event.Id); });
+            if (parameters !== shownFilters || !olderRead || gap) {
+                shown = new Map();
+                olderCursor = (result.data && result.data.OlderCursor) || null;
+                olderRead = false;
+                shownFilters = parameters;
+            }
+
+            for (const event of page) {
+                shown.set(event.Id, event);
+            }
+
+            render();
             return 30 * 1000;
+        }
+
+        if (olderButton) {
+            olderButton.addEventListener('click', async function () {
+                const parameters = shownFilters;
+                const cursor = olderCursor;
+                if (!cursor) {
+                    return;
+                }
+
+                olderButton.disabled = true;
+                say('');
+                const result = await fetchNodeJson(`${baseUrl()}/user/nodes/events?${parameters}&before=${encodeURIComponent(cursor)}`);
+                olderButton.disabled = false;
+                if (parameters !== shownFilters || cursor !== olderCursor) {
+                    return;
+                }
+
+                if (!result.ok || !result.data) {
+                    say('Older events could not be read. Try again.', true);
+                    return;
+                }
+
+                for (const event of result.data.NodeEvents || []) {
+                    shown.set(event.Id, event);
+                }
+
+                olderCursor = result.data.OlderCursor || null;
+                olderRead = true;
+                render();
+            });
+        }
+
+        function filterChanged() {
+            say('');
+            poll.refresh();
+        }
+
+        function showMachines(overviews) {
+            const found = new Map((overviews || []).map(function (overview) {
+                const machine = overview.Node || {};
+                return [machine.Id, machine.DisplayName || machine.MachineName || 'Machine'];
+            }));
+            const changed = JSON.stringify(Array.from(found)) !== JSON.stringify(Array.from(machines || []));
+            machines = found;
+
+            if (nodeFilter && changed) {
+                const selected = nodeFilter.value;
+                nodeFilter.textContent = '';
+                nodeFilter.appendChild(new Option('Every machine', ''));
+                for (const [id, name] of found) {
+                    nodeFilter.appendChild(new Option(name, id));
+                }
+
+                nodeFilter.value = found.has(selected) ? selected : '';
+                if (nodeFilter.value !== selected) {
+                    filterChanged();
+                }
+            }
+
+            // Which events still name a machine of the account is now known.
+            render();
+        }
+
+        if (nodeFilter) {
+            nodeFilter.appendChild(new Option('Every machine', ''));
+            nodeFilter.addEventListener('change', filterChanged);
+        }
+
+        document.addEventListener('digi:nodes', function (event) { showMachines(event.detail); });
+
+        // Without the Machines section on the page, the section reads the list itself.
+        if (!nodeListAnnounced) {
+            fetchNodeJson(`${baseUrl()}/user/nodes`).then(function (result) {
+                if (result.ok && result.data) {
+                    showMachines(result.data.NodeOverviews);
+                }
+            });
+        }
+
+        if (jobFilter) {
+            jobFilter.addEventListener('change', filterChanged);
+        }
+
+        if (categoryFilter) {
+            categoryFilter.addEventListener('change', filterChanged);
+        }
+
+        function rerunRefusalText(status) {
+            return status === 404 ? 'This job or its script no longer exists.'
+                : status === 409 ? 'This job cannot be run again, or its script is disabled.'
+                    : status === 429 ? 'Too many jobs are waiting, running or were created in the last hour. Try again later.'
+                        : 'Running the job again failed. Try again.';
         }
 
         function createEventRow() {
@@ -3474,109 +3751,68 @@ const digiUser = (function () {
             const actions = createNodeElement('div', 'digi-node-event-actions');
 
             const openButton = createNodeButton('Open job', function () {
-                if (jobFilter) {
-                    jobFilter.value = event.JobId;
-                }
-
-                return poll.refresh();
+                document.dispatchEvent(new CustomEvent('digi:job-open', { detail: { jobId: event.JobId } }));
             });
 
             const rerunButton = createNodeButton('Run again', async function () {
-                await postNodeJson(`${baseUrl()}/user/nodes/jobs/rerun`, { Id: event.JobId });
-                await poll.refresh();
+                const result = await postNodeJson(`${baseUrl()}/user/nodes/jobs/rerun`, { Id: event.JobId });
+                say(result.ok ? 'The job is queued again.' : rerunRefusalText(result.status), !result.ok);
+                if (result.ok) {
+                    document.dispatchEvent(new CustomEvent('digi:jobs-changed'));
+                    await poll.refresh();
+                }
             });
+
+            const disownButton = createNodeButton('This wasn\u2019t me', async function () {
+                const name = (machines && machines.get(event.NodeId)) || 'this machine';
+                if (!window.confirm(`This wasn't you? '${name}' is removed now: it stops running jobs and must be connected again to come back.`)) {
+                    return;
+                }
+
+                const result = await postNodeJson(`${baseUrl()}/user/nodes/remove`, { Id: event.NodeId });
+                say(result.ok ? `'${name}' was removed. Change your password too.` : 'The machine could not be removed. Try again, or remove it under Machines.', !result.ok);
+                if (result.ok) {
+                    document.dispatchEvent(new CustomEvent('digi:nodes-changed'));
+                    await poll.refresh();
+                }
+            }, 'digi-node-disown');
 
             const readButton = createNodeButton('Mark read', async function () {
                 // The wire name of the upstream's NodeEventReadRequest.
-                await postNodeJson(`${baseUrl()}/user/nodes/events/read`, { Ids: [event.Id] });
+                const result = await postNodeJson(`${baseUrl()}/user/nodes/events/read`, { Ids: [event.Id] });
+                if (!result.ok) {
+                    say('The event could not be marked as read. Try again.', true);
+                    return;
+                }
+
+                // An older page is not polled, so the row is told here.
+                event.ReadAt = event.ReadAt || new Date().toISOString();
+                update(event);
                 await poll.refresh();
             });
 
-            actions.append(openButton, rerunButton, readButton);
+            actions.append(openButton, rerunButton, disownButton, readButton);
             row.append(head, text, actions);
 
             function update(value) {
                 event = value;
                 time.textContent = formatAge(event.CreatedAt);
+                time.title = formatDateTime(event.CreatedAt);
                 who.textContent = nodeActorTexts[event.Actor] || 'Unknown';
                 text.textContent = event.Text || '';
                 openButton.hidden = !event.JobId;
                 // A job that failed, was cancelled or expired (the server's NodeEventType 10, 11, 12).
                 rerunButton.hidden = !(event.JobId && (event.Type === 10 || event.Type === 11 || event.Type === 12));
+                // A Security event (NodeEventSeverity 5) about a machine that is still the account's; a removal
+                // (NodeEventType 2) has nothing left to remove.
+                disownButton.hidden = !(event.Severity === 5 && event.NodeId && event.Type !== 2 && (machines === null || machines.has(event.NodeId)));
                 readButton.hidden = !!event.ReadAt;
             }
 
             return { element: row, update: update };
         }
 
-        if (notificationsElement) {
-            fillNotifications(notificationsElement);
-        }
-
-        async function fillNotifications(element) {
-            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/notifications`);
-            element.textContent = '';
-
-            if (!result.ok || !result.data) {
-                element.textContent = 'The notification preferences could not be loaded.';
-                return;
-            }
-
-            const preferences = result.data.NodeNotificationPreferences || [];
-            const saved = [];
-
-            for (const preference of preferences) {
-                const line = document.createElement('div');
-                line.className = 'digi-node-notification';
-
-                const label = document.createElement('span');
-                label.textContent = nodeCategoryTexts[preference.Category] || 'Unknown';
-                line.appendChild(label);
-
-                for (const channel of [1, 2, 3]) {
-                    const checkbox = document.createElement('input');
-                    checkbox.type = 'checkbox';
-                    checkbox.checked = (preference.Channels || []).indexOf(channel) !== -1;
-                    // Security cannot be muted - the server refuses it - so the box is fixed on.
-                    checkbox.disabled = preference.Category === 1;
-
-                    const channelLabel = document.createElement('label');
-                    channelLabel.appendChild(checkbox);
-                    channelLabel.appendChild(document.createTextNode(['Bell', 'Tray', 'E-mail'][channel - 1]));
-                    line.appendChild(channelLabel);
-                }
-
-                saved.push({ preference: preference, line: line });
-                element.appendChild(line);
-            }
-
-            const saveButton = document.createElement('button');
-            saveButton.type = 'button';
-            saveButton.className = 'gis-button';
-            saveButton.textContent = 'Save preferences';
-            saveButton.addEventListener('click', async function () {
-                saveButton.disabled = true;
-
-                const body = {
-                    NodeNotificationPreferences: saved.map(function (entry) {
-                        const channels = [];
-                        const checkboxes = entry.line.querySelectorAll('input[type="checkbox"]');
-                        checkboxes.forEach(function (checkbox, index) {
-                            if (checkbox.checked) {
-                                channels.push(index + 1);
-                            }
-                        });
-
-                        return { Category: entry.preference.Category, Channels: channels };
-                    })
-                };
-
-                await postNodeJson(`${baseUrl()}/user/nodes/notifications`, body);
-                saveButton.disabled = false;
-            });
-            element.appendChild(saveButton);
-        }
-
+        setupNodeNotifications(section);
         poll.start();
     }
 
@@ -3674,18 +3910,19 @@ const digiUser = (function () {
     // The settings the "Limits and storage" card shows, in its order, by the server's key.
     const nodeSettingTexts = {
         'nodes.maxPerAccount': { label: 'Machines', editable: false },
-        'jobs.maxActive': { label: 'Active jobs', editable: false },
-        'jobs.maxPerHour': { label: 'Jobs per hour', editable: false },
-        'workflows.maxRunning': { label: 'Running workflows', editable: false },
-        'artifacts.quotaGB': { label: 'Stored files (GB)', editable: false },
-        'retention.jobDays': { label: 'Keep finished jobs (days)', editable: true },
-        'retention.outputDays': { label: 'Keep output files (days)', editable: true }
+        'jobs.maxActive': { label: 'Jobs running or waiting', editable: false },
+        'workflows.maxRunning': { label: 'Workflows', editable: false },
+        'jobs.maxPerHour': { label: 'New jobs this hour', editable: false },
+        'artifacts.quotaGB': { label: 'Stored files', editable: false, unit: 'GB', bar: true },
+        'retention.jobDays': { label: 'Keep finished jobs for', editable: true },
+        'retention.outputDays': { label: 'Keep output files for', editable: true, note: 'pinned files stay' }
     };
 
     /**
      * Wires the "Limits and storage" card of the Nodes tab: what the account uses of its limits and
-     * how long its jobs and files are kept, from the settings relay (24 §3). Only the two retention
-     * times can be changed or reset; the server owns the ranges and refuses a value outside them.
+     * how long its jobs and files are kept, from the settings relay (24 §3). The limits only the
+     * Superuser changes are shown with their use; the two retention times have one Save and one
+     * Reset to default. The server owns the ranges and refuses a value outside them.
      *
      * Expected hooks inside sectionId: [data-role="list"], [data-role="empty"] and [data-role="status"].
      *
@@ -3715,7 +3952,7 @@ const digiUser = (function () {
             const result = await fetchNodeJson(`${baseUrl()}/user/nodes/settings`);
             if (!result.ok) {
                 showStatus('The settings could not be loaded. Try again later.', true);
-                return null;
+                return;
             }
 
             const settings = (result.data && result.data.NodeSettingResults) || [];
@@ -3725,71 +3962,162 @@ const digiUser = (function () {
                 return settings.find(function (setting) { return setting.Key === key; });
             }).filter(Boolean);
 
-            if (listElement) {
-                listElement.textContent = '';
-                for (const setting of shown) {
-                    listElement.appendChild(settingRow(setting, usages));
-                }
-            }
-
             if (emptyElement) {
                 emptyElement.hidden = shown.length > 0;
             }
 
-            return null;
+            if (!listElement) {
+                return;
+            }
+
+            listElement.textContent = '';
+
+            const limits = createNodeElement('div', 'digi-node-limits');
+            for (const setting of shown.filter(function (item) { return !nodeSettingTexts[item.Key].editable; })) {
+                limits.appendChild(limitRow(setting, usages));
+            }
+
+            listElement.appendChild(limits);
+
+            const retention = shown.filter(function (item) { return nodeSettingTexts[item.Key].editable; });
+            if (retention.length > 0) {
+                listElement.appendChild(retentionForm(retention));
+            }
         }
 
-        function settingRow(setting, usages) {
+        // A limit of the account: told with its use where the server counts it, not offered for change.
+        function limitRow(setting, usages) {
             const card = nodeSettingTexts[setting.Key];
             const row = createNodeElement('div', 'digi-node-setting');
             row.setAttribute('data-setting', setting.Key);
 
             const label = createNodeElement('span', 'digi-node-setting-key');
             label.textContent = card.label;
-            row.appendChild(label);
 
-            if (!card.editable) {
-                // A limit of the account: told, not offered for change.
-                const usage = usages.find(function (item) { return item.Key === setting.Key; });
-                const value = createNodeElement('span', 'digi-node-setting-usage');
-                value.textContent = usage && Number.isFinite(usage.Value) ? `${usage.Value} of ${setting.Value}` : String(setting.Value);
-                row.appendChild(value);
-                return row;
+            const usage = usages.find(function (item) { return item.Key === setting.Key; });
+            const used = usage && Number.isFinite(usage.Value) ? usage.Value : null;
+            const unit = card.unit ? ` ${card.unit}` : '';
+            const value = createNodeElement('span', 'digi-node-setting-usage');
+            value.textContent = used === null ? `up to ${setting.Value}${unit}` : `${used.toLocaleString(undefined, { maximumFractionDigits: 1 })} of ${setting.Value}${unit}`;
+            row.append(label, value);
+
+            if (card.bar && used !== null && setting.Value > 0) {
+                const percent = Math.min(100, Math.round((used / setting.Value) * 100));
+                const bar = createNodeElement('div', 'digi-load-bar');
+                bar.setAttribute('role', 'meter');
+                bar.setAttribute('aria-valuemin', '0');
+                bar.setAttribute('aria-valuemax', String(setting.Value));
+                bar.setAttribute('aria-valuenow', String(used));
+                bar.setAttribute('aria-label', `${card.label}: ${value.textContent}`);
+                const fill = createNodeElement('div', 'digi-load-fill');
+                fill.setAttribute('data-level', percent < 60 ? 'low' : (percent < 85 ? 'elevated' : 'high'));
+                fill.style.width = `${percent}%`;
+                bar.appendChild(fill);
+                row.appendChild(bar);
             }
-
-            // The range a user may pick from: down to the user minimum, up to what is allowed (24 §3).
-            const minimum = Number.isFinite(setting.UserMinimum) ? setting.UserMinimum : setting.Minimum;
-            const maximum = Number.isFinite(setting.Allowed) ? setting.Allowed : setting.Maximum;
-
-            const input = document.createElement('input');
-            input.type = 'number';
-            input.min = String(minimum);
-            input.max = String(maximum);
-            input.value = Number.isFinite(setting.Value) ? String(setting.Value) : '';
-            input.setAttribute('aria-label', card.label);
-            row.appendChild(input);
-
-            const range = createNodeElement('span', 'digi-node-setting-range');
-            range.textContent = `${minimum} \u2026 ${maximum}`;
-            row.appendChild(range);
-
-            async function save(value, done) {
-                // The wire names of the upstream's NodeUserSettingRequest: Key, Value.
-                const result = await postNodeJson(`${baseUrl()}/user/nodes/settings`, { Key: setting.Key, Value: value });
-                showStatus(result.ok ? done : refusalText(result.status), !result.ok);
-                if (result.ok) {
-                    await load();
-                }
-            }
-
-            row.appendChild(createNodeButton('Save', function () {
-                return save(input.value === '' ? null : Number(input.value), 'Saved.');
-            }));
-            row.appendChild(createNodeButton('Reset', function () {
-                return save(null, 'Reset to the default.');
-            }));
 
             return row;
+        }
+
+        function retentionForm(settings) {
+            const form = createNodeElement('form', 'digi-node-retention');
+            form.noValidate = true;
+
+            const fields = settings.map(function (setting) {
+                const card = nodeSettingTexts[setting.Key];
+                // The range a user may pick from: down to the user minimum, up to what is allowed (24 §3).
+                const minimum = Number.isFinite(setting.UserMinimum) ? setting.UserMinimum : setting.Minimum;
+                const maximum = Number.isFinite(setting.Allowed) ? setting.Allowed : setting.Maximum;
+
+                const row = createNodeElement('div', 'digi-node-setting');
+                row.setAttribute('data-setting', setting.Key);
+
+                const label = createNodeElement('label', 'digi-node-setting-key');
+                label.textContent = card.label;
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.step = '1';
+                input.min = String(minimum);
+                input.max = String(maximum);
+                input.value = Number.isFinite(setting.Value) ? String(setting.Value) : '';
+                input.id = `setting-${setting.Key.replace('.', '-')}`;
+                label.htmlFor = input.id;
+
+                const range = createNodeElement('span', 'digi-node-setting-range');
+                range.textContent = `days (${minimum}\u2013${maximum})${card.note ? ` \u00b7 ${card.note}` : ''}`;
+                row.append(label, input, range);
+                form.appendChild(row);
+
+                return { setting: setting, label: card.label, input: input, minimum: minimum, maximum: maximum };
+            });
+
+            const saveButton = createNodeElement('button', 'gis-button');
+            saveButton.type = 'submit';
+            saveButton.textContent = 'Save';
+            const resetButton = createNodeElement('button', 'gis-button');
+            resetButton.type = 'button';
+            resetButton.textContent = 'Reset to default';
+            const buttons = createNodeElement('div', 'digi-node-retention-actions');
+            buttons.append(saveButton, resetButton);
+            form.appendChild(buttons);
+
+            // The upstream takes one setting at a time; the first refusal stops the round.
+            async function write(changes, done) {
+                saveButton.disabled = true;
+                resetButton.disabled = true;
+                showStatus('');
+
+                let refused = 0;
+                let written = false;
+                for (const change of changes) {
+                    // The wire names of the upstream's NodeUserSettingRequest: Key, Value.
+                    const result = await postNodeJson(`${baseUrl()}/user/nodes/settings`, { Key: change.key, Value: change.value });
+                    if (!result.ok) {
+                        refused = result.status || -1;
+                        break;
+                    }
+
+                    written = true;
+                }
+
+                saveButton.disabled = false;
+                resetButton.disabled = false;
+                if (written) {
+                    await load();
+                }
+
+                showStatus(refused ? refusalText(refused) : done, !!refused);
+            }
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+
+                const wrong = fields.find(function (field) {
+                    const value = Number(field.input.value);
+                    return field.input.value === '' || !Number.isInteger(value) || value < field.minimum || value > field.maximum;
+                });
+                if (wrong) {
+                    showStatus(`${wrong.label}: choose ${wrong.minimum} to ${wrong.maximum} days.`, true);
+                    return;
+                }
+
+                const changes = fields
+                    .filter(function (field) { return Number(field.input.value) !== field.setting.Value; })
+                    .map(function (field) { return { key: field.setting.Key, value: Number(field.input.value) }; });
+                if (changes.length === 0) {
+                    showStatus('Nothing changed.');
+                    return;
+                }
+
+                write(changes, 'Saved.');
+            });
+
+            // No value returns a setting to its default.
+            resetButton.addEventListener('click', function () {
+                write(fields.map(function (field) { return { key: field.setting.Key, value: null }; }), 'Reset to the default.');
+            });
+
+            return form;
         }
 
         function refusalText(status) {
