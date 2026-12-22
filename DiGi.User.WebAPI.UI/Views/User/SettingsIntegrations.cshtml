@@ -1,18 +1,22 @@
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersionProvider
 @{
     // Rendered by UserController.SettingsIntegrations of DiGi.User.WebAPI.UI, which sends a visitor with no session to /login first.
     // The access-token card moved here from the GIS host's Settings.cshtml (D50): the data-role hooks and the
     // digiUser.setupAccessTokens('<section id>') call are unchanged, so wwwroot/js/user.js needs no change either.
     ViewData["Title"] = "Settings";
-    ViewData["Description"] = "Manage the personal access tokens of your DigiProject account.";
+    ViewData["Description"] = "Manage the AI models and the personal access tokens of your DigiProject account.";
     ViewData["Robots"] = "noindex, nofollow";
 }
 
 @await Html.PartialAsync("_SettingsTabs", "Integrations")
 
 <div class="settings-panel">
+    @* AI models: DiGi.User.WebAPI.UI's /user/models relay (digiUser.setupUserModels of wwwroot/js/user-models.js). *@
+    @await Html.PartialAsync("_UserModels")
+
     @* Personal access tokens: managed through DiGi.User.WebAPI.UI's /user/accesstokens relay (digiUser.setupAccessTokens). *@
     <section id="gis-access-tokens" class="settings-card settings-card-narrow" aria-labelledby="gis-access-tokens-title">
-        <h1 id="gis-access-tokens-title" class="settings-title">Access tokens for AI models and scripts</h1>
+        <h2 id="gis-access-tokens-title" class="settings-title">Access tokens for AI models and scripts</h2>
         <p>
             A personal access token lets a script or an AI model read data as you, without signing in. It cannot
             change any data, and it stops working when it expires or when you revoke it. What a token may read
@@ -79,7 +83,10 @@
 
 @section Scripts {
     @* user.js is already loaded by the layout for the header control, so only the wiring is needed here. *@
+    <script src="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/user-models.js"))"></script>
     <script>
+        // The tokens first: a models script that did not load must not take their card with it.
         digiUser.setupAccessTokens('gis-access-tokens');
+        digiUser.setupUserModels('settings-user-models');
     </script>
 }

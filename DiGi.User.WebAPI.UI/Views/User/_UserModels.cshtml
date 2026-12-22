@@ -1,0 +1,92 @@
+@{
+    // The card "AI models" of the Integrations tab (D51, DiGi-Organization/DiGi.User.WebAPI.UI#14). The data-role hooks are
+    // what wwwroot/js/user-models.js reads; the rows and the limits are built there, with textContent only.
+}
+
+<section id="settings-user-models" class="settings-card settings-card-narrow" aria-labelledby="settings-user-models-title">
+    <div class="digi-node-card-head">
+        <h1 id="settings-user-models-title" class="settings-title">AI models</h1>
+        <button type="button" class="gis-button" data-role="add" disabled>Add a model&hellip;</button>
+    </div>
+    <p class="settings-card-text">The assistant answers with DiGi&rsquo;s model, or with a model of your own that you add here.</p>
+    <p data-role="add-reason" class="settings-field-hint" hidden></p>
+    <p data-role="status" role="status" aria-live="polite" hidden></p>
+    <ul data-role="list" class="digi-model-list"></ul>
+    <p data-role="empty" hidden>You have no models of your own yet.</p>
+
+    <h2 class="settings-token-heading">Limits</h2>
+    <p data-role="limits-status" role="status" aria-live="polite" hidden></p>
+    <div data-role="limits" hidden>
+        <p data-role="own-usage"></p>
+        <form data-role="limit-form" class="digi-model-limit">
+            <label class="settings-field-label">Your own daily limit of messages for your own models
+                <input type="number" data-role="limit-value" step="1" required />
+            </label>
+            <button type="submit" class="gis-button">Save</button>
+            <button type="button" class="gis-button" data-role="limit-reset">Reset</button>
+        </form>
+        <p data-role="limit-off" hidden>Messages with your own models are switched off for this account.</p>
+        <p data-role="limit-message" role="status" aria-live="polite" hidden></p>
+        <ul data-role="other-limits" class="digi-model-limits"></ul>
+    </div>
+
+    <dialog data-role="add-dialog" class="digi-node-dialog digi-model-dialog" aria-labelledby="settings-user-models-add-title">
+        <h3 id="settings-user-models-add-title" class="settings-title">Add a cloud model</h3>
+        <form data-role="add-form" autocomplete="off">
+            <label class="settings-field-label">Service
+                <select data-role="service" required></select>
+            </label>
+            <label class="settings-field-label">API key
+                <input type="password" data-role="key" autocomplete="new-password" spellcheck="false" required />
+            </label>
+            <p class="settings-field-hint">
+                You need an API key. A Claude or ChatGPT subscription does not work here. Create a separate key for DiGi
+                and set a monthly spending limit at the service.
+                <a data-role="key-link" target="_blank" rel="noopener noreferrer" hidden>Get a key</a>
+            </p>
+            <button type="button" class="gis-button" data-role="fetch-models" disabled>Show models</button>
+            <label class="settings-field-label">Model
+                <select data-role="model" required disabled></select>
+            </label>
+            <label class="settings-field-label">Name
+                <input type="text" data-role="name" maxlength="60" required />
+            </label>
+
+            @* D120: shown and confirmed before the first key is saved, with the chosen service's name. *@
+            <div data-role="privacy" class="digi-model-privacy" hidden>
+                <p>
+                    Your messages and everything the assistant looks up for you go to <strong data-role="service-name"></strong>
+                    under your own contract: GIS data with addresses, your machines and jobs, and names of people who share
+                    machines with you. DiGi cannot call this data back.
+                </p>
+                <label class="digi-model-confirm"><input type="checkbox" data-role="confirm" /> I understand</label>
+            </div>
+
+            <p class="settings-field-hint">
+                A test runs after adding. It sends the assistant&rsquo;s instructions and tool descriptions to
+                <strong>your <span data-role="service-name"></span> account</strong> and costs a little there.
+            </p>
+            <p data-role="add-message" role="alert" hidden></p>
+            <div class="digi-node-dialog-actions">
+                <button type="submit" class="gis-button" data-role="save" disabled>Save</button>
+                <button type="button" class="gis-button" data-role="cancel">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog data-role="key-dialog" class="digi-node-dialog digi-model-dialog" aria-labelledby="settings-user-models-key-title">
+        <h3 id="settings-user-models-key-title" class="settings-title">Replace the key</h3>
+        <form data-role="key-form" autocomplete="off">
+            <p data-role="key-model" class="settings-card-text"></p>
+            <label class="settings-field-label">New API key
+                <input type="password" data-role="new-key" autocomplete="new-password" spellcheck="false" required />
+            </label>
+            <p class="settings-field-hint">Create a separate key for DiGi and set a monthly spending limit at the service.</p>
+            <p data-role="key-message" role="alert" hidden></p>
+            <div class="digi-node-dialog-actions">
+                <button type="submit" class="gis-button">Save</button>
+                <button type="button" class="gis-button" data-role="key-cancel">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+</section>
