@@ -52,6 +52,16 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string UserSessionUri = UserWebAPIUri + "/user/session";
 
         /// <summary>
+        /// The address of the visitor's AI models on the user service.
+        /// </summary>
+        public const string UserModelsUri = UserWebAPIUri + "/user/models";
+
+        /// <summary>
+        /// The address of the visitor's AI assistant settings and use on the user service.
+        /// </summary>
+        public const string UserAssistantSettingsUri = UserWebAPIUri + "/user/assistant/settings";
+
+        /// <summary>
         /// The request header the relay names the signing-in browser's address in, for the service's limit on sign-in attempts. It must match <c>Constants.SignIn.ClientAddressHeaderName</c> of DiGi.User.WebAPI, which reads it only from the web servers named in its <c>DIGI_TRUSTED_RELAYS</c>.
         /// <para>Not <c>CF-Connecting-IP</c>: the service is behind Cloudflare, which refuses a request that already carries that header (403, error 1000) - it broke every sign-in (DiGi-Organization/DiGi.User.WebAPI.UI#18).</para>
         /// </summary>

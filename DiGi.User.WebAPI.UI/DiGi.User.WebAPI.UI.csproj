@@ -18,4 +18,15 @@
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<!-- Sealing the API key of a user's AI model (UserController.UserModel). DiGi.Core carries the base types of the
+		     secrets DiGi.Harness loads; at run time a host also needs DiGi.Serilog and Serilog.Sinks.File. -->
+		<Reference Include="DiGi.Core">
+			<HintPath>..\..\DiGi.Core\bin\DiGi.Core.dll</HintPath>
+		</Reference>
+		<Reference Include="DiGi.Harness">
+			<HintPath>..\..\DiGi.Harness\bin\DiGi.Harness.dll</HintPath>
+		</Reference>
+	</ItemGroup>
+
 </Project>

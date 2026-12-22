@@ -16,7 +16,7 @@ namespace DiGi.User.WebAPI.UI.Classes
     /// <para>The host supplies the sign-in view, <c>Views/User/Login.cshtml</c>, in its own layout. The settings views (<c>Views/User/SettingsAccount</c>, <c>SettingsIntegrations</c>, <c>SettingsNodes</c>, <c>SettingsNodesDownload</c> and the tab bar <c>_SettingsTabs</c>) are shipped by this library; a host may override one by placing its own at the same path, and lists the tabs it offers in <see cref="UserWebAPIUIOptions.SettingsTabs"/> (D50).</para>
     /// </summary>
     [Route("user")]
-    public class UserController : Controller
+    public partial class UserController : Controller
     {
         private readonly IHttpClientFactory httpClientFactory;
         private readonly UserWebAPIUIOptions userWebAPIUIOptions;

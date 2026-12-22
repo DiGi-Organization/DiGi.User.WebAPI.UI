@@ -173,6 +173,68 @@ The response body to read\. This value can be null\.
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
 The session token, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the body carries none\.
 
+<a name='DiGi.User.WebAPI.UI.Query.TryGetModelKey(thisstring,string)'></a>
+
+## Query\.TryGetModelKey\(this string, string\) Method
+
+Checks an API key a visitor typed before it is sealed, without the blanks around it\.
+
+A key with a control character, shorter than [KeyCharacterCount\_Minimum](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.UserModel.KeyCharacterCount_Minimum 'DiGi\.User\.WebAPI\.UI\.Constants\.UserModel\.KeyCharacterCount\_Minimum') characters or longer than [KeyByteCount\_Maximum](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.UserModel.KeyByteCount_Maximum 'DiGi\.User\.WebAPI\.UI\.Constants\.UserModel\.KeyByteCount\_Maximum') UTF-8 bytes is refused.
+
+```csharp
+public static bool TryGetModelKey(this string? value, out string? key);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.TryGetModelKey(thisstring,string).value'></a>
+
+`value` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The key as typed\.
+
+<a name='DiGi.User.WebAPI.UI.Query.TryGetModelKey(thisstring,string).key'></a>
+
+`key` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The key without the blanks around it, or null when it is refused\.
+
+#### Returns
+[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')  
+True when the key can be sealed; otherwise, false\.
+
+<a name='DiGi.User.WebAPI.UI.Query.TryGetUserModelProvider(thisstring,System.Guid,string)'></a>
+
+## Query\.TryGetUserModelProvider\(this string, Guid, string\) Method
+
+Finds the service of one connection in the answer of `GET user/models`\.
+
+```csharp
+public static bool TryGetUserModelProvider(this string? json, System.Guid id, out string? provider);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.TryGetUserModelProvider(thisstring,System.Guid,string).json'></a>
+
+`json` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The answer of the service: a JSON array of connections\.
+
+<a name='DiGi.User.WebAPI.UI.Query.TryGetUserModelProvider(thisstring,System.Guid,string).id'></a>
+
+`id` [System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')
+
+The identifier of the connection\.
+
+<a name='DiGi.User.WebAPI.UI.Query.TryGetUserModelProvider(thisstring,System.Guid,string).provider'></a>
+
+`provider` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The service of the connection as it is stored, or null when it has none \(a model on the visitor's computer\) or was not found\.
+
+#### Returns
+[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')  
+True when the list holds the connection; otherwise, false, also for a text that is not such a list\.
+
 <a name='DiGi.User.WebAPI.UI.Query.UserEmailAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken)'></a>
 
 ## Query\.UserEmailAsync\(this HttpContext, IHttpClientFactory, CancellationToken\) Method

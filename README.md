@@ -9,6 +9,12 @@ The sign-in relay any DiGi web host can add: the browser side of [DiGi.User.WebA
   `Domain=.digiproject.uk` (`Coding - AI Assistant.md` §3.4 in DiGi.Maintenance).
 - **A server-side resolver** returns the signed-in user's email, or `null` when nobody is signed in, the session has
   expired or the user service is unreachable (fail closed).
+- **AI models and assistant settings** (`user/models`, `user/models/update`, `user/models/default`,
+  `user/models/remove`, `user/assistant/settings`) are relayed the same way. The API key of a cloud service is sealed on
+  the web server before anything is sent (`Create.EncryptedModelKey` of
+  [DiGi.Harness](https://github.com/DiGi-Organization/DiGi.Harness), with `ModelKeys.json`), bound to the account, the
+  connection and the service; without that file an add answers 503 and nothing is stored. A host references
+  `DiGi.Harness`.
 - **`wwwroot/js/user.js`** is the header's session helper. Hosts copy it in with a build target and supply their own
   `Views/User/Login.cshtml`.
 

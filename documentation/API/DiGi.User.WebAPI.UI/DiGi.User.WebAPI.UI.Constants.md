@@ -217,6 +217,19 @@ public const string UserAccessTokensUri = "https://api.digiproject.uk/user/acces
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.UserAssistantSettingsUri'></a>
+
+## Default\.UserAssistantSettingsUri Field
+
+The address of the visitor's AI assistant settings and use on the user service\.
+
+```csharp
+public const string UserAssistantSettingsUri = "https://api.digiproject.uk/user/assistant/settings";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.UserLoginUri'></a>
 
 ## Default\.UserLoginUri Field
@@ -238,6 +251,19 @@ URI of the endpoint that terminates the presented session, revoking its token un
 
 ```csharp
 public const string UserLogoutUri = "https://api.digiproject.uk/user/logout";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.UserModelsUri'></a>
+
+## Default\.UserModelsUri Field
+
+The address of the visitor's AI models on the user service\.
+
+```csharp
+public const string UserModelsUri = "https://api.digiproject.uk/user/models";
 ```
 
 #### Field Value
@@ -376,3 +402,107 @@ public const string Nodes = "Nodes";
 
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.UserModel'></a>
+
+## UserModel Class
+
+The kinds of an AI model connection and the limits this relay applies before it seals a key\. The service applies its own limits to everything it stores\.
+
+```csharp
+public static class UserModel
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserModel
+### Fields
+
+<a name='DiGi.User.WebAPI.UI.Constants.UserModel.KeyByteCount_Maximum'></a>
+
+## UserModel\.KeyByteCount\_Maximum Field
+
+The longest API key accepted, in UTF\-8 bytes: the service stores 2,048 bytes, 16 of them the tag\.
+
+```csharp
+public const int KeyByteCount_Maximum = 2032;
+```
+
+#### Field Value
+[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
+
+<a name='DiGi.User.WebAPI.UI.Constants.UserModel.KeyCharacterCount_Minimum'></a>
+
+## UserModel\.KeyCharacterCount\_Minimum Field
+
+The shortest API key accepted: the last four characters of a shorter one would be most of it\.
+
+```csharp
+public const int KeyCharacterCount_Minimum = 9;
+```
+
+#### Field Value
+[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
+
+<a name='DiGi.User.WebAPI.UI.Constants.UserModel.KeyHintCharacterCount'></a>
+
+## UserModel\.KeyHintCharacterCount Field
+
+The number of characters of a key kept in clear, so its owner recognizes it\.
+
+```csharp
+public const int KeyHintCharacterCount = 4;
+```
+
+#### Field Value
+[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
+
+<a name='DiGi.User.WebAPI.UI.Constants.UserModel.Kind_Cloud'></a>
+
+## UserModel\.Kind\_Cloud Field
+
+A cloud service called with the visitor's own API key \(`UserModelKind.Cloud` of DiGi\.User\)\.
+
+```csharp
+public const int Kind_Cloud = 1;
+```
+
+#### Field Value
+[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
+
+<a name='DiGi.User.WebAPI.UI.Constants.UserModel.Kind_OwnComputer'></a>
+
+## UserModel\.Kind\_OwnComputer Field
+
+A model on the visitor's own computer \(`UserModelKind.OwnComputer` of DiGi\.User\)\.
+
+```csharp
+public const int Kind_OwnComputer = 2;
+```
+
+#### Field Value
+[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
+
+<a name='DiGi.User.WebAPI.UI.Constants.UserModel.ProviderCharacterCount_Maximum'></a>
+
+## UserModel\.ProviderCharacterCount\_Maximum Field
+
+The longest service name a key is sealed to; the service stores no longer one\.
+
+```csharp
+public const int ProviderCharacterCount_Maximum = 60;
+```
+
+#### Field Value
+[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
+
+<a name='DiGi.User.WebAPI.UI.Constants.UserModel.RequestByteCount_Maximum'></a>
+
+## UserModel\.RequestByteCount\_Maximum Field
+
+The longest request body the model and setting routes accept, in bytes\.
+
+```csharp
+public const int RequestByteCount_Maximum = 8192;
+```
+
+#### Field Value
+[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
