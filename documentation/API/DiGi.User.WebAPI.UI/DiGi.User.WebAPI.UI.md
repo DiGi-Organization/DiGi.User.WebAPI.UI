@@ -3,6 +3,46 @@
 ## DiGi\.User\.WebAPI\.UI Namespace
 ### Classes
 
+<a name='DiGi.User.WebAPI.UI.Convert'></a>
+
+## Convert Class
+
+Conversions between the relayed responses of the upstream services and the results this library's controllers answer with\.
+
+```csharp
+public static class Convert
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Convert
+### Methods
+
+<a name='DiGi.User.WebAPI.UI.Convert.ToActionResult(thisDiGi.User.WebAPI.UI.Classes.UserServiceResponse)'></a>
+
+## Convert\.ToActionResult\(this UserServiceResponse\) Method
+
+Turns a relayed response into the result a controller of this library answers with\.
+
+The upstream status is mirrored rather than reinterpreted: a 500 from the upstream service is a server fault, and answering it as a bad request would blame the caller for it.
+
+Only a successful body is passed on. A failure body carries the upstream service's own diagnostics - a trace identifier and its build number - which are of no use to the page and need not be published to whoever asked.
+
+A 401 is relayed with the session cookie left alone, deliberately. It means the presented token was not accepted, but not yet that the session is over: the caller is expected to try `user/session/refresh` once (`fetchWithAuth` in `user.js`), and clearing the cookie here would delete the very token that refresh has to present, turning every expiry into an immediate sign-out.
+
+```csharp
+public static Microsoft.AspNetCore.Mvc.IActionResult ToActionResult(this DiGi.User.WebAPI.UI.Classes.UserServiceResponse? userServiceResponse);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Convert.ToActionResult(thisDiGi.User.WebAPI.UI.Classes.UserServiceResponse).userServiceResponse'></a>
+
+`userServiceResponse` [UserServiceResponse](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserServiceResponse 'DiGi\.User\.WebAPI\.UI\.Classes\.UserServiceResponse')
+
+The relayed response\. This value can be null, in which case the upstream answered nothing at all\.
+
+#### Returns
+[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
+The result to answer with: 503 when nothing was answered, the 200 body as JSON, or the upstream status without a body\.
+
 <a name='DiGi.User.WebAPI.UI.Create'></a>
 
 ## Create Class

@@ -231,3 +231,132 @@
         align-items: stretch;
     }
 }
+
+/* --- Nodes tab rows (created by user.js's setupNodes, setupNodeJobs, setupNodeActivity and
+   setupNodeSettings; the rows are built in script, so these class names are its wire too) --- */
+.digi-node-row,
+.digi-node-job,
+.digi-node-event,
+.digi-node-setting {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-color-light, #e0e0e0);
+}
+
+.digi-node-row-head,
+.digi-node-job-head,
+.digi-node-event-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.digi-node-name {
+    font-weight: 600;
+    color: var(--text-dark, #333);
+}
+
+.digi-node-version,
+.digi-node-seen,
+.digi-node-event-time,
+.digi-node-event-actor,
+.digi-node-event-category,
+.digi-node-setting-range,
+.digi-node-setting-usage {
+    color: var(--text-muted, #666);
+    font-size: 0.85rem;
+}
+
+.digi-node-default {
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--primary-light, #e1f0fe);
+    color: var(--primary-color, #0078d4);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.digi-node-spec {
+    margin: 0.25rem 0;
+    color: var(--text-muted, #666);
+    font-size: 0.9rem;
+}
+
+.digi-node-load {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.digi-node-load-label {
+    color: var(--text-muted, #666);
+    font-size: 0.85rem;
+}
+
+.digi-node-load-number {
+    min-width: 3.5rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The live load bar (D108): green below 60 %, amber from 60 %, red from 85 % of the processor.
+   A red bar is not an error - the status dot stays the only sign of a problem. */
+.digi-load-bar {
+    flex: 1;
+    max-width: 14rem;
+    height: 0.65rem;
+    border-radius: 999px;
+    background: var(--bg-table-zebra, #f0f0f0);
+    overflow: hidden;
+}
+
+.digi-load-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 999px;
+    background: #2e7d32;
+    transition: width 0.3s ease;
+}
+
+.digi-load-fill[data-level="elevated"] {
+    background: #f9a825;
+}
+
+.digi-load-fill[data-level="high"] {
+    background: #c62828;
+}
+
+/* The bar moves with the list's poll; under prefers-reduced-motion it only changes, never animates. */
+@media (prefers-reduced-motion: reduce) {
+    .digi-load-fill {
+        transition: none;
+    }
+}
+
+.digi-node-details {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--bg-table-zebra, #f8f9fa);
+    border-radius: 4px;
+}
+
+.digi-node-detail {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.digi-node-detail-label {
+    min-width: 7rem;
+    color: var(--text-muted, #666);
+    font-weight: 600;
+}
+
+.digi-node-canrun-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.digi-node-canrun-mark {
+    width: 1.25rem;
+    text-align: center;
+}

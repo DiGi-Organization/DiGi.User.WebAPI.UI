@@ -3,6 +3,653 @@
 ## DiGi\.User\.WebAPI\.UI\.Classes Namespace
 ### Classes
 
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController'></a>
+
+## NodesController Class
+
+Controller relaying the node routes of the Nodes tab \(`user/nodes`\) to the DiGi Node service \(DiGi\.Node\.WebAPI\), so the browser never talks to the service directly\.
+
+The relay adds the `Bearer` header from the host's session cookie and renames the path; nothing else. No check, text or calculation lives only here or in the page (D63): every verdict and every message comes from the service, and this controller forwards the request and mirrors the answer. The exception for the `user/models` routes (key encryption, D110) is deliberately not part of this relay.
+
+Every POST action accepts `application/json` only, answering 415 otherwise: an HTML form can send only `application/x-www-form-urlencoded`, `multipart/form-data` or `text/plain`, and a script on another origin cannot send JSON without a CORS preflight, which this host never grants. Together with the `SameSite=Lax` cookie ([UserTokenCookieOptions\(\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Create.UserTokenCookieOptions() 'DiGi\.User\.WebAPI\.UI\.Create\.UserTokenCookieOptions\(\)')) this is the CSRF defence of these actions; they carry no antiforgery token. Pages post `{}` where an action needs no body. A state change is a POST even where the upstream verb is a DELETE (`user/nodes/remove`), so the JSON content-type check guards it too.
+
+The upstream request is built here: no header of the browser reaches it, `X-DiGi-Subject` and `X-DiGi-Client-IP` included. The body property names are the upstream's own wire names (`IsDefault`, `UserCode`, `PackageId`, ...), serialized under their declared names with `JsonSerializerOptions.Default` - never the camelCase rename of `JsonSerializerDefaults.Web` - and the upstream keeps only the members its contract declares.
+
+Answers follow `Convert.ToActionResult`: a 200 body is passed through, every other status is mirrored without a body, and an upstream that answers nothing at all is 503. The session cookie is never touched, and no GET route changes anything.
+
+TODO [NodeRelayDeployment]: the deployed api.digiproject.uk does not carry DiGi.Node.WebAPI yet - every `node/` route answers 404 until it is deployed. Remove this marker once `GET node/releases/current` answers there (the deployment is tracked as the follow-up production run of DiGi-Organization/DiGi.User.WebAPI.UI#4).
+
+```csharp
+public class NodesController : Microsoft.AspNetCore.Mvc.Controller
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → [Microsoft\.AspNetCore\.Mvc\.ControllerBase](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.controllerbase 'Microsoft\.AspNetCore\.Mvc\.ControllerBase') → [Microsoft\.AspNetCore\.Mvc\.Controller](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.controller 'Microsoft\.AspNetCore\.Mvc\.Controller') → NodesController
+### Constructors
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.NodesController(System.Net.Http.IHttpClientFactory)'></a>
+
+## NodesController\(IHttpClientFactory\) Constructor
+
+Initializes a new instance of the [NodesController](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.NodesController 'DiGi\.User\.WebAPI\.UI\.Classes\.NodesController') class\.
+
+```csharp
+public NodesController(System.Net.Http.IHttpClientFactory httpClientFactory);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.NodesController(System.Net.Http.IHttpClientFactory).httpClientFactory'></a>
+
+`httpClientFactory` [System\.Net\.Http\.IHttpClientFactory](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.ihttpclientfactory 'System\.Net\.Http\.IHttpClientFactory')
+
+The HTTP client factory the [HttpClientName](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.HttpClientName 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.HttpClientName') client is created from\.
+### Methods
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ApprovePairingAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
+
+## NodesController\.ApprovePairingAsync\(JsonObject, CancellationToken\) Method
+
+Approves a pairing for the signed\-in user's account and creates the machine \(04 §2\), optionally taking the place of one of the account's machines \(D118\)\.
+
+The body is forwarded as the page sent it - the upstream's `NodePairingApproveRequest` members (`UserCode`, `Name`, `ReplaceNodeId`) - and the upstream keeps only those it knows.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> ApprovePairingAsync(System.Text.Json.Nodes.JsonObject? jsonObject, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ApprovePairingAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).jsonObject'></a>
+
+`jsonObject` [System\.Text\.Json\.Nodes\.JsonObject](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject 'System\.Text\.Json\.Nodes\.JsonObject')
+
+The body: the user code and, optionally, the display name and the machine to replace\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ApprovePairingAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the new machine's identifier, or the status the approval was refused with \(403 when the session is not fresh, 409 at the machine limit, 429 in a lockout\)\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CancelJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeJobCancelParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.CancelJobAsync\(UserNodeJobCancelParameter, CancellationToken\) Method
+
+Cancels one of the signed\-in user's jobs: a queued or interrupted one ends at once, one a machine works on is asked to stop \(04 §6\)\.
+
+The identifier travels in the upstream path; the relayed body is the empty JSON object the upstream route checks the content type of.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> CancelJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeJobCancelParameter? userNodeJobCancelParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CancelJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeJobCancelParameter,System.Threading.CancellationToken).userNodeJobCancelParameter'></a>
+
+`userNodeJobCancelParameter` [UserNodeJobCancelParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeJobCancelParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeJobCancelParameter')
+
+The identifier of the job to cancel\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CancelJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeJobCancelParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the job's state, 400 without an identifier, 409 for a job that has ended, or the status the change was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CreateJobAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
+
+## NodesController\.CreateJobAsync\(JsonObject, CancellationToken\) Method
+
+Runs a script: creates a queued job on one of the signed\-in user's machines \(04 §6\)\.
+
+The body is forwarded as the page sent it - the upstream's `NodeJobCreateRequest` members (`PackageId`, `Target`, `NodeId`, `InputJson`, `RequestId`) - and the upstream keeps only those it knows. A repeated `RequestId` answers the job it already created, so a click lost on a slow link never runs twice.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> CreateJobAsync(System.Text.Json.Nodes.JsonObject? jsonObject, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CreateJobAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).jsonObject'></a>
+
+`jsonObject` [System\.Text\.Json\.Nodes\.JsonObject](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject 'System\.Text\.Json\.Nodes\.JsonObject')
+
+The body: the script, the machine selection, the input JSON as text and the request identifier\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CreateJobAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the new job, or the status the run was refused with \(409 for a disabled script, 413 over the input limit, 429 at the account's job limit\)\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetAsync(System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetAsync\(CancellationToken\) Method
+
+Lists the signed\-in user's machines with their specification, live load and default flag \(04 §2\.3, D58, D108\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the machine overviews, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetDownloadAsync(System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetDownloadAsync\(CancellationToken\) Method
+
+Sends the browser to the current DiGi Node installer \(10 §7\)\.
+
+A 302 rather than a proxied download: the file is served from the `node/releases` folder of the API host as an attachment with `X-Content-Type-Options: nosniff`, so a downloaded artifact never runs as a page of the site. Nothing is asked of the upstream and nothing changes - a GET that only redirects.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetDownloadAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetDownloadAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') that is a 302 redirect to [NodeDownloadUri](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.NodeDownloadUri 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.NodeDownloadUri')\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetEventsAsync(System.Nullable_long_,System.Nullable_int_,System.Nullable_System.Guid_,System.Nullable_System.Guid_,string,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetEventsAsync\(Nullable\<long\>, Nullable\<int\>, Nullable\<Guid\>, Nullable\<Guid\>, string, CancellationToken\) Method
+
+Lists the signed\-in user's events, newest first, with the cursor to ask for the newer ones \(04 §6\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetEventsAsync(System.Nullable<long> after, System.Nullable<int> take, System.Nullable<System.Guid> nodeId, System.Nullable<System.Guid> jobId, string? category, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetEventsAsync(System.Nullable_long_,System.Nullable_int_,System.Nullable_System.Guid_,System.Nullable_System.Guid_,string,System.Threading.CancellationToken).after'></a>
+
+`after` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int64](https://learn.microsoft.com/en-us/dotnet/api/system.int64 'System\.Int64')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The serial of an event \- the microseconds since the epoch of its time \- to list only the ones after it\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetEventsAsync(System.Nullable_long_,System.Nullable_int_,System.Nullable_System.Guid_,System.Nullable_System.Guid_,string,System.Threading.CancellationToken).take'></a>
+
+`take` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+How many at most; 50 by default, never over 200\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetEventsAsync(System.Nullable_long_,System.Nullable_int_,System.Nullable_System.Guid_,System.Nullable_System.Guid_,string,System.Threading.CancellationToken).nodeId'></a>
+
+`nodeId` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+A machine, to list only the events about it\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetEventsAsync(System.Nullable_long_,System.Nullable_int_,System.Nullable_System.Guid_,System.Nullable_System.Guid_,string,System.Threading.CancellationToken).jobId'></a>
+
+`jobId` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+A job, to list only the events about it\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetEventsAsync(System.Nullable_long_,System.Nullable_int_,System.Nullable_System.Guid_,System.Nullable_System.Guid_,string,System.Threading.CancellationToken).category'></a>
+
+`category` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+A `NodeEventCategory` by name or number, to list only the events in it \(17 §6\)\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetEventsAsync(System.Nullable_long_,System.Nullable_int_,System.Nullable_System.Guid_,System.Nullable_System.Guid_,string,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the events, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetEventsSummaryAsync(System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetEventsSummaryAsync\(CancellationToken\) Method
+
+Gives what the bell of the page shows: how many events wait, whether a decision or a security event is among them, and whether the page should keep asking \(04 §6, D62\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetEventsSummaryAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetEventsSummaryAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the counts, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetFitAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetFitAsync\(Nullable\<Guid\>, CancellationToken\) Method
+
+For one machine, every script the signed\-in user can run with a verdict whether it fits \(04 §6\): the machine's "Can run" list\.
+
+The verdicts are the server's (D63): the page shows them and never computes one of its own.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetFitAsync(System.Nullable<System.Guid> nodeId, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetFitAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).nodeId'></a>
+
+`nodeId` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The machine\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetFitAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the per\-script fits, 400 without an identifier, 404 for a machine the caller has no grant on, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetJobAsync\(Nullable\<Guid\>, CancellationToken\) Method
+
+Reads one of the signed\-in user's jobs with its last log lines and its result \(04 §6\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetJobAsync(System.Nullable<System.Guid> id, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).id'></a>
+
+`id` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The job\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the job, 400 without an identifier, 404 for a job that is not the caller's, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetJobsAsync\(Nullable\<int\>, Nullable\<int\>, CancellationToken\) Method
+
+Lists the signed\-in user's jobs, newest first, with their progress \(04 §6\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetJobsAsync(System.Nullable<int> state, System.Nullable<int> take, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken).state'></a>
+
+`state` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+A `NodeJobStatus` as its integer, to list only the jobs in it, or nothing for all\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken).take'></a>
+
+`take` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+How many at most; 50 by default, never over 200\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the jobs, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetNotificationsAsync(System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetNotificationsAsync\(CancellationToken\) Method
+
+Reads the notification preferences of the signed\-in user as a whole \(17 §6\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetNotificationsAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetNotificationsAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the preferences, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetPackageFitAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetPackageFitAsync\(Nullable\<Guid\>, CancellationToken\) Method
+
+For one script, every machine the signed\-in user can use with a fit verdict and its reasons, in the server's ranking \(10 §4\.1\): a machine that does not fit comes last\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetPackageFitAsync(System.Nullable<System.Guid> packageId, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetPackageFitAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).packageId'></a>
+
+`packageId` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The script\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetPackageFitAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the per\-machine fits, 400 without an identifier, 404 for a script the caller cannot run, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetPackagesAsync(System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetPackagesAsync\(CancellationToken\) Method
+
+Lists the scripts the signed\-in user can run, with their parameter schema and requirements \(06 §5\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetPackagesAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetPackagesAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the packages, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetPairingAsync(string,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetPairingAsync\(string, CancellationToken\) Method
+
+Shows the waiting pairing behind a user code: the machine name, the operating system and the country of the requesting address \(04 §2\.1\)\.
+
+The page asks with `code`; the upstream calls it `userCode`, so the parameter is renamed here - keep both names in step when either changes.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetPairingAsync(string? code, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetPairingAsync(string,System.Threading.CancellationToken).code'></a>
+
+`code` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The code shown in the tray, with or without its display hyphen\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetPairingAsync(string,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the pairing details, or the status the lookup was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetReleaseAsync(System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetReleaseAsync\(CancellationToken\) Method
+
+Describes the current DiGi Node installer: version, date, size and SHA\-256 of `Setup.exe` \(10 §7\)\.
+
+Anonymous, as the upstream is: the download page reads it before anybody signs in, so no session token is presented, whether or not the visitor has one.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetReleaseAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetReleaseAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the release description, 404 when nothing is published, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetSettingsAsync(System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetSettingsAsync\(CancellationToken\) Method
+
+Reads the effective settings of the signed\-in user: the values, the sources, the ranges and the current use \(24 §6\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetSettingsAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetSettingsAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the settings, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ReadEventsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
+
+## NodesController\.ReadEventsAsync\(JsonObject, CancellationToken\) Method
+
+Marks events of the signed\-in user as read \(04 §6\): by their ids, or every one created up to a time\.
+
+The body is forwarded as the page sent it - the upstream's `NodeEventReadRequest` members (`Ids`, `UpTo`) - and the upstream keeps only those it knows.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> ReadEventsAsync(System.Text.Json.Nodes.JsonObject? jsonObject, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ReadEventsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).jsonObject'></a>
+
+`jsonObject` [System\.Text\.Json\.Nodes\.JsonObject](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject 'System\.Text\.Json\.Nodes\.JsonObject')
+
+The body: the event ids, or the time up to which every event is marked read\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ReadEventsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') confirming the change, or the status it was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRemoveParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.RemoveAsync\(UserNodeRemoveParameter, CancellationToken\) Method
+
+Removes a machine of the signed\-in user \(04 §2\.3\): the upstream revokes it, ends its grants and cancels the jobs that name it\.
+
+A JSON POST rather than a DELETE, like every write this relay accepts, so the JSON content-type check guards it too (the upstream verb is a DELETE with `id` in its query).
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> RemoveAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRemoveParameter? userNodeRemoveParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRemoveParameter,System.Threading.CancellationToken).userNodeRemoveParameter'></a>
+
+`userNodeRemoveParameter` [UserNodeRemoveParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeRemoveParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeRemoveParameter')
+
+The identifier of the machine to remove\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRemoveParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') confirming the removal, 400 without an identifier, or the status the change was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RerunJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.RerunJobAsync\(UserNodeJobRerunParameter, CancellationToken\) Method
+
+Runs an expired, failed or cancelled job of the signed\-in user again with the same input, continuing from its checkpoint \(04 §6, D102\)\.
+
+The identifier travels in the upstream path; `PackageId` and `RequestId` are relayed as the members of the upstream's `NodeJobRerunRequest`, each omitted when the page did not send it.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> RerunJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter? userNodeJobRerunParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RerunJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter,System.Threading.CancellationToken).userNodeJobRerunParameter'></a>
+
+`userNodeJobRerunParameter` [UserNodeJobRerunParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeJobRerunParameter')
+
+The identifier of the job and the optional package version and request identifier\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RerunJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the new job, 400 without an identifier, 409 for a job that has not ended or a disabled script, or the status the run was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetDefaultAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.SetDefaultAsync\(UserNodeDefaultParameter, CancellationToken\) Method
+
+Makes a machine the default machine of the signed\-in user's account, or stops \(D58\): the default machine comes first when a job that names no machine is given out\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SetDefaultAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter? userNodeDefaultParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetDefaultAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter,System.Threading.CancellationToken).userNodeDefaultParameter'></a>
+
+`userNodeDefaultParameter` [UserNodeDefaultParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeDefaultParameter')
+
+The identifier of the machine and the answer whether it is to be the default\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetDefaultAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') confirming the change, 400 for a body without an identifier or answer, or the status the change was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetNotificationsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
+
+## NodesController\.SetNotificationsAsync\(JsonObject, CancellationToken\) Method
+
+Writes the notification preferences of the signed\-in user as a whole \(17 §6\)\.
+
+The body is forwarded as the page sent it - the upstream's `NodeNotificationPreferenceSet` - and the upstream keeps only the members its contract declares. Security cannot be muted; the upstream refuses a body that tries.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SetNotificationsAsync(System.Text.Json.Nodes.JsonObject? jsonObject, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetNotificationsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).jsonObject'></a>
+
+`jsonObject` [System\.Text\.Json\.Nodes\.JsonObject](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject 'System\.Text\.Json\.Nodes\.JsonObject')
+
+The body: the preferences by category\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetNotificationsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') confirming the change, or the status it was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetSettingsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
+
+## NodesController\.SetSettingsAsync\(JsonObject, CancellationToken\) Method
+
+Sets one setting of the signed\-in user \(24 §6\)\.
+
+The body is forwarded as the page sent it - the upstream's `NodeUserSettingRequest` members (`Key`, `Value`) - and the upstream keeps only those it knows. A null `Value` resets the setting to the default.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SetSettingsAsync(System.Text.Json.Nodes.JsonObject? jsonObject, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetSettingsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).jsonObject'></a>
+
+`jsonObject` [System\.Text\.Json\.Nodes\.JsonObject](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject 'System\.Text\.Json\.Nodes\.JsonObject')
+
+The body: the setting's key and its value\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetSettingsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') confirming the change, or the status it was refused with \(403 for a key the user may not set, or a session that is not fresh\)\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.SettingsNodesModel'></a>
 
 ## SettingsNodesModel Class
@@ -342,33 +989,6 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') that is empty on success, the renewed session being carried in the cookie\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.Relay(DiGi.User.WebAPI.UI.Classes.UserServiceResponse)'></a>
-
-## UserController\.Relay\(UserServiceResponse\) Method
-
-Turns a relayed response into the result this controller answers with\.
-
-The upstream status is mirrored rather than reinterpreted: a 500 from the authentication service is a server fault, and answering it as a bad request would blame the caller for it.
-
-Only a successful body is passed on. A failure body carries the service's own diagnostics - a trace identifier and its build number - which are of no use to the page and need not be published to whoever asked.
-
-A 401 is relayed with the cookie left alone, deliberately. It means the presented token was not accepted, but not yet that the session is over: the caller is expected to try [RefreshAsync\(CancellationToken\)](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.RefreshAsync(System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.RefreshAsync\(System\.Threading\.CancellationToken\)') once, and clearing the cookie here would delete the very token that refresh has to present, turning every expiry into an immediate sign-out. Ending the session is [RefreshAsync\(CancellationToken\)](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.RefreshAsync(System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.RefreshAsync\(System\.Threading\.CancellationToken\)')'s to do, when the refresh itself is refused.
-
-```csharp
-private Microsoft.AspNetCore.Mvc.IActionResult Relay(DiGi.User.WebAPI.UI.Classes.UserServiceResponse? userServiceResponse);
-```
-#### Parameters
-
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.Relay(DiGi.User.WebAPI.UI.Classes.UserServiceResponse).userServiceResponse'></a>
-
-`userServiceResponse` [UserServiceResponse](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserServiceResponse 'DiGi\.User\.WebAPI\.UI\.Classes\.UserServiceResponse')
-
-The relayed response\. This value can be null\.
-
-#### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-The result to answer with\.
-
 <a name='DiGi.User.WebAPI.UI.Classes.UserController.RevokeAccessTokenAsync(DiGi.User.WebAPI.UI.Classes.UserAccessTokenRevokeParameter,System.Threading.CancellationToken)'></a>
 
 ## UserController\.RevokeAccessTokenAsync\(UserAccessTokenRevokeParameter, CancellationToken\) Method
@@ -503,7 +1123,9 @@ An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us
 
 ## UserController\.SettingsNodesPair\(\) Method
 
-Returns the Nodes view in pairing mode \- the page the tray's pairing link opens with a `code` query\. The code itself is not read here: what the pairing panel does with it is DiGi\-Organization/DiGi\.User\.WebAPI\.UI\#5\.
+Returns the Nodes view in pairing mode \- the page the tray's pairing link opens with a `code` query\. The code itself is not read here: `digiUser.setupNodePairing` of `user.js` takes it out of the address bar and the browser history at once, and the panel of the view is DiGi\-Organization/DiGi\.User\.WebAPI\.UI\#5\.
+
+This page is never cached and never carries a referrer, whatever the answer is: the code in the query is single-use and short-lived, and it must not linger in a browser cache or leak in a `Referer` header (10 §2.1).
 
 ```csharp
 public Microsoft.AspNetCore.Mvc.IActionResult SettingsNodesPair();
@@ -578,6 +1200,157 @@ public string? Password { get; set; }
 
 #### Property Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter'></a>
+
+## UserNodeDefaultParameter Class
+
+The body the page posts to make a machine the default machine of the signed\-in user's account, or to stop \(D58\)\.
+
+[Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeDefaultParameter\.Id') travels in the upstream path (`POST node/user/nodes/{id}/default`) and is never part of the relayed body; [IsDefault](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter.IsDefault 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeDefaultParameter\.IsDefault') is relayed as the `IsDefault` member of the upstream's `NodeDefaultRequest`. A body without both members is refused here with 400: the upstream cannot tell an unanswered question from "no longer the default".
+
+```csharp
+public class UserNodeDefaultParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeDefaultParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter.Id'></a>
+
+## UserNodeDefaultParameter\.Id Property
+
+Gets or sets the identifier of the machine\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter.IsDefault'></a>
+
+## UserNodeDefaultParameter\.IsDefault Property
+
+Gets or sets the answer whether the machine is to be the default machine\.
+
+```csharp
+public System.Nullable<bool> IsDefault { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeJobCancelParameter'></a>
+
+## UserNodeJobCancelParameter Class
+
+The body the page posts to cancel one of the signed\-in user's jobs\.
+
+Only [Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeJobCancelParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeJobCancelParameter\.Id') is read: it travels in the upstream path (`POST node/user/jobs/{id}/cancel`), and the relayed body is the empty JSON object the upstream route requires the content type of.
+
+```csharp
+public class UserNodeJobCancelParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeJobCancelParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeJobCancelParameter.Id'></a>
+
+## UserNodeJobCancelParameter\.Id Property
+
+Gets or sets the identifier of the job to cancel\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter'></a>
+
+## UserNodeJobRerunParameter Class
+
+The body the page posts to run an ended job of the signed\-in user again\.
+
+[Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeJobRerunParameter\.Id') travels in the upstream path (`POST node/user/jobs/{id}/rerun`) and is never part of the relayed body; [PackageId](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter.PackageId 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeJobRerunParameter\.PackageId') and [RequestId](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter.RequestId 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeJobRerunParameter\.RequestId') are relayed as the members of the upstream's `NodeJobRerunRequest`, each omitted when it was not given (D102: sending the newest version as `PackageId` starts the run without a checkpoint).
+
+```csharp
+public class UserNodeJobRerunParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeJobRerunParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter.Id'></a>
+
+## UserNodeJobRerunParameter\.Id Property
+
+Gets or sets the identifier of the job to run again\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter.PackageId'></a>
+
+## UserNodeJobRerunParameter\.PackageId Property
+
+Gets or sets another package version to run, or null for the same one\.
+
+```csharp
+public System.Nullable<System.Guid> PackageId { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter.RequestId'></a>
+
+## UserNodeJobRerunParameter\.RequestId Property
+
+Gets or sets the identifier of the request; a repeat answers the job it already created\.
+
+```csharp
+public System.Nullable<System.Guid> RequestId { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeRemoveParameter'></a>
+
+## UserNodeRemoveParameter Class
+
+The body the page posts to remove one of the signed\-in user's machines\.
+
+Only [Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeRemoveParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeRemoveParameter\.Id') is read: it travels in the upstream query (`DELETE node/user/nodes?id=`), so the relayed request carries no body of its own.
+
+```csharp
+public class UserNodeRemoveParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeRemoveParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeRemoveParameter.Id'></a>
+
+## UserNodeRemoveParameter\.Id Property
+
+Gets or sets the identifier of the machine to remove\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 <a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse'></a>
 

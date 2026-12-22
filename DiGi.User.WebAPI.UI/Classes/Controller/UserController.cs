@@ -107,12 +107,16 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
-        /// Returns the Nodes view in pairing mode - the page the tray's pairing link opens with a <c>code</c> query. The code itself is not read here: what the pairing panel does with it is DiGi-Organization/DiGi.User.WebAPI.UI#5.
+        /// Returns the Nodes view in pairing mode - the page the tray's pairing link opens with a <c>code</c> query. The code itself is not read here: <c>digiUser.setupNodePairing</c> of <c>user.js</c> takes it out of the address bar and the browser history at once, and the panel of the view is DiGi-Organization/DiGi.User.WebAPI.UI#5.
+        /// <para>This page is never cached and never carries a referrer, whatever the answer is: the code in the query is single-use and short-lived, and it must not linger in a browser cache or leak in a <c>Referer</c> header (10 §2.1).</para>
         /// </summary>
         /// <returns>An <see cref="IActionResult"/> holding the Nodes view with <see cref="SettingsNodesModel.Pairing"/> set, 404 when this host does not offer the tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
         [HttpGet("/settings/nodes/pair", Name = $"{nameof(UserController)}_{nameof(SettingsNodesPair)}")]
         public IActionResult SettingsNodesPair()
         {
+            Response.Headers["Referrer-Policy"] = "no-referrer";
+            Response.Headers["Cache-Control"] = "no-store";
+
             IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Nodes);
             if (settingsPage is not null)
             {
@@ -239,7 +243,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, Constants.Default.UserSecureDataUri, tokenString, cancellationToken: cancellationToken);
 
-            return Relay(userServiceResponse);
+            return Convert.ToActionResult(userServiceResponse);
         }
 
         /// <summary>
@@ -260,7 +264,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, Constants.Default.UserSessionUri, tokenString, cancellationToken: cancellationToken);
 
-            return Relay(userServiceResponse);
+            return Convert.ToActionResult(userServiceResponse);
         }
 
         /// <summary>
@@ -382,7 +386,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.UserSettingsUri, tokenString, userSettingsParameter, cancellationToken);
 
-            return Relay(userServiceResponse);
+            return Convert.ToActionResult(userServiceResponse);
         }
 
         /// <summary>
@@ -403,7 +407,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, Constants.Default.UserAccessTokensUri, tokenString, cancellationToken: cancellationToken);
 
-            return Relay(userServiceResponse);
+            return Convert.ToActionResult(userServiceResponse);
         }
 
         /// <summary>
@@ -437,7 +441,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.UserAccessTokensUri, tokenString, userAccessTokenParameter, cancellationToken);
 
-            return Relay(userServiceResponse);
+            return Convert.ToActionResult(userServiceResponse);
         }
 
         /// <summary>
@@ -473,7 +477,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Delete, requestUri, tokenString, cancellationToken: cancellationToken);
 
-            return Relay(userServiceResponse);
+            return Convert.ToActionResult(userServiceResponse);
         }
 
         /// <summary>
@@ -497,29 +501,6 @@ namespace DiGi.User.WebAPI.UI.Classes
             }
 
             return null;
-        }
-
-        /// <summary>
-        /// Turns a relayed response into the result this controller answers with.
-        /// <para>The upstream status is mirrored rather than reinterpreted: a 500 from the authentication service is a server fault, and answering it as a bad request would blame the caller for it.</para>
-        /// <para>Only a successful body is passed on. A failure body carries the service's own diagnostics - a trace identifier and its build number - which are of no use to the page and need not be published to whoever asked.</para>
-        /// <para>A 401 is relayed with the cookie left alone, deliberately. It means the presented token was not accepted, but not yet that the session is over: the caller is expected to try <see cref="RefreshAsync"/> once, and clearing the cookie here would delete the very token that refresh has to present, turning every expiry into an immediate sign-out. Ending the session is <see cref="RefreshAsync"/>'s to do, when the refresh itself is refused.</para>
-        /// </summary>
-        /// <param name="userServiceResponse">The relayed response. This value can be null.</param>
-        /// <returns>The result to answer with.</returns>
-        private IActionResult Relay(UserServiceResponse? userServiceResponse)
-        {
-            if (userServiceResponse is null)
-            {
-                return StatusCode(StatusCodes.Status503ServiceUnavailable);
-            }
-
-            if (userServiceResponse.StatusCode == StatusCodes.Status200OK && !string.IsNullOrWhiteSpace(userServiceResponse.Json))
-            {
-                return Content(userServiceResponse.Json, "application/json");
-            }
-
-            return StatusCode(userServiceResponse.StatusCode);
         }
     }
 }

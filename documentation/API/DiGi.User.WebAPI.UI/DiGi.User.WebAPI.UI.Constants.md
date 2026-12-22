@@ -59,6 +59,138 @@ public const int HttpClientTimeoutSeconds = 10;
 #### Field Value
 [System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeDownloadUri'></a>
+
+## Default\.NodeDownloadUri Field
+
+The installer the download page sends the browser to\. It is served as a file of the `node/releases` folder with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so a downloaded artifact never runs as a page of the site\.
+
+```csharp
+public const string NodeDownloadUri = "https://api.digiproject.uk/node/releases/DiGi.Node-win-Setup.exe";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeReleasesUri'></a>
+
+## Default\.NodeReleasesUri Field
+
+The address of the DiGi Node service's releases: GET `current` describes the current installer \(version, date, size, SHA\-256 of `Setup.exe`\), anonymously\.
+
+```csharp
+public const string NodeReleasesUri = "https://api.digiproject.uk/node/releases";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserEventsUri'></a>
+
+## Default\.NodeUserEventsUri Field
+
+The address of the DiGi Node service's event routes of the signed\-in user: GET lists the events, GET `summary` gives the bell's counts, POST `read` marks events as read\.
+
+```csharp
+public const string NodeUserEventsUri = "https://api.digiproject.uk/node/user/events";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserJobsUri'></a>
+
+## Default\.NodeUserJobsUri Field
+
+The address of the DiGi Node service's job routes of the signed\-in user: POST runs a script, GET lists the jobs, GET `{id}` reads one, POST `{id}/cancel` cancels one, POST `{id}/rerun` runs an ended one again\.
+
+```csharp
+public const string NodeUserJobsUri = "https://api.digiproject.uk/node/user/jobs";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserNodesUri'></a>
+
+## Default\.NodeUserNodesUri Field
+
+The address of the DiGi Node service's machine routes: GET lists the signed\-in user's machines, DELETE \(with `id`\) removes one, POST `{id}/default` sets or clears the account's default machine \(D58\), GET `{id}/fit` gives one machine's "Can run" list\.
+
+```csharp
+public const string NodeUserNodesUri = "https://api.digiproject.uk/node/user/nodes";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserNotificationsUri'></a>
+
+## Default\.NodeUserNotificationsUri Field
+
+URI of the DiGi Node service's notification preferences of the signed\-in user, read and written as a whole\.
+
+```csharp
+public const string NodeUserNotificationsUri = "https://api.digiproject.uk/node/user/notifications/preferences";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserPackagesUri'></a>
+
+## Default\.NodeUserPackagesUri Field
+
+The address of the DiGi Node service's package routes of the signed\-in user: GET lists the runnable scripts, GET `{id}/fit` gives every machine's verdict for one of them\.
+
+```csharp
+public const string NodeUserPackagesUri = "https://api.digiproject.uk/node/user/packages";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserPairingsUri'></a>
+
+## Default\.NodeUserPairingsUri Field
+
+The address of the DiGi Node service's pairing routes for the signed\-in user: GET \(with `userCode`\) looks a waiting pairing up, POST `approve` approves one\.
+
+```csharp
+public const string NodeUserPairingsUri = "https://api.digiproject.uk/node/user/pairings";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserSettingsUri'></a>
+
+## Default\.NodeUserSettingsUri Field
+
+URI of the DiGi Node service's settings of the signed\-in user: GET reads the effective values, POST sets one\.
+
+```csharp
+public const string NodeUserSettingsUri = "https://api.digiproject.uk/node/user/settings";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeWebAPIUri'></a>
+
+## Default\.NodeWebAPIUri Field
+
+Base URI of the DiGi Node service \(DiGi\.Node\.WebAPI\) the node relay routes ask, on the same edge host under the `node` prefix\.
+
+TODO [NodeRelayDeployment]: the deployed api.digiproject.uk does not carry DiGi.Node.WebAPI yet - every `node/` route answers 404 until it is deployed. Remove this marker once `GET node/releases/current` answers there (the deployment is tracked as the follow-up production run of DiGi-Organization/DiGi.User.WebAPI.UI#4).
+
+```csharp
+public const string NodeWebAPIUri = "https://api.digiproject.uk";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.UserAccessTokensUri'></a>
 
 ## Default\.UserAccessTokensUri Field

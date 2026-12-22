@@ -68,5 +68,56 @@ namespace DiGi.User.WebAPI.UI.Constants
         /// Base URI of the user authentication service (DiGi.User.WebAPI, hosted by the generic DiGi.WebAPI.WindowsService) the hosts sign their visitors in against.
         /// </summary>
         public const string UserWebAPIUri = "https://api.digiproject.uk";
+
+        /// <summary>
+        /// Base URI of the DiGi Node service (DiGi.Node.WebAPI) the node relay routes ask, on the same edge host under the <c>node</c> prefix.
+        /// <para>TODO [NodeRelayDeployment]: the deployed api.digiproject.uk does not carry DiGi.Node.WebAPI yet - every <c>node/</c> route answers 404 until it is deployed. Remove this marker once <c>GET node/releases/current</c> answers there (the deployment is tracked as the follow-up production run of DiGi-Organization/DiGi.User.WebAPI.UI#4).</para>
+        /// </summary>
+        public const string NodeWebAPIUri = "https://api.digiproject.uk";
+
+        /// <summary>
+        /// The address of the DiGi Node service's machine routes: GET lists the signed-in user's machines, DELETE (with <c>id</c>) removes one, POST <c>{id}/default</c> sets or clears the account's default machine (D58), GET <c>{id}/fit</c> gives one machine's "Can run" list.
+        /// </summary>
+        public const string NodeUserNodesUri = NodeWebAPIUri + "/node/user/nodes";
+
+        /// <summary>
+        /// The address of the DiGi Node service's pairing routes for the signed-in user: GET (with <c>userCode</c>) looks a waiting pairing up, POST <c>approve</c> approves one.
+        /// </summary>
+        public const string NodeUserPairingsUri = NodeWebAPIUri + "/node/user/pairings";
+
+        /// <summary>
+        /// The address of the DiGi Node service's job routes of the signed-in user: POST runs a script, GET lists the jobs, GET <c>{id}</c> reads one, POST <c>{id}/cancel</c> cancels one, POST <c>{id}/rerun</c> runs an ended one again.
+        /// </summary>
+        public const string NodeUserJobsUri = NodeWebAPIUri + "/node/user/jobs";
+
+        /// <summary>
+        /// The address of the DiGi Node service's event routes of the signed-in user: GET lists the events, GET <c>summary</c> gives the bell's counts, POST <c>read</c> marks events as read.
+        /// </summary>
+        public const string NodeUserEventsUri = NodeWebAPIUri + "/node/user/events";
+
+        /// <summary>
+        /// URI of the DiGi Node service's notification preferences of the signed-in user, read and written as a whole.
+        /// </summary>
+        public const string NodeUserNotificationsUri = NodeWebAPIUri + "/node/user/notifications/preferences";
+
+        /// <summary>
+        /// URI of the DiGi Node service's settings of the signed-in user: GET reads the effective values, POST sets one.
+        /// </summary>
+        public const string NodeUserSettingsUri = NodeWebAPIUri + "/node/user/settings";
+
+        /// <summary>
+        /// The address of the DiGi Node service's package routes of the signed-in user: GET lists the runnable scripts, GET <c>{id}/fit</c> gives every machine's verdict for one of them.
+        /// </summary>
+        public const string NodeUserPackagesUri = NodeWebAPIUri + "/node/user/packages";
+
+        /// <summary>
+        /// The address of the DiGi Node service's releases: GET <c>current</c> describes the current installer (version, date, size, SHA-256 of <c>Setup.exe</c>), anonymously.
+        /// </summary>
+        public const string NodeReleasesUri = NodeWebAPIUri + "/node/releases";
+
+        /// <summary>
+        /// The installer the download page sends the browser to. It is served as a file of the <c>node/releases</c> folder with <c>Content-Disposition: attachment</c> and <c>X-Content-Type-Options: nosniff</c>, so a downloaded artifact never runs as a page of the site.
+        /// </summary>
+        public const string NodeDownloadUri = NodeReleasesUri + "/DiGi.Node-win-Setup.exe";
     }
 }
