@@ -59,6 +59,8 @@ const digiUser = (function () {
         if (login) {
             login.hidden = false;
         }
+
+        document.dispatchEvent(new CustomEvent('digi:signed-out'));
     }
 
     /**
@@ -1067,6 +1069,7 @@ const digiUser = (function () {
         let running = null;
         let queued = null;
         let started = false;
+        let stopped = false;
         let failures = 0;
         let updatedAt = 0;
 
@@ -1115,7 +1118,7 @@ const digiUser = (function () {
 
         function schedule(delay) {
             window.clearTimeout(timer);
-            if (document.visibilityState === 'visible') {
+            if (!stopped && document.visibilityState === 'visible') {
                 timer = window.setTimeout(run, delay);
             }
         }
@@ -1124,12 +1127,17 @@ const digiUser = (function () {
             window.clearTimeout(timer);
             running = round().then(function (delay) {
                 running = null;
-                schedule(failures >= 2 ? 30 * 1000 : (delay === null ? baseDelayMs : delay));
+                // Backing off never makes a poll that is already slower than 30 s any faster.
+                schedule(failures >= 2 ? Math.max(30 * 1000, baseDelayMs) : (delay === null ? baseDelayMs : delay));
             });
             return running;
         }
 
         function refresh() {
+            if (stopped) {
+                return Promise.resolve();
+            }
+
             started = true;
             if (!running) {
                 return run();
@@ -1155,12 +1163,17 @@ const digiUser = (function () {
         document.addEventListener('visibilitychange', function () {
             if (document.visibilityState !== 'visible') {
                 window.clearTimeout(timer);
-            } else if (started && !running) {
+            } else if (started && !running && !stopped) {
                 run();
             }
         });
 
-        return { start: start, refresh: refresh };
+        function stop() {
+            stopped = true;
+            window.clearTimeout(timer);
+        }
+
+        return { start: start, refresh: refresh, stop: stop };
     }
 
     /**
@@ -3517,6 +3530,35 @@ const digiUser = (function () {
         }
     }
 
+    // A link to a section of the Nodes tab (the bell's "All activity") is followed before the sections above
+    // it have their content, so they push it away. It is brought back while they grow, until the visitor does
+    // something or a few seconds have passed.
+    function keepSectionInView(section) {
+        if (!window.ResizeObserver || !section.parentElement) {
+            return;
+        }
+
+        const observer = new ResizeObserver(function () { section.scrollIntoView({ block: 'start' }); });
+        const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+
+        function release() {
+            observer.disconnect();
+            for (const input of inputs) {
+                window.removeEventListener(input, release, true);
+            }
+        }
+
+        for (const input of inputs) {
+            window.addEventListener(input, release, { capture: true, passive: true });
+        }
+
+        for (const element of section.parentElement.children) {
+            observer.observe(element);
+        }
+
+        window.setTimeout(release, 5 * 1000);
+    }
+
     /**
      * Wires the Activity section of the Nodes tab: every event the server still keeps (90 days by
      * default), newest first, filterable by machine, job and category - the filtering is the
@@ -3788,6 +3830,7 @@ const digiUser = (function () {
                 // An older page is not polled, so the row is told here.
                 event.ReadAt = event.ReadAt || new Date().toISOString();
                 update(event);
+                document.dispatchEvent(new CustomEvent('digi:events-read'));
                 await poll.refresh();
             });
 
@@ -3814,18 +3857,30 @@ const digiUser = (function () {
 
         setupNodeNotifications(section);
         poll.start();
+
+        if (window.location.hash === `#${sectionId}`) {
+            keepSectionInView(section);
+        }
     }
 
+    // What a row of the bell is about, by the server's NodeEventSeverity: the bell counts these three.
+    const nodeBellTexts = { 3: 'Warning', 4: 'Decision', 5: 'Security' };
+
     /**
-     * Wires the bell of the site header: the count of unread warnings, decisions and security
-     * events, polled every 60 seconds and only while the visitor is signed in and the page is
-     * visible (10 §2.5).
+     * Wires the bell of the site header (10 §2.5, D62): the count of unread warnings, decisions and
+     * security events, a short list of them loaded when it is opened, and the same count on the
+     * "Nodes" tab of the settings. It polls every 60 seconds while the visitor is signed in and the
+     * page is visible.
      *
-     * The server says whether the bell is wanted at all: on poll: false (an account without a
-     * machine, a shared machine, an active job, an invitation and such) the page asks once per page
-     * load and shows no bell. Expected hooks: elementId holds [data-role="bell-count"] (created when
-     * the partial has none) and, optionally, [data-role="bell-list"] for the short list the bell
-     * opens with.
+     * The server says whether the bell is wanted at all: on poll: false the page asks once and shows
+     * no bell.
+     *
+     * A collapsed header is moved off screen and takes everything inside it along, so the list and a
+     * second, corner bell are moved to the body. The corner bell shows only over a collapsed header
+     * while a Decision or Security event is unread ("pinned"); node-bell.css decides that.
+     *
+     * Expected hooks inside elementId: [data-role="bell-button"] holding [data-role="bell-count"],
+     * and [data-role="bell-panel"] holding [data-role="bell-list"].
      *
      * @param {string} elementId - The id of the bell element in the header.
      */
@@ -3835,76 +3890,204 @@ const digiUser = (function () {
             return;
         }
 
-        const listElement = document.querySelector('[data-role="bell-list"]');
-        let countElement = element.querySelector('[data-role="bell-count"]');
-        if (!countElement) {
-            countElement = document.createElement('span');
-            countElement.setAttribute('data-role', 'bell-count');
-            element.appendChild(countElement);
+        const button = element.querySelector('[data-role="bell-button"]');
+        const panel = element.querySelector('[data-role="bell-panel"]');
+        const listElement = element.querySelector('[data-role="bell-list"]');
+        if (!button || !panel || !listElement) {
+            return;
         }
 
-        let timer = null;
+        const corner = button.cloneNode(true);
+        corner.className = 'digi-node-bell-corner';
+        corner.setAttribute('data-role', 'bell-corner');
+        corner.hidden = true;
+        document.body.append(corner, panel);
 
-        async function tick() {
+        // The bell the list was opened from, and the unread count of the last summary.
+        let anchor = null;
+        let unread = 0;
+
+        const poll = createNodePoll(element, 60 * 1000, load);
+
+        function showCount(countElement) {
+            countElement.textContent = unread > 99 ? '99+' : String(unread);
+            countElement.hidden = unread === 0;
+        }
+
+        // The "Nodes" tab of the settings pages carries the same count.
+        function tabCounts() {
+            for (const tab of document.querySelectorAll('.settings-tab[href$="/settings/nodes"]')) {
+                if (!tab.querySelector('[data-role="bell-tab-count"]')) {
+                    const count = createNodeElement('span', 'digi-node-tab-count');
+                    count.setAttribute('data-role', 'bell-tab-count');
+                    tab.appendChild(count);
+                }
+            }
+
+            return Array.from(document.querySelectorAll('[data-role="bell-tab-count"]'));
+        }
+
+        function show(summary) {
+            unread = summary.Unread || 0;
+            element.hidden = false;
+            corner.hidden = false;
+            corner.setAttribute('data-pinned', summary.Pinned ? 'true' : 'false');
+
+            const label = unread > 0 ? `Notifications, ${unread} unread` : 'Notifications';
+            for (const bell of [button, corner]) {
+                bell.setAttribute('aria-label', label);
+                showCount(bell.querySelector('[data-role="bell-count"]'));
+            }
+
+            tabCounts().forEach(showCount);
+        }
+
+        function hide() {
+            close(false);
+            element.hidden = true;
+            corner.hidden = true;
+            for (const count of document.querySelectorAll('[data-role="bell-tab-count"]')) {
+                count.hidden = true;
+            }
+        }
+
+        async function load() {
             if (!isLoggedIn()) {
-                element.hidden = true;
-                return;
+                hide();
+                poll.stop();
+                return 60 * 1000;
             }
 
             const result = await fetchNodeJson(`${baseUrl()}/user/nodes/events/summary`);
             if (!result.ok || !result.data) {
-                schedule();
-                return;
+                return null;
             }
 
             if (!result.data.Poll) {
                 // The server's decision (D62): this page asked once and shows no bell.
-                element.hidden = true;
-                window.clearTimeout(timer);
+                hide();
+                poll.stop();
+                return 60 * 1000;
+            }
+
+            show(result.data);
+            return 60 * 1000;
+        }
+
+        // Under the bell it was opened from, and inside the window wherever that bell stands.
+        function place() {
+            const rectangle = anchor.getBoundingClientRect();
+            const width = document.documentElement.clientWidth;
+            panel.style.top = `${Math.max(8, rectangle.bottom + 4)}px`;
+            panel.style.right = `${Math.max(8, Math.min(width - rectangle.right, width - panel.offsetWidth - 8))}px`;
+        }
+
+        function close(focus) {
+            if (panel.hidden || !anchor) {
                 return;
             }
 
-            element.hidden = false;
-            const unread = result.data.Unread || 0;
-            countElement.textContent = unread > 0 ? String(unread) : '';
-            countElement.setAttribute('data-pinned', result.data.Pinned ? 'true' : 'false');
+            panel.hidden = true;
+            anchor.setAttribute('aria-expanded', 'false');
+            if (focus) {
+                anchor.focus();
+            }
 
-            schedule();
+            anchor = null;
         }
 
-        function schedule() {
-            window.clearTimeout(timer);
-            if (document.visibilityState === 'visible') {
-                timer = window.setTimeout(tick, 60 * 1000);
-            }
+        function note(message) {
+            const line = createNodeElement('div', 'digi-node-bell-note');
+            line.textContent = message;
+            listElement.appendChild(line);
         }
 
-        document.addEventListener('visibilitychange', function () {
-            if (document.visibilityState === 'visible' && !element.hidden) {
-                tick();
-            } else {
-                window.clearTimeout(timer);
-            }
-        });
+        function row(event) {
+            const link = createNodeElement('a', 'digi-node-bell-event');
+            link.href = event.JobId
+                ? `${baseUrl()}/settings/nodes?job=${encodeURIComponent(event.JobId)}`
+                : `${baseUrl()}/settings/nodes#settings-nodes-activity`;
+            link.setAttribute('data-severity', String(event.Severity));
 
-        element.addEventListener('click', async function () {
-            if (!listElement) {
-                return;
-            }
+            const meta = createNodeElement('span', 'digi-node-bell-meta');
+            meta.textContent = `${nodeBellTexts[event.Severity]} \u00b7 ${formatAge(event.CreatedAt)}`;
+            const text = createNodeElement('span');
+            text.textContent = event.Text || '';
+            link.append(meta, text);
 
-            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/events?take=5`);
+            // A link to a part of the page already open does not leave the page.
+            link.addEventListener('click', function () { close(false); });
+            return link;
+        }
+
+        async function open(bell) {
+            close(false);
+            anchor = bell;
             listElement.textContent = '';
+            note('Loading\u2026');
+            panel.hidden = false;
+            anchor.setAttribute('aria-expanded', 'true');
+            place();
 
-            const events = (result.data && result.data.NodeEvents) || [];
+            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/events?take=50`);
+            if (anchor !== bell) {
+                return;
+            }
+
+            listElement.textContent = '';
+            if (!result.ok) {
+                note('The events could not be loaded.');
+                return;
+            }
+
+            // What the server counts: unread, a warning or more, and a decision only while it is open.
+            const events = ((result.data && result.data.NodeEvents) || [])
+                .filter(function (event) { return !event.ReadAt && nodeBellTexts[event.Severity] && !(event.Severity === 4 && event.ResolvedAt); })
+                .slice(0, 10);
             for (const event of events) {
-                const line = document.createElement('div');
-                line.className = 'digi-bell-event';
-                line.textContent = `${formatAge(event.CreatedAt)} \u2014 ${event.Text || ''}`;
-                listElement.appendChild(line);
+                listElement.appendChild(row(event));
+            }
+
+            if (unread > events.length) {
+                note(`${unread - events.length} more under All activity.`);
+            } else if (events.length === 0) {
+                note('Nothing unread.');
+            }
+        }
+
+        for (const bell of [button, corner]) {
+            bell.addEventListener('click', function () {
+                if (anchor === bell) {
+                    close(false);
+                } else {
+                    open(bell);
+                }
+            });
+        }
+
+        // In the capture phase: the header's own menus stop their clicks from reaching the document.
+        document.addEventListener('click', function (event) {
+            if (anchor && !panel.contains(event.target) && !anchor.contains(event.target)) {
+                close(false);
+            }
+        }, true);
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                close(true);
             }
         });
 
-        tick();
+        window.addEventListener('resize', function () { close(false); });
+
+        document.addEventListener('digi:events-read', function () { poll.refresh(); });
+
+        document.addEventListener('digi:signed-out', function () {
+            hide();
+            poll.stop();
+        });
+
+        poll.start();
     }
 
     // The settings the "Limits and storage" card shows, in its order, by the server's key.

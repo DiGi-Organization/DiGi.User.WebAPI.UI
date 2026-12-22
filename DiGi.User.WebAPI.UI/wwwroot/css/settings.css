@@ -1020,3 +1020,22 @@
         color: var(--text-muted, #666);
     }
 }
+
+/* --- The unread count on the Nodes tab, filled by the header's bell --- */
+.digi-node-tab-count {
+    display: inline-block;
+    min-width: 1.25rem;
+    margin-left: 0.4rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: #c62828;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25rem;
+    text-align: center;
+}
+
+.digi-node-tab-count[hidden] {
+    display: none;
+}
