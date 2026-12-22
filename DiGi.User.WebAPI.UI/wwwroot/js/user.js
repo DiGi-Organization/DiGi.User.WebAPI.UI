@@ -1164,7 +1164,7 @@ const digiUser = (function () {
             });
         }
 
-        return { show: show };
+        return { show: show, get: function (id) { return rows.get(id); } };
     }
 
     /**
@@ -1208,7 +1208,7 @@ const digiUser = (function () {
      * @returns {string} The formatted size, or "-" for an unread value.
      */
     function formatMemory(memoryMiB) {
-        return Number.isFinite(memoryMiB) ? `${Math.round(memoryMiB / 1024)} GB` : '-';
+        return Number.isFinite(memoryMiB) ? `${Math.round(memoryMiB / 1024)} GB` : '\u2014';
     }
 
     /**
@@ -1219,7 +1219,7 @@ const digiUser = (function () {
      */
     function formatDisk(diskGiB) {
         if (!Number.isFinite(diskGiB)) {
-            return '-';
+            return '\u2014';
         }
 
         return diskGiB >= 1024 ? `${(diskGiB / 1024).toFixed(1)} TB free` : `${diskGiB} GB free`;
@@ -1234,7 +1234,7 @@ const digiUser = (function () {
     function formatDownload(downKbps) {
         return Number.isFinite(downKbps)
             ? `${(downKbps / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} Mbit/s down`
-            : '-';
+            : '\u2014';
     }
 
     /**
@@ -1246,7 +1246,7 @@ const digiUser = (function () {
     function formatAge(value) {
         const time = value ? Date.parse(value) : NaN;
         if (Number.isNaN(time)) {
-            return '-';
+            return '\u2014';
         }
 
         const seconds = Math.max(0, Math.round((Date.now() - time) / 1000));
@@ -1286,14 +1286,81 @@ const digiUser = (function () {
     }
 
     /**
-     * Wires the Machines section of the Nodes tab: the specification line under each machine, the
-     * live load bar (D108), the details panel with speed, connection, DiGi Node limits and Can run,
-     * and Set as default with the Default badge (D58). Polls the machine list every 10 seconds.
+     * The name a machine goes by: the display name its owner gave it, or its Windows name.
+     *
+     * @param {Object} machine - The node.
+     * @returns {string} The name.
+     */
+    function nodeDisplayName(machine) {
+        return (machine.DisplayName || '').trim() || (machine.MachineName || '').trim() || 'Machine';
+    }
+
+    /**
+     * The status text of a machine (10 §2.1): the server's derived status, with what it holds or why it
+     * takes nothing more.
+     *
+     * @param {Object} overview - The row of the machine list.
+     * @returns {string} The text.
+     */
+    function nodeStatusText(overview) {
+        const machine = overview.Node || {};
+        const count = overview.RunningJobCount;
+        const jobs = count > 0 ? `${count} ${count === 1 ? 'job' : 'jobs'}` : '';
+
+        switch (overview.Status) {
+            case 7:
+                return `Unavailable \u00b7 job waiting (${formatAge(machine.LastSeenAt).replace(/ ago$/, '')})`;
+            case 10:
+                return 'Busy \u00b7 connection delayed';
+            case 11: {
+                const detail = nodeBusyReasonTexts[machine.BusyReason] || jobs;
+                return detail ? `Busy \u00b7 ${detail}` : 'Busy';
+            }
+
+            case 12:
+                return jobs ? `Available \u00b7 ${jobs}` : 'Available';
+            default:
+                return nodeStatusTexts[overview.Status] || 'Unknown';
+        }
+    }
+
+    /**
+     * The benchmark the speed bars are drawn against: the fastest multi-thread score of the newest
+     * benchmark version among the machines. A score of an older version is not comparable and gets no bar.
+     *
+     * @param {Object[]} overviews - The machine list.
+     * @returns {{version: number, multiThread: number}|null} The reference, or null when nothing is measured.
+     */
+    function nodeBenchmarkReference(overviews) {
+        let reference = null;
+        for (const overview of overviews) {
+            const benchmark = (((overview.Node || {}).Specification) || {}).Benchmark;
+            if (!benchmark || !Number.isFinite(benchmark.MultiThread)) {
+                continue;
+            }
+
+            const version = benchmark.Version || 0;
+            if (!reference || version > reference.version) {
+                reference = { version: version, multiThread: benchmark.MultiThread };
+            } else if (version === reference.version && benchmark.MultiThread > reference.multiThread) {
+                reference.multiThread = benchmark.MultiThread;
+            }
+        }
+
+        return reference;
+    }
+
+    /**
+     * Wires the Machines section of the Nodes tab: one row per machine with its status, specification line,
+     * load bar (D108) and reserved budget, the row menu with Set as default (D58), the delete button, the
+     * details panel with Can run, and the banners for what stays wrong until it is resolved. Polls the
+     * machine list every 10 seconds.
      *
      * The section supplies the hooks; the rows are built here. Expected hooks inside sectionId:
      * [data-role="list"] (the rows), [data-role="empty"] (shown when there is no machine yet) and
-     * [data-role="status"] (the "Reconnecting" line). All fit verdicts come from the server
-     * (GET user/nodes/fit?nodeId=) and are never computed here (D63).
+     * [data-role="status"] (the "Reconnecting" line). Anywhere on the page: [data-role="banners"]
+     * (optional). All fit verdicts come from the server (GET user/nodes/fit?nodeId=) and are never
+     * computed here (D63).
      *
      * @param {string} sectionId - The id of the element holding the machine list.
      */
@@ -1305,12 +1372,19 @@ const digiUser = (function () {
 
         const listElement = section.querySelector('[data-role="list"]');
         const emptyElement = section.querySelector('[data-role="empty"]');
+        const bannersElement = document.querySelector('[data-role="banners"]');
         if (!listElement) {
             return;
         }
 
         const rows = createNodeRows(listElement, createMachineRow);
+        const banners = bannersElement ? createNodeRows(bannersElement, createBanner) : null;
         const poll = createNodePoll(section, 10 * 1000, load);
+        let benchmarkReference = null;
+
+        function idOf(overview) {
+            return (overview.Node || {}).Id || '';
+        }
 
         async function load() {
             const result = await fetchNodeJson(`${baseUrl()}/user/nodes`);
@@ -1319,7 +1393,13 @@ const digiUser = (function () {
             }
 
             const overviews = (result.data && result.data.NodeOverviews) || [];
-            rows.show(overviews, function (overview) { return (overview.Node || {}).Id || ''; });
+            benchmarkReference = nodeBenchmarkReference(overviews);
+            rows.show(overviews, idOf);
+
+            if (banners) {
+                // Update required (3) and Sandbox check failed (5): no job runs there until it is resolved.
+                banners.show(overviews.filter(function (overview) { return overview.Status === 3 || overview.Status === 5; }), idOf);
+            }
 
             if (emptyElement) {
                 emptyElement.hidden = overviews.length > 0;
@@ -1338,42 +1418,109 @@ const digiUser = (function () {
             }
         }
 
+        async function remove(machine) {
+            if (window.confirm(`Remove '${nodeDisplayName(machine)}'? It will stop running jobs immediately and must be connected again to come back.`)) {
+                await write('/user/nodes/remove', { Id: machine.Id });
+            }
+        }
+
+        function createBanner() {
+            let overview = {};
+            let machine = {};
+
+            const banner = createNodeElement('div', 'digi-node-banner');
+            const text = document.createElement('span');
+            const download = createNodeElement('a', 'gis-button');
+            download.href = `${baseUrl()}/settings/nodes/download`;
+            download.textContent = 'Download';
+            const details = createNodeButton('Details', async function () {
+                const row = rows.get(idOf(overview));
+                if (row) {
+                    row.open();
+                }
+            });
+            const removeButton = createNodeButton('Remove', function () { return remove(machine); });
+            banner.append(text, download, details, removeButton);
+
+            function update(value) {
+                overview = value;
+                machine = value.Node || {};
+
+                const updateRequired = overview.Status === 3;
+                const message = updateRequired
+                    ? `${nodeDisplayName(machine)} needs a newer DiGi Node. It runs no jobs until it is updated.`
+                    : `${nodeDisplayName(machine)} failed its security check and runs no jobs. Restart DiGi Node, or reinstall it.`;
+
+                // Written only when it changed: the banners are a live region.
+                if (text.textContent !== message) {
+                    text.textContent = message;
+                }
+
+                download.hidden = !updateRequired;
+                details.hidden = updateRequired;
+            }
+
+            return { element: banner, update: update };
+        }
+
         function createMachineRow() {
             let overview = {};
             let machine = {};
 
             const row = createNodeElement('div', 'digi-node-row');
             const head = createNodeElement('div', 'digi-node-row-head');
+            const dot = createNodeElement('span', 'digi-node-dot');
+            dot.setAttribute('aria-hidden', 'true');
             const name = createNodeElement('span', 'digi-node-name');
             const version = createNodeElement('span', 'digi-node-version');
             const status = createNodeElement('span', 'digi-node-status');
-            const dot = createNodeElement('span', 'digi-node-dot');
-            const statusText = document.createElement('span');
-            status.append(dot, statusText);
             const seen = createNodeElement('span', 'digi-node-seen');
             const badge = createNodeElement('span', 'digi-node-default');
             badge.textContent = 'Default';
 
+            // The row menu: a disclosure, so it opens and closes by keyboard without a script of its own.
+            const menu = createNodeElement('details', 'digi-node-menu');
+            const menuSummary = createNodeElement('summary', 'digi-node-icon');
+            menuSummary.textContent = '\u22ef';
+            const menuPanel = createNodeElement('div', 'digi-node-menu-panel');
             const defaultButton = createNodeButton('Set as default', function () {
+                menu.open = false;
                 return write('/user/nodes/default', { Id: machine.Id, IsDefault: !overview.IsDefault });
             });
+            const hint = createNodeElement('p', 'digi-node-menu-hint');
+            hint.textContent = "Jobs for 'any machine' run here when it is available.";
+            menuPanel.append(defaultButton, hint);
+            menu.append(menuSummary, menuPanel);
 
-            const removeButton = createNodeButton('Remove', async function () {
-                if (window.confirm(`Remove '${name.textContent}'? It will stop running jobs immediately and must be connected again to come back.`)) {
-                    await write('/user/nodes/remove', { Id: machine.Id });
-                }
-            }, 'text-danger');
+            const removeButton = createNodeElement('button', 'digi-node-icon digi-node-delete');
+            removeButton.type = 'button';
+            removeButton.textContent = '\ud83d\uddd1';
+            removeButton.addEventListener('click', async function () {
+                removeButton.disabled = true;
+                await remove(machine);
+                removeButton.disabled = false;
+            });
 
-            head.append(name, version, status, seen, badge, defaultButton, removeButton);
+            const actions = createNodeElement('span', 'digi-node-row-actions');
+            actions.append(menu, removeButton);
+            head.append(dot, name, version, status, seen, badge, actions);
 
-            const spec = createNodeElement('div', 'digi-node-spec');
-            const loadBar_Machine = loadBar();
+            const specLine = createNodeElement('div', 'digi-node-spec');
+            const specFull = createNodeElement('span', 'digi-node-spec-full');
+            const specShort = createNodeElement('span', 'digi-node-spec-short');
+            const onBattery = createNodeElement('span', 'digi-node-on-battery');
+            onBattery.textContent = '\ud83d\udd0b on battery';
+            const asOf = createNodeElement('span', 'digi-node-as-of');
+            const toggle = createNodeElement('button', 'digi-node-icon digi-node-toggle');
+            toggle.type = 'button';
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.textContent = '\u25be';
+            specLine.append(specFull, specShort, onBattery, asOf, toggle);
 
-            const detailsButton = document.createElement('button');
-            detailsButton.type = 'button';
-            detailsButton.className = 'gis-button';
-            detailsButton.textContent = 'Details';
-            detailsButton.setAttribute('aria-expanded', 'false');
+            const loadLine = createNodeElement('div', 'digi-node-load-line');
+            const bar = loadBar();
+            const reserved = createNodeElement('span', 'digi-node-reserved');
+            loadLine.append(bar.element, reserved);
 
             const detailsPanel = createNodeElement('div', 'digi-node-details');
             detailsPanel.hidden = true;
@@ -1384,10 +1531,10 @@ const digiUser = (function () {
             detailsPanel.append(facts, canRunTitle, canRunList);
 
             let canRunLoaded = false;
-            detailsButton.addEventListener('click', async function () {
-                const open = detailsPanel.hidden;
+            async function show(open) {
                 detailsPanel.hidden = !open;
-                detailsButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggle.textContent = open ? '\u25b4' : '\u25be';
                 if (!open) {
                     return;
                 }
@@ -1397,9 +1544,11 @@ const digiUser = (function () {
                     canRunLoaded = true;
                     await fillCanRun(canRunList, machine);
                 }
-            });
+            }
 
-            row.append(head, spec, loadBar_Machine.element, detailsButton, detailsPanel);
+            toggle.addEventListener('click', function () { show(detailsPanel.hidden); });
+
+            row.append(head, specLine, loadLine, detailsPanel);
 
             function update(value) {
                 overview = value;
@@ -1409,78 +1558,116 @@ const digiUser = (function () {
                 // The display name, with the Windows name in brackets when the two differ.
                 const displayName = (machine.DisplayName || '').trim();
                 const machineName = (machine.MachineName || '').trim();
-                name.textContent = displayName
-                    ? (machineName && machineName !== displayName ? `${displayName} (${machineName})` : displayName)
-                    : (machineName || 'Machine');
+                name.textContent = displayName && machineName && machineName !== displayName
+                    ? `${displayName} (${machineName})`
+                    : nodeDisplayName(machine);
 
-                version.textContent = machine.AppVersion || '-';
+                version.textContent = machine.AppVersion || '\u2014';
                 dot.setAttribute('data-status', String(overview.Status));
-                statusText.textContent = overview.Status === 11 && nodeBusyReasonTexts[machine.BusyReason]
-                    ? `Busy \u2013 ${nodeBusyReasonTexts[machine.BusyReason]}`
-                    : (nodeStatusTexts[overview.Status] || 'Unknown');
+                status.textContent = nodeStatusText(overview);
                 seen.textContent = formatAge(machine.LastSeenAt);
                 badge.hidden = !overview.IsDefault;
                 defaultButton.textContent = overview.IsDefault ? 'Remove default' : 'Set as default';
-                spec.textContent = machine.Specification ? specificationLine(machine.Specification, machine) : 'Specification not reported yet';
-                loadBar_Machine.update(overview, machine);
+                menuSummary.setAttribute('aria-label', `Actions for ${nodeDisplayName(machine)}`);
+                removeButton.setAttribute('aria-label', `Remove ${nodeDisplayName(machine)}`);
+                removeButton.title = `Remove ${nodeDisplayName(machine)}`;
+                toggle.setAttribute('aria-label', `Details of ${nodeDisplayName(machine)}`);
+
+                const specification = machine.Specification;
+                specFull.textContent = specification ? specificationLine(specification) : 'Specification not reported yet';
+                specShort.textContent = specification ? shortSpecificationLine(specification) : 'Specification not reported yet';
+                onBattery.hidden = !(specification && specification.HasBattery && machine.OnBattery);
+
+                // A machine that is off (7, 8) keeps what it reported last, and says how old that is.
+                asOf.hidden = !(specification && (overview.Status === 7 || overview.Status === 8));
+                asOf.textContent = asOf.hidden ? '' : `as of ${formatAge(machine.LastSeenAt)}`;
+
+                // A member of a shared machine sees no load bar (10 §2.1).
+                bar.element.hidden = overview.Role === 2;
+                bar.update(overview, machine);
+                updateReserved(reserved, overview, machine);
 
                 if (!detailsPanel.hidden) {
                     fillDetails(facts, machine);
                 }
             }
 
-            return { element: row, update: update };
+            function open() {
+                show(true);
+                row.scrollIntoView({ block: 'nearest' });
+                toggle.focus();
+            }
+
+            return { element: row, update: update, open: open };
         }
 
-        function specificationLine(specification, machine) {
+        function updateReserved(element, overview, machine) {
+            const threads = overview.ReservedThreads;
+            const memoryMiB = overview.ReservedMemoryMiB;
+            element.hidden = !(threads > 0 || memoryMiB > 0);
+            if (element.hidden) {
+                element.textContent = '';
+                return;
+            }
+
+            // What DiGi jobs may use, against the budget of the tray; the load bar is what all programs use now.
+            const budget = machine.Budget || {};
+            const gigabytes = function (value) { return Math.round((value || 0) / 1024); };
+            element.textContent = Number.isFinite(budget.Threads) && Number.isFinite(budget.MemoryMiB)
+                ? `Reserved ${threads || 0} of ${budget.Threads} threads \u00b7 ${gigabytes(memoryMiB)} of ${gigabytes(budget.MemoryMiB)} GB`
+                : `Reserved ${threads || 0} threads \u00b7 ${gigabytes(memoryMiB)} GB`;
+        }
+
+        function specificationLine(specification) {
             const cpu = specification.Cpu;
-            const parts = [];
-
-            parts.push(cpu && cpu.Model ? cpu.Model : '-');
-            parts.push(cpu && Number.isFinite(cpu.PhysicalCores) && Number.isFinite(cpu.LogicalProcessors)
-                ? `${cpu.PhysicalCores}C/${cpu.LogicalProcessors}T`
-                : '-');
-            parts.push(formatMemory(specification.MemoryMiB));
-
             const gpus = specification.Gpus || [];
-            parts.push(gpus.length > 0
-                ? gpus.map(function (gpu) {
-                    return `${gpu.Name || '-'}${Number.isFinite(gpu.DedicatedMemoryMiB) ? ` ${formatMemory(gpu.DedicatedMemoryMiB)}` : ''}`;
-                }).join(', ')
-                : 'no GPU');
-
-            parts.push(formatDisk(specification.FreeDiskGiB));
+            const parts = [
+                cpu && cpu.Model ? cpu.Model : '\u2014',
+                cpu && Number.isFinite(cpu.PhysicalCores) && Number.isFinite(cpu.LogicalProcessors)
+                    ? `${cpu.PhysicalCores}C/${cpu.LogicalProcessors}T`
+                    : '\u2014',
+                formatMemory(specification.MemoryMiB),
+                gpus.length > 0
+                    ? gpus.map(function (gpu) {
+                        return `${gpu.Name || '\u2014'}${Number.isFinite(gpu.DedicatedMemoryMiB) ? ` ${formatMemory(gpu.DedicatedMemoryMiB)}` : ''}`;
+                    }).join(', ')
+                    : 'no GPU',
+                formatDisk(specification.FreeDiskGiB)
+            ];
 
             if (specification.HasBattery) {
-                // Amber "on battery" while it runs on battery (D108).
-                parts.push(machine.OnBattery ? '\ud83d\udd0b on battery' : '\ud83d\udd0b');
+                parts.push('\ud83d\udd0b');
             }
 
             return parts.join(' \u00b7 ');
         }
 
-        function loadBar() {
-            const wrap = document.createElement('div');
-            wrap.className = 'digi-node-load';
+        // The phone's line: "16C · 64 GB · GPU".
+        function shortSpecificationLine(specification) {
+            const cpu = specification.Cpu;
+            return [
+                cpu && Number.isFinite(cpu.PhysicalCores) ? `${cpu.PhysicalCores}C` : '\u2014',
+                formatMemory(specification.MemoryMiB),
+                (specification.Gpus || []).length > 0 ? 'GPU' : 'no GPU'
+            ].join(' \u00b7 ');
+        }
 
-            const label = document.createElement('span');
-            label.className = 'digi-node-load-label';
+        function loadBar() {
+            const wrap = createNodeElement('div', 'digi-node-load');
+            const label = createNodeElement('span', 'digi-node-load-label');
             label.textContent = 'Load';
 
             // The bar is a meter with the same text as its tooltip and its number, so nobody has to
             // depend on the colour (10 §2.1). A red bar is not an error.
-            const bar = document.createElement('div');
-            bar.className = 'digi-load-bar';
+            const bar = createNodeElement('div', 'digi-load-bar');
             bar.setAttribute('role', 'meter');
             bar.setAttribute('aria-valuemin', '0');
             bar.setAttribute('aria-valuemax', '100');
 
-            const fill = document.createElement('div');
-            fill.className = 'digi-load-fill';
+            const fill = createNodeElement('div', 'digi-load-fill');
             bar.appendChild(fill);
 
-            const number = document.createElement('span');
-            number.className = 'digi-node-load-number';
+            const number = createNodeElement('span', 'digi-node-load-number');
             wrap.append(label, bar, number);
 
             function update(overview, machine) {
@@ -1518,44 +1705,76 @@ const digiUser = (function () {
 
         function fillDetails(factsElement, machine) {
             const specification = machine.Specification || {};
+            const cpu = specification.Cpu;
             const benchmark = specification.Benchmark;
             const budget = machine.Budget;
 
             factsElement.textContent = '';
 
-            function detail(label, text) {
-                const line = document.createElement('div');
-                line.className = 'digi-node-detail';
-                const labelElement = document.createElement('span');
-                labelElement.className = 'digi-node-detail-label';
+            function detail(label, content) {
+                const line = createNodeElement('div', 'digi-node-detail');
+                const labelElement = createNodeElement('span', 'digi-node-detail-label');
                 labelElement.textContent = label;
-                const valueElement = document.createElement('span');
-                valueElement.textContent = text;
-                line.appendChild(labelElement);
-                line.appendChild(valueElement);
+                const valueElement = createNodeElement('span', 'digi-node-detail-value');
+                valueElement.append(content);
+                line.append(labelElement, valueElement);
                 factsElement.appendChild(line);
+                return valueElement;
             }
 
-            const cpu = specification.Cpu;
             detail('Processor', cpu
-                ? `${cpu.Model || '-'}${Number.isFinite(cpu.BaseClockMHz) ? `, ${(cpu.BaseClockMHz / 1000).toFixed(1)} GHz` : ''}${Number.isFinite(cpu.PhysicalCores) ? ` \u00b7 ${cpu.PhysicalCores} cores / ${cpu.LogicalProcessors} threads` : ''}`
-                : '-');
+                ? `${cpu.Model || '\u2014'}${Number.isFinite(cpu.BaseClockMHz) ? `, ${(cpu.BaseClockMHz / 1000).toFixed(1)} GHz` : ''}${Number.isFinite(cpu.PhysicalCores) ? ` \u00b7 ${cpu.PhysicalCores} cores / ${cpu.LogicalProcessors} threads` : ''}`
+                : '\u2014');
             detail('Memory', formatMemory(specification.MemoryMiB));
             detail('Graphics', (specification.Gpus || []).map(function (gpu) {
-                return `${gpu.Name || '-'}${Number.isFinite(gpu.DedicatedMemoryMiB) ? ` ${formatMemory(gpu.DedicatedMemoryMiB)}` : ''}`;
-            }).join(', ') || '-');
-            detail('Disk', formatDisk(specification.FreeDiskGiB));
-            detail('Speed', benchmark
-                ? `${(benchmark.MultiThread || 0).toLocaleString()} multi-thread \u00b7 ${(benchmark.SingleThread || 0).toLocaleString()} single-thread (measured ${formatAge(benchmark.MeasuredAt)})`
-                : '-');
+                return `${gpu.Name || '\u2014'}${Number.isFinite(gpu.DedicatedMemoryMiB) ? ` \u00b7 ${formatMemory(gpu.DedicatedMemoryMiB)}` : ''}${gpu.Direct3D12 ? ' \u00b7 DirectX 12' : ''}`;
+            }).join(', ') || (specification.Gpus ? 'no GPU' : '\u2014'));
+            detail('Disk', Number.isFinite(specification.FreeDiskGiB) ? `${formatDisk(specification.FreeDiskGiB)} (cache and job folders)` : '\u2014');
+            detail('System', [
+                specification.OsVersion,
+                specification.DotNetRuntime,
+                specification.HasBattery === true ? 'Laptop' : (specification.HasBattery === false ? 'Desktop' : null)
+            ].filter(Boolean).join(' \u00b7 ') || '\u2014');
+
+            const speed = detail('Speed', benchmark && Number.isFinite(benchmark.MultiThread)
+                ? `${benchmark.MultiThread.toLocaleString()} multi-thread \u00b7 ${(benchmark.SingleThread || 0).toLocaleString()} single-thread (measured ${formatAge(benchmark.MeasuredAt)})`
+                : '\u2014');
+
+            // Against the fastest of the same benchmark version only: another version measures differently.
+            if (benchmark && benchmarkReference && (benchmark.Version || 0) === benchmarkReference.version && benchmarkReference.multiThread > 0) {
+                const percent = Math.round((benchmark.MultiThread / benchmarkReference.multiThread) * 100);
+                const comparison = createNodeElement('span', 'digi-node-speed');
+                const speedBar = createNodeElement('span', 'digi-load-bar');
+                speedBar.setAttribute('aria-hidden', 'true');
+                const speedFill = createNodeElement('span', 'digi-load-fill');
+                speedFill.setAttribute('data-level', 'speed');
+                speedFill.style.width = `${percent}%`;
+                speedBar.appendChild(speedFill);
+                const speedText = document.createElement('span');
+                speedText.textContent = percent >= 100 ? 'fastest of your machines' : `${percent} % of your fastest machine`;
+                comparison.append(speedBar, speedText);
+                speed.appendChild(comparison);
+            }
+
+            const memoryUsed = Number.isFinite(machine.AvailableMemoryMiB) && Number.isFinite(specification.MemoryMiB) && specification.MemoryMiB > 0
+                ? Math.round((1 - machine.AvailableMemoryMiB / specification.MemoryMiB) * 100)
+                : null;
+            detail('Load now', `${Number.isFinite(machine.CpuPercent) ? `Processor ${machine.CpuPercent} %` : '\u2014'}${memoryUsed === null ? '' : ` \u00b7 memory ${memoryUsed} % in use`}`);
             detail('Connection', Number.isFinite(machine.DownKbps) || Number.isFinite(machine.RttMs)
-                ? `${formatDownload(machine.DownKbps)} \u00b7 ${Number.isFinite(machine.RttMs) ? `${machine.RttMs} ms` : '-'}`
-                : '-');
+                ? `${formatDownload(machine.DownKbps)} \u00b7 ${Number.isFinite(machine.RttMs) ? `${machine.RttMs} ms` : '\u2014'}`
+                : '\u2014');
             detail('DiGi Node', [
-                Number.isFinite(machine.MaxCpuPercent) ? `Max CPU ${machine.MaxCpuPercent} %` : null,
-                budget && Number.isFinite(budget.MaxConcurrentJobs) ? `Max ${budget.MaxConcurrentJobs} concurrent jobs` : null,
+                Number.isFinite(machine.MaxCpuPercent)
+                    ? `Max CPU ${machine.MaxCpuPercent} %${budget && Number.isFinite(budget.Threads) && cpu && Number.isFinite(cpu.LogicalProcessors) ? ` (${budget.Threads} of ${cpu.LogicalProcessors} threads)` : ''}`
+                    : null,
+                budget && budget.MaxConcurrentJobs > 0 ? `Max ${budget.MaxConcurrentJobs} concurrent jobs` : null,
                 `Sandbox ${machine.SandboxOk === true ? 'OK' : (machine.SandboxOk === false ? 'check failed' : 'unknown')}`
             ].filter(Boolean).join(' \u00b7 '));
+            detail('Paired', machine.CreatedAt ? new Date(machine.CreatedAt).toLocaleDateString() : '\u2014');
+
+            const rename = createNodeElement('p', 'digi-node-menu-hint');
+            rename.textContent = 'Rename it in DiGi Node on that machine.';
+            factsElement.appendChild(rename);
         }
 
         async function fillCanRun(canRunList, machine) {
@@ -1582,20 +1801,19 @@ const digiUser = (function () {
                 const mark = nodeFitMarks[verdict.NodeFit] || { mark: '?', meaning: 'Unknown' };
                 const reasons = (verdict.NodeFitItems || []).map(function (item) { return item.Message; }).filter(Boolean);
 
-                const line = document.createElement('div');
-                line.className = 'digi-node-canrun-row';
+                const line = createNodeElement('div', 'digi-node-canrun-row');
                 line.title = reasons.length > 0 ? reasons.join('; ') : mark.meaning;
 
-                const markElement = document.createElement('span');
-                markElement.className = 'digi-node-canrun-mark';
+                const markElement = createNodeElement('span', 'digi-node-canrun-mark');
                 markElement.setAttribute('data-fit', String(verdict.NodeFit));
+                markElement.setAttribute('role', 'img');
+                markElement.setAttribute('aria-label', mark.meaning);
                 markElement.textContent = mark.mark;
 
                 const text = document.createElement('span');
                 text.textContent = `${fit.Name || 'Script'}${fit.Version ? ` ${fit.Version}` : ''}${reasons.length > 0 ? ` \u2014 ${reasons.join('; ')}` : ''}`;
 
-                line.appendChild(markElement);
-                line.appendChild(text);
+                line.append(markElement, text);
                 canRunList.appendChild(line);
             }
         }
@@ -1603,6 +1821,24 @@ const digiUser = (function () {
         function signInAgain() {
             window.location.assign(`${baseUrl()}/login?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         }
+
+        // An open row menu closes on a click outside it and on Escape.
+        function closeMenus(except) {
+            for (const menu of listElement.querySelectorAll('.digi-node-menu[open]')) {
+                if (menu !== except) {
+                    menu.open = false;
+                }
+            }
+        }
+
+        document.addEventListener('click', function (event) {
+            closeMenus(event.target.closest ? event.target.closest('.digi-node-menu') : null);
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeMenus(null);
+            }
+        });
 
         poll.start();
     }
@@ -1616,11 +1852,13 @@ const digiUser = (function () {
      * answers this page with Referrer-Policy: no-referer and Cache-Control: no-store
      * (UserController.SettingsNodesPair), and this script loads nothing from any other host.
      *
-     * Expected hooks: [data-role="pairing-machine"], [data-role="pairing-error"],
-     * [data-role="pairing-name"] (optional display name), [data-role="pairing-replace"] (optional
+     * Expected hooks: [data-role="pairing"] (the block), [data-role="pairing-machine"],
+     * [data-role="pairing-error"], [data-role="pairing-confirm"] (the question, shown once a code was
+     * found), [data-role="pairing-name"] (optional display name), [data-role="pairing-replace"] (optional
      * select of the account's machines to replace, D118), [data-role="pairing-connect"] and
-     * [data-role="pairing-cancel"]. Without a code in the address, [data-role="pairing-code"] is
-     * wired as the code field instead.
+     * [data-role="pairing-cancel"]. Without a code in the address, [data-role="pairing-code"] is wired as
+     * the code field, inside [data-role="pairing-code-field"]. [data-role="pairing-open"] (optional)
+     * shows the block, for "Connect a machine".
      */
     function setupNodePairing() {
         const machineElement = document.querySelector('[data-role="pairing-machine"]');
@@ -1630,6 +1868,16 @@ const digiUser = (function () {
         const connectButton = document.querySelector('[data-role="pairing-connect"]');
         const cancelButton = document.querySelector('[data-role="pairing-cancel"]');
         const codeInput = document.querySelector('[data-role="pairing-code"]');
+        const codeField = document.querySelector('[data-role="pairing-code-field"]');
+        const blockElement = document.querySelector('[data-role="pairing"]');
+        const confirmElement = document.querySelector('[data-role="pairing-confirm"]');
+        const openButton = document.querySelector('[data-role="pairing-open"]');
+
+        function showConfirm(visible) {
+            if (confirmElement) {
+                confirmElement.hidden = !visible;
+            }
+        }
 
         function showError(text) {
             if (errorElement) {
@@ -1648,6 +1896,7 @@ const digiUser = (function () {
 
         async function lookup(value) {
             showError('');
+            showConfirm(false);
 
             const result = await fetchNodeJson(`${baseUrl()}/user/nodes/pairing?code=${encodeURIComponent(value)}`);
             if (!result.ok || !result.data) {
@@ -1663,8 +1912,10 @@ const digiUser = (function () {
 
             if (machineElement) {
                 // The server sends the text to show: machine name, operating system, country.
-                machineElement.textContent = `${result.data.MachineName || 'Machine'} \u00b7 ${result.data.OsVersion || '-'} \u00b7 ${result.data.Country || '-'}`;
+                machineElement.textContent = `${result.data.MachineName || 'Machine'} \u00b7 ${result.data.OsVersion || '\u2014'} \u00b7 ${result.data.Country || '\u2014'}`;
             }
+
+            showConfirm(true);
         }
 
         async function approve() {
@@ -1692,8 +1943,10 @@ const digiUser = (function () {
 
             if (result.ok) {
                 if (machineElement) {
-                    machineElement.textContent = 'Connected.';
+                    machineElement.textContent = 'Connected. The machine appears in the list within a few seconds.';
                 }
+
+                showConfirm(false);
 
                 return;
             }
@@ -1719,21 +1972,39 @@ const digiUser = (function () {
             });
         }
 
-        if (code) {
-            // The replace picker is optional (D118): filled from the machine list when the view has one.
-            if (replaceSelect) {
-                fetchNodeJson(`${baseUrl()}/user/nodes`).then(function (result) {
-                    const overviews = (result.data && result.data.NodeOverviews) || [];
-                    for (const overview of overviews) {
-                        const machine = overview.Node || {};
-                        const option = document.createElement('option');
-                        option.value = machine.Id || '';
-                        option.textContent = (machine.DisplayName || machine.MachineName || 'Machine');
-                        replaceSelect.appendChild(option);
-                    }
-                });
+        // The replace picker is optional (D118): filled once from the machine list, when the block is used.
+        let replaceFilled = false;
+        function fillReplace() {
+            if (!replaceSelect || replaceFilled) {
+                return;
             }
 
+            replaceFilled = true;
+            fetchNodeJson(`${baseUrl()}/user/nodes`).then(function (result) {
+                const overviews = (result.data && result.data.NodeOverviews) || [];
+                for (const overview of overviews) {
+                    const machine = overview.Node || {};
+                    replaceSelect.appendChild(new Option(nodeDisplayName(machine), machine.Id || ''));
+                }
+            });
+        }
+
+        if (openButton && blockElement) {
+            openButton.addEventListener('click', function () {
+                blockElement.hidden = false;
+                fillReplace();
+                if (codeInput) {
+                    codeInput.focus();
+                }
+            });
+        }
+
+        if (code) {
+            if (codeField) {
+                codeField.hidden = true;
+            }
+
+            fillReplace();
             lookup(code);
             return;
         }
@@ -2449,9 +2720,18 @@ const digiUser = (function () {
         load();
     }
 
+    // On a phone the settings tab bar scrolls sideways; the tab of this page is brought into view.
+    function showActiveTab() {
+        const tab = document.querySelector('.settings-tab[aria-current="page"]');
+        if (tab && tab.parentElement) {
+            tab.parentElement.scrollLeft = tab.offsetLeft - tab.parentElement.offsetLeft;
+        }
+    }
+
     function setup() {
         setupHeader();
         setupKeepAlive();
+        showActiveTab();
     }
 
     if (document.readyState === 'loading') {
