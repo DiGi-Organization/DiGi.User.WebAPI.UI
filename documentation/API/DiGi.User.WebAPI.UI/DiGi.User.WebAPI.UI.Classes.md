@@ -1194,36 +1194,42 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') that is 200 when the token was revoked, or the status the request was refused with\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,System.Guid,string,System.Threading.CancellationToken)'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,string,System.Guid,string,System.Threading.CancellationToken)'></a>
 
-## UserController\.SealedModelKeyAsync\(string, Guid, string, CancellationToken\) Method
+## UserController\.SealedModelKeyAsync\(string, string, Guid, string, CancellationToken\) Method
 
 Seals an API key for storage, bound to the visitor's email, the connection's identifier and the service it belongs to\.
 
 ```csharp
-private System.Threading.Tasks.Task<(DiGi.User.WebAPI.UI.Classes.UserModelKeyParameter? UserModelKeyParameter,Microsoft.AspNetCore.Mvc.IActionResult? ActionResult)> SealedModelKeyAsync(string key, System.Guid id, string? provider, System.Threading.CancellationToken cancellationToken);
+private System.Threading.Tasks.Task<(DiGi.User.WebAPI.UI.Classes.UserModelKeyParameter? UserModelKeyParameter,Microsoft.AspNetCore.Mvc.IActionResult? ActionResult)> SealedModelKeyAsync(string tokenString, string key, System.Guid id, string? provider, System.Threading.CancellationToken cancellationToken);
 ```
 #### Parameters
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,System.Guid,string,System.Threading.CancellationToken).key'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,string,System.Guid,string,System.Threading.CancellationToken).tokenString'></a>
+
+`tokenString` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The visitor's session token\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,string,System.Guid,string,System.Threading.CancellationToken).key'></a>
 
 `key` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 The API key in the clear\. It is not kept, logged or put into an error\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,System.Guid,string,System.Threading.CancellationToken).id'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,string,System.Guid,string,System.Threading.CancellationToken).id'></a>
 
 `id` [System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')
 
 The identifier of the connection the key belongs to\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,System.Guid,string,System.Threading.CancellationToken).provider'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,string,System.Guid,string,System.Threading.CancellationToken).provider'></a>
 
 `provider` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 The service the key belongs to\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,System.Guid,string,System.Threading.CancellationToken).cancellationToken'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SealedModelKeyAsync(string,string,System.Guid,string,System.Threading.CancellationToken).cancellationToken'></a>
 
 `cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
 

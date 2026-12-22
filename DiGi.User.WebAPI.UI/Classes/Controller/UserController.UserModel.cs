@@ -108,7 +108,7 @@ namespace DiGi.User.WebAPI.UI.Classes
             UserModelKeyParameter? userModelKeyParameter = null;
             if (key is not null)
             {
-                (userModelKeyParameter, IActionResult? actionResult) = await SealedModelKeyAsync(key, id, provider, cancellationToken);
+                (userModelKeyParameter, IActionResult? actionResult) = await SealedModelKeyAsync(tokenString, key, id, provider, cancellationToken);
                 if (actionResult is not null)
                 {
                     return actionResult;
@@ -198,7 +198,7 @@ namespace DiGi.User.WebAPI.UI.Classes
                     return BadRequest();
                 }
 
-                (UserModelKeyParameter? userModelKeyParameter, IActionResult? actionResult) = await SealedModelKeyAsync(key, id, provider, cancellationToken);
+                (UserModelKeyParameter? userModelKeyParameter, IActionResult? actionResult) = await SealedModelKeyAsync(tokenString, key, id, provider, cancellationToken);
                 if (actionResult is not null)
                 {
                     return actionResult;
@@ -290,17 +290,27 @@ namespace DiGi.User.WebAPI.UI.Classes
         /// <summary>
         /// Seals an API key for storage, bound to the visitor's email, the connection's identifier and the service it belongs to.
         /// </summary>
+        /// <param name="tokenString">The visitor's session token.</param>
         /// <param name="key">The API key in the clear. It is not kept, logged or put into an error.</param>
         /// <param name="id">The identifier of the connection the key belongs to.</param>
         /// <param name="provider">The service the key belongs to.</param>
         /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
         /// <returns>The sealed key to send on, or the result to answer with when nothing can be sealed.</returns>
-        private async Task<(UserModelKeyParameter? UserModelKeyParameter, IActionResult? ActionResult)> SealedModelKeyAsync(string key, Guid id, string? provider, CancellationToken cancellationToken)
+        private async Task<(UserModelKeyParameter? UserModelKeyParameter, IActionResult? ActionResult)> SealedModelKeyAsync(string tokenString, string key, Guid id, string? provider, CancellationToken cancellationToken)
         {
-            string? email = await HttpContext.UserEmailAsync(httpClientFactory, cancellationToken);
-            if (email is null)
+            // The session is asked here rather than through UserEmailAsync because the status matters: only the
+            // service's own 401 may be answered as one, or a service that is briefly away signs the visitor out.
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, Constants.Default.UserSessionUri, tokenString, cancellationToken: cancellationToken);
+            if (userServiceResponse is null || userServiceResponse.StatusCode != StatusCodes.Status200OK)
             {
-                return (null, Unauthorized());
+                return (null, Convert.ToActionResult(userServiceResponse));
+            }
+
+            if (!userServiceResponse.Json.TryGetUserEmail(out string? email))
+            {
+                return (null, StatusCode(StatusCodes.Status503ServiceUnavailable));
             }
 
             ModelKeySecrets? modelKeySecrets = DiGi.Harness.Create.ModelKeySecrets();

@@ -202,6 +202,33 @@ The key without the blanks around it, or null when it is refused\.
 [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')  
 True when the key can be sealed; otherwise, false\.
 
+<a name='DiGi.User.WebAPI.UI.Query.TryGetUserEmail(thisstring,string)'></a>
+
+## Query\.TryGetUserEmail\(this string, string\) Method
+
+Reads the email from the answer of the session route of the user service\.
+
+```csharp
+public static bool TryGetUserEmail(this string? json, out string? email);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.TryGetUserEmail(thisstring,string).json'></a>
+
+`json` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The answer of the service: a JSON object naming the account\.
+
+<a name='DiGi.User.WebAPI.UI.Query.TryGetUserEmail(thisstring,string).email'></a>
+
+`email` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The email of the account, or null when the text names none\.
+
+#### Returns
+[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')  
+True when the text names an account; otherwise, false, also for a text that is not such an object\.
+
 <a name='DiGi.User.WebAPI.UI.Query.TryGetUserModelProvider(thisstring,System.Guid,string)'></a>
 
 ## Query\.TryGetUserModelProvider\(this string, Guid, string\) Method

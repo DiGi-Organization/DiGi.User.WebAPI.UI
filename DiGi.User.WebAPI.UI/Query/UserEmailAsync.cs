@@ -1,10 +1,6 @@
 using DiGi.User.WebAPI.UI.Classes;
 using Microsoft.AspNetCore.Http;
-using System;
-using System.Collections.Generic;
 using System.Net.Http;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -38,28 +34,7 @@ namespace DiGi.User.WebAPI.UI
                 return null;
             }
 
-            try
-            {
-                if (JsonNode.Parse(userServiceResponse.Json) is not JsonObject jsonObject)
-                {
-                    return null;
-                }
-
-                // Matched case-insensitively: the service answers an anonymous object, serialized camelCase today.
-                foreach (KeyValuePair<string, JsonNode?> keyValuePair in jsonObject)
-                {
-                    if (string.Equals(keyValuePair.Key, "email", StringComparison.OrdinalIgnoreCase) && keyValuePair.Value is JsonValue jsonValue && jsonValue.TryGetValue(out string? email))
-                    {
-                        return string.IsNullOrWhiteSpace(email) ? null : email;
-                    }
-                }
-
-                return null;
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
+            return userServiceResponse.Json.TryGetUserEmail(out string? email) ? email : null;
         }
     }
 }
