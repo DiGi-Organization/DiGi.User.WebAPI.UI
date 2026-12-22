@@ -16,6 +16,19 @@ public static class Default
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Default
 ### Fields
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.AdministrativeAreal2DReferencesByNameUri'></a>
+
+## Default\.AdministrativeAreal2DReferencesByNameUri Field
+
+The name search of the administrative areas of the GIS service, which the county picker of the run form reads\. It answers every area type whose name holds the text, each county part with its own identifier\. The full list of counties is never read: it carries the geometry, over 200 MB\.
+
+```csharp
+public const string AdministrativeAreal2DReferencesByNameUri = "https://api.digiproject.uk/gis/administrativeareal2D/referencesbyname";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.ClientAddressHeaderName'></a>
 
 ## Default\.ClientAddressHeaderName Field

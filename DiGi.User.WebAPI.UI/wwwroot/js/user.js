@@ -1350,6 +1350,10 @@ const digiUser = (function () {
         return reference;
     }
 
+    // Set by setupNodes: the machine list is then read once for the page and announced as 'digi:nodes', so the
+    // run form and the job names follow it instead of reading it beside it.
+    let nodeListAnnounced = false;
+
     /**
      * Wires the Machines section of the Nodes tab: one row per machine with its status, specification line,
      * load bar (D108) and reserved budget, the row menu with Set as default (D58), the delete button, the
@@ -1377,6 +1381,8 @@ const digiUser = (function () {
             return;
         }
 
+        nodeListAnnounced = true;
+
         const rows = createNodeRows(listElement, createMachineRow);
         const banners = bannersElement ? createNodeRows(bannersElement, createBanner) : null;
         const poll = createNodePoll(section, 10 * 1000, load);
@@ -1395,6 +1401,7 @@ const digiUser = (function () {
             const overviews = (result.data && result.data.NodeOverviews) || [];
             benchmarkReference = nodeBenchmarkReference(overviews);
             rows.show(overviews, idOf);
+            document.dispatchEvent(new CustomEvent('digi:nodes', { detail: overviews }));
 
             if (banners) {
                 // Update required (3) and Sandbox check failed (5): no job runs there until it is resolved.
@@ -1810,8 +1817,15 @@ const digiUser = (function () {
                 markElement.setAttribute('aria-label', mark.meaning);
                 markElement.textContent = mark.mark;
 
-                const text = document.createElement('span');
+                const runnable = (verdict.NodeFit === 1 || verdict.NodeFit === 2) && !!document.querySelector('[data-role="run-script"]');
+                const text = runnable ? createNodeElement('button', 'digi-node-canrun-run') : document.createElement('span');
                 text.textContent = `${fit.Name || 'Script'}${fit.Version ? ` ${fit.Version}` : ''}${reasons.length > 0 ? ` \u2014 ${reasons.join('; ')}` : ''}`;
+                if (runnable) {
+                    text.type = 'button';
+                    text.addEventListener('click', function () {
+                        document.dispatchEvent(new CustomEvent('digi:node-run', { detail: { packageId: fit.PackageId, nodeId: machine.Id } }));
+                    });
+                }
 
                 line.append(markElement, text);
                 canRunList.appendChild(line);
@@ -2022,14 +2036,436 @@ const digiUser = (function () {
     }
 
     /**
+     * Disables a button and says why: on hover, and as visible text, because a phone has no hover.
+     *
+     * @param {HTMLButtonElement} button - The button.
+     * @param {HTMLElement|null} reasonElement - Where the reason is written.
+     * @param {string} reason - Why the button is unavailable; empty enables it.
+     */
+    function setNodeDisabledReason(button, reasonElement, reason) {
+        button.disabled = !!reason;
+        button.title = reason;
+        if (reasonElement && reasonElement.textContent !== reason) {
+            reasonElement.textContent = reason;
+        }
+
+        if (reasonElement) {
+            reasonElement.hidden = !reason;
+        }
+    }
+
+    // The single type of a parameter schema; "null" beside it only says the value may be left out.
+    function nodeParameterType(schema) {
+        const types = [].concat(schema.type || []).filter(function (type) { return type !== 'null'; });
+        return types.length === 1 ? types[0] : null;
+    }
+
+    // Keywords the form cannot turn into a field; a schema that uses one is typed as JSON instead.
+    const nodeUnsupportedKeywords = ['$ref', 'allOf', 'anyOf', 'oneOf', 'not', 'if', 'patternProperties', 'dependentRequired', 'dependentSchemas'];
+
+    /**
+     * Reads a script's parameter schema (the manifest's ParametersJson) into the fields of the run form:
+     * integer, number, string, boolean, enum, array of integers, and the county picker for
+     * "format": "digi-county-id" (10 §2.2).
+     *
+     * @param {string|null} parametersJson - The schema as text.
+     * @returns {Object[]|null} The fields, or null when the form cannot show this schema.
+     */
+    function nodeParameterFields(parametersJson) {
+        if (!parametersJson || !parametersJson.trim()) {
+            return [];
+        }
+
+        let schema = null;
+        try {
+            schema = JSON.parse(parametersJson);
+        } catch (error) {
+            return null;
+        }
+
+        const unsupported = function (value) {
+            return !value || typeof value !== 'object' || nodeUnsupportedKeywords.some(function (keyword) { return keyword in value; });
+        };
+
+        if (unsupported(schema) || (schema.type !== undefined && nodeParameterType(schema) !== 'object')) {
+            return null;
+        }
+
+        const required = new Set(schema.required || []);
+        const fields = [];
+
+        for (const [name, property] of Object.entries(schema.properties || {})) {
+            if (unsupported(property)) {
+                return null;
+            }
+
+            const field = { name: name, required: required.has(name), label: property.title || name, hint: property.description || '', schema: property, kind: null };
+            const type = nodeParameterType(property);
+
+            if (Array.isArray(property.enum)) {
+                if (property.enum.every(function (value) { return typeof value === 'string' || typeof value === 'number'; })) {
+                    field.kind = 'enum';
+                }
+            } else if (type === 'integer' || type === 'number' || type === 'boolean') {
+                field.kind = type;
+            } else if (type === 'string' && property.format !== 'digi-county-id') {
+                field.kind = 'string';
+            } else if (type === 'array' && !unsupported(property.items) && nodeParameterType(property.items) === 'integer' && !property.items.enum) {
+                field.kind = property.format === 'digi-county-id' || property.items.format === 'digi-county-id' ? 'counties' : 'integers';
+            }
+
+            if (!field.kind) {
+                return null;
+            }
+
+            fields.push(field);
+        }
+
+        const names = new Set(fields.map(function (field) { return field.name; }));
+        return Array.from(required).every(function (name) { return names.has(name); }) ? fields : null;
+    }
+
+    // The range messages read as the service's own (Query.ParameterErrors).
+    function nodeRangeError(label, number, schema) {
+        if (Number.isFinite(schema.minimum) && number < schema.minimum) {
+            return `${label} must be at least ${schema.minimum}.`;
+        }
+
+        if (Number.isFinite(schema.maximum) && number > schema.maximum) {
+            return `${label} must be at most ${schema.maximum}.`;
+        }
+
+        if (Number.isFinite(schema.exclusiveMinimum) && number <= schema.exclusiveMinimum) {
+            return `${label} must be more than ${schema.exclusiveMinimum}.`;
+        }
+
+        return Number.isFinite(schema.exclusiveMaximum) && number >= schema.exclusiveMaximum
+            ? `${label} must be less than ${schema.exclusiveMaximum}.`
+            : '';
+    }
+
+    function nodeItemsError(label, count, schema) {
+        if (Number.isFinite(schema.minItems) && count < schema.minItems) {
+            return `${label} must have at least ${schema.minItems} items.`;
+        }
+
+        return Number.isFinite(schema.maxItems) && count > schema.maxItems ? `${label} must have at most ${schema.maxItems} items.` : '';
+    }
+
+    /**
+     * Searches the counties by name. Every part of a county has its own identifier, so the parts are
+     * gathered under the county's code and choosing it takes all of them.
+     *
+     * @param {string} text - A part of the name, three characters or more.
+     * @returns {Promise<{code: string, name: string, ids: number[]}[]|null>} The counties, or null when the search failed.
+     */
+    async function searchNodeCounties(text) {
+        const controller = new AbortController();
+        const timer = window.setTimeout(function () { controller.abort(); }, 10 * 1000);
+
+        try {
+            const response = await fetchWithAuth(`${baseUrl()}/user/nodes/counties?text=${encodeURIComponent(text)}`, { method: 'GET', signal: controller.signal });
+            if (response.status === 404) {
+                return [];
+            }
+
+            if (!response.ok) {
+                return null;
+            }
+
+            const counties = new Map();
+            for (const area of [].concat(await response.json())) {
+                // The search answers every area type; 2 is the county (AdministrativeArealType).
+                if (!area || area.AdministrativeArealType !== 2) {
+                    continue;
+                }
+
+                const code = area.Code || String(area.Id);
+                if (!counties.has(code)) {
+                    counties.set(code, { code: code, name: area.Name || code, ids: [] });
+                }
+
+                const county = counties.get(code);
+                if (!county.ids.includes(area.Id)) {
+                    county.ids.push(area.Id);
+                }
+            }
+
+            return Array.from(counties.values()).sort(function (first, second) { return first.name.localeCompare(second.name, 'pl'); });
+        } catch (error) {
+            console.error('Error searching the counties:', error);
+            return null;
+        } finally {
+            window.clearTimeout(timer);
+        }
+    }
+
+    function nodeCountyText(county) {
+        return county.ids.length > 1 ? `${county.name} (${county.code}, ${county.ids.length} parts)` : `${county.name} (${county.code})`;
+    }
+
+    /**
+     * Builds the county picker: a search by name, and the chosen counties as removable chips.
+     *
+     * @param {string} label - The label of the field.
+     * @returns {{element: HTMLElement, ids: function(): number[]}} The picker.
+     */
+    function createNodeCountyPicker(label) {
+        const element = createNodeElement('div', 'digi-node-county');
+        const fieldLabel = createNodeElement('label', 'settings-field-label');
+        const input = document.createElement('input');
+        input.type = 'search';
+        input.autocomplete = 'off';
+        input.placeholder = 'County name, 3 letters or more';
+        fieldLabel.append(document.createTextNode(label), input);
+
+        const chips = createNodeElement('ul', 'digi-node-chips');
+        const note = createNodeElement('p', 'settings-field-hint');
+        note.setAttribute('role', 'status');
+        note.hidden = true;
+        const results = createNodeElement('ul', 'digi-node-county-results');
+        element.append(fieldLabel, note, results, chips);
+
+        const chosen = new Map();
+        let timer = null;
+        let sequence = 0;
+
+        function say(message) {
+            note.textContent = message;
+            note.hidden = !message;
+        }
+
+        function showChips() {
+            chips.textContent = '';
+            for (const county of chosen.values()) {
+                const chip = createNodeElement('li', 'digi-node-chip');
+                const name = document.createElement('span');
+                name.textContent = nodeCountyText(county);
+                const remove = createNodeElement('button', 'digi-node-icon');
+                remove.type = 'button';
+                remove.textContent = '\u00d7';
+                remove.setAttribute('aria-label', `Remove ${county.name}`);
+                remove.addEventListener('click', function () {
+                    chosen.delete(county.code);
+                    showChips();
+                    input.focus();
+                });
+                chip.append(name, remove);
+                chips.appendChild(chip);
+            }
+        }
+
+        async function search(value) {
+            const current = ++sequence;
+            say('Searching\u2026');
+            const counties = await searchNodeCounties(value);
+            if (current !== sequence) {
+                return;
+            }
+
+            results.textContent = '';
+            say(counties === null ? 'The counties could not be searched. Try again.' : (counties.length === 0 ? 'No county matches.' : ''));
+
+            for (const county of counties || []) {
+                const line = document.createElement('li');
+                const button = createNodeElement('button', 'digi-node-county-result');
+                button.type = 'button';
+                button.textContent = nodeCountyText(county);
+                button.addEventListener('click', function () {
+                    chosen.set(county.code, county);
+                    showChips();
+                    results.textContent = '';
+                    input.value = '';
+                    input.focus();
+                });
+                line.appendChild(button);
+                results.appendChild(line);
+            }
+        }
+
+        input.addEventListener('input', function () {
+            window.clearTimeout(timer);
+            const value = input.value.trim();
+
+            // A shorter text matches most of the country: megabytes for nothing.
+            if (value.length < 3) {
+                sequence++;
+                results.textContent = '';
+                say('');
+                return;
+            }
+
+            timer = window.setTimeout(function () { search(value); }, 400);
+        });
+
+        return {
+            element: element,
+            ids: function () {
+                return Array.from(chosen.values()).flatMap(function (county) { return county.ids; });
+            }
+        };
+    }
+
+    /**
+     * Builds the control of one parameter.
+     *
+     * @param {Object} field - A field of nodeParameterFields.
+     * @returns {{name: string, element: HTMLElement, read: function(): {value: *, error: string}}} The control;
+     *     a value of undefined leaves the parameter out of the input.
+     */
+    function createNodeParameterControl(field) {
+        const schema = field.schema;
+        const label = field.required ? `${field.label} *` : field.label;
+        const element = createNodeElement('div', 'digi-node-parameter');
+        element.setAttribute('data-parameter', field.name);
+        const missing = { value: undefined, error: field.required ? `${field.label} is required.` : '' };
+        let read = null;
+
+        function labelled(control) {
+            const fieldLabel = createNodeElement('label', 'settings-field-label');
+            fieldLabel.append(document.createTextNode(label), control);
+            element.appendChild(fieldLabel);
+        }
+
+        if (field.kind === 'counties') {
+            const picker = createNodeCountyPicker(label);
+            element.appendChild(picker.element);
+            read = function () {
+                const ids = picker.ids();
+                if (ids.length === 0) {
+                    return missing;
+                }
+
+                return { value: ids, error: nodeItemsError(field.label, ids.length, schema) };
+            };
+        } else if (field.kind === 'boolean') {
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = schema.default === true;
+            const fieldLabel = createNodeElement('label', 'digi-node-check');
+            fieldLabel.append(checkbox, document.createTextNode(field.label));
+            element.appendChild(fieldLabel);
+            read = function () { return { value: checkbox.checked, error: '' }; };
+        } else if (field.kind === 'enum') {
+            const select = document.createElement('select');
+            if (!field.required && schema.default === undefined) {
+                select.appendChild(new Option('\u2014', ''));
+            }
+
+            schema.enum.forEach(function (value, index) {
+                select.appendChild(new Option(String(value), String(index), false, value === schema.default));
+            });
+            labelled(select);
+            read = function () {
+                return select.value === '' ? missing : { value: schema.enum[Number(select.value)], error: '' };
+            };
+        } else {
+            const input = document.createElement('input');
+            const numeric = field.kind === 'integer' || field.kind === 'number';
+            input.type = numeric ? 'number' : 'text';
+            if (numeric) {
+                input.step = field.kind === 'integer' ? '1' : 'any';
+                if (Number.isFinite(schema.minimum)) {
+                    input.min = String(schema.minimum);
+                }
+
+                if (Number.isFinite(schema.maximum)) {
+                    input.max = String(schema.maximum);
+                }
+            }
+
+            if (field.kind === 'integers') {
+                input.placeholder = 'Whole numbers separated by commas';
+            }
+
+            if (schema.default !== undefined) {
+                input.value = Array.isArray(schema.default) ? schema.default.join(', ') : String(schema.default);
+            }
+
+            labelled(input);
+            read = function () {
+                const raw = input.value.trim();
+                if (input.validity.badInput) {
+                    return { value: undefined, error: `${field.label} must be a number.` };
+                }
+
+                if (raw === '') {
+                    return missing;
+                }
+
+                if (field.kind === 'string') {
+                    const length = Array.from(input.value).length;
+                    const error = Number.isFinite(schema.minLength) && length < schema.minLength
+                        ? `${field.label} must be at least ${schema.minLength} characters long.`
+                        : (Number.isFinite(schema.maxLength) && length > schema.maxLength ? `${field.label} must be at most ${schema.maxLength} characters long.` : '');
+                    return { value: input.value, error: error };
+                }
+
+                if (field.kind === 'integers') {
+                    const parts = raw.split(/[\s,;]+/).filter(Boolean);
+                    if (!parts.every(function (part) { return /^-?\d+$/.test(part); })) {
+                        return { value: undefined, error: `${field.label} must be whole numbers.` };
+                    }
+
+                    const numbers = parts.map(Number);
+                    const error = nodeItemsError(field.label, numbers.length, schema)
+                        || numbers.map(function (number) { return nodeRangeError(field.label, number, schema.items); }).find(Boolean) || '';
+                    return { value: numbers, error: error };
+                }
+
+                const number = Number(raw);
+                if (field.kind === 'integer' && !Number.isInteger(number)) {
+                    return { value: undefined, error: `${field.label} must be an integer.` };
+                }
+
+                return { value: number, error: nodeRangeError(field.label, number, schema) };
+            };
+        }
+
+        if (field.hint) {
+            const hint = createNodeElement('p', 'settings-field-hint');
+            hint.textContent = field.hint;
+            element.appendChild(hint);
+        }
+
+        return { name: field.name, element: element, read: read };
+    }
+
+    // "Needs at least 2 threads, 4 GB memory, 2 GB disk; recommended 16 threads, 16 GB memory."
+    function nodeRequirementsText(requirements) {
+        const describe = function (requirement) {
+            if (!requirement) {
+                return '';
+            }
+
+            const gigabytes = function (value) { return Math.round((value / 1024) * 10) / 10; };
+            return [
+                requirement.LogicalProcessors ? `${requirement.LogicalProcessors} threads` : '',
+                requirement.MemoryMiB ? `${gigabytes(requirement.MemoryMiB)} GB memory` : '',
+                requirement.FreeDiskGiB ? `${requirement.FreeDiskGiB} GB disk` : '',
+                requirement.GpuMemoryMiB ? `a GPU with ${gigabytes(requirement.GpuMemoryMiB)} GB` : (requirement.Gpu ? 'a GPU' : '')
+            ].filter(Boolean).join(', ');
+        };
+
+        const minimum = describe((requirements || {}).Minimum);
+        const recommended = describe((requirements || {}).Recommended);
+        const parts = [minimum ? `Needs at least ${minimum}` : '', recommended ? `recommended ${recommended}` : ''].filter(Boolean);
+        return parts.length > 0 ? `${parts.join('; ')}.` : '';
+    }
+
+    /**
      * Wires the Jobs section of the Nodes tab: the job list with its progress and its Cancel and
-     * Run again buttons, and the machine picker of the run form with the fit marks of the chosen
-     * script - fits, below recommended (with the reason, still selectable) or below a minimum
-     * (greyed out) - straight from the server's fit route.
+     * Run again buttons, and the run form - its fields generated from the chosen script's parameter
+     * schema, and its machine picker with the fit marks of that script (fits, below recommended with
+     * the reason, or below a minimum, greyed out), straight from the server's fit route.
      *
      * Expected hooks inside sectionId: [data-role="list"], [data-role="empty"], [data-role="status"],
-     * and for the run form: [data-role="run-script"] (select), [data-role="run-machine"] (select),
-     * [data-role="run-input"] (textarea with the input JSON), [data-role="run-submit"] (button).
+     * and for the run form: [data-role="run-form"], [data-role="run-empty"] (shown with no machine),
+     * [data-role="run-script"] (select), [data-role="run-requirements"], [data-role="run-parameters"]
+     * (the generated fields), [data-role="run-json"] holding [data-role="run-input"] (the input as JSON,
+     * for a schema the form cannot show), [data-role="run-machine"] (select), [data-role="run-fit"]
+     * (the marks as a list), [data-role="run-submit"] (button), [data-role="run-reason"] (why it is
+     * unavailable) and [data-role="run-message"] (the outcome).
      * Polls as 10 §2.3 asks: every 3 s while a job starts, runs or stops, every 10 s while jobs
      * only wait, every 30 s otherwise.
      *
@@ -2047,6 +2483,14 @@ const digiUser = (function () {
         const machineSelect = section.querySelector('[data-role="run-machine"]');
         const inputArea = section.querySelector('[data-role="run-input"]');
         const runButton = section.querySelector('[data-role="run-submit"]');
+        const formElement = section.querySelector('[data-role="run-form"]');
+        const noMachineElement = section.querySelector('[data-role="run-empty"]');
+        const requirementsElement = section.querySelector('[data-role="run-requirements"]');
+        const parametersElement = section.querySelector('[data-role="run-parameters"]');
+        const jsonElement = section.querySelector('[data-role="run-json"]');
+        const fitList = section.querySelector('[data-role="run-fit"]');
+        const reasonElement = section.querySelector('[data-role="run-reason"]');
+        const messageElement = section.querySelector('[data-role="run-message"]');
 
         // Names by id; null marks an id the server no longer lists, so it is not asked for again.
         const machineNames = {};
@@ -2080,12 +2524,22 @@ const digiUser = (function () {
         }
 
         async function load() {
+            // A list of scripts that could not be read is asked for again with the next round.
+            if (scriptSelect && packages === null) {
+                loadPackages();
+            }
+
             const result = await fetchNodeJson(`${baseUrl()}/user/nodes/jobs?take=20`);
             if (!result.ok) {
                 return null;
             }
 
             const jobs = (result.data && result.data.NodeJobs) || [];
+
+            // The Machines section names the machines; waiting for it saves a second read of the same list.
+            if (nodeListAnnounced && overviews === null) {
+                await Promise.race([firstAnnouncement, new Promise(function (resolve) { window.setTimeout(resolve, 2000); })]);
+            }
 
             await readNames(machineNames, jobs.flatMap(function (job) { return [job.ClaimedNodeId, job.NodeId]; }),
                 '/user/nodes', 'NodeOverviews', function (overview) {
@@ -2182,62 +2636,313 @@ const digiUser = (function () {
             return { element: row, update: update };
         }
 
-        if (scriptSelect) {
-            fetchNodeJson(`${baseUrl()}/user/nodes/packages`).then(function (result) {
-                const packages = (result.data && result.data.NodePackages) || [];
-                for (const nodePackage of packages) {
-                    const manifest = nodePackage.Manifest || {};
-                    const option = document.createElement('option');
-                    option.value = nodePackage.Id || '';
-                    option.textContent = `${manifest.Name || 'Script'}${manifest.Version ? ` ${manifest.Version}` : ''}`;
-                    scriptSelect.appendChild(option);
-                }
+        // The run form. null means not read yet: the scripts, the machines, the verdicts of the chosen script.
+        let packages = null;
+        let packagesLoading = false;
+        let overviews = null;
+        let fits = null;
+        let controls = null;
+        let sending = false;
+        let machineSignature = '';
+        let preferredMachine = '';
+        let resolveFirstAnnouncement = null;
+        const firstAnnouncement = new Promise(function (resolve) { resolveFirstAnnouncement = resolve; });
 
-                fillMachinePicker();
-            });
-
-            scriptSelect.addEventListener('change', fillMachinePicker);
+        function selectedPackage() {
+            return (packages || []).find(function (nodePackage) { return nodePackage.Id === scriptSelect.value; }) || null;
         }
 
-        async function fillMachinePicker() {
+        function showMessage(lines, isError) {
+            if (!messageElement) {
+                return;
+            }
+
+            messageElement.textContent = '';
+            messageElement.classList.toggle('text-danger', !!isError);
+            for (const line of [].concat(lines).filter(Boolean)) {
+                const paragraph = document.createElement('p');
+                paragraph.textContent = line;
+                messageElement.appendChild(paragraph);
+            }
+
+            messageElement.hidden = messageElement.childNodes.length === 0;
+        }
+
+        // The verdict of one machine for the chosen script, or null while it is not known.
+        function fitOf(machineId) {
+            const fit = (fits || []).find(function (item) { return item.NodeId === machineId; });
+            return fit ? (fit.Fit || null) : null;
+        }
+
+        function ownOverviews() {
+            return (overviews || []).filter(function (overview) { return overview.Role !== 2; });
+        }
+
+        function updateRun() {
+            if (!runButton) {
+                return;
+            }
+
+            let reason = '';
+            if (sending) {
+                reason = 'Sending\u2026';
+            } else if (packages === null) {
+                reason = 'The scripts are not loaded yet.';
+            } else if (packages.length === 0) {
+                reason = 'No script to run yet.';
+            } else if (machineSelect && machineSelect.value === 'OwnNodes') {
+                const verdicts = ownOverviews().map(function (overview) { return fitOf((overview.Node || {}).Id); });
+                if (verdicts.length > 0 && verdicts.every(function (verdict) { return verdict && verdict.NodeFit === 3; })) {
+                    const messages = verdicts.flatMap(function (verdict) { return (verdict.NodeFitItems || []).map(function (item) { return item.Message; }); }).filter(Boolean);
+                    reason = `None of your machines meets this script's minimum${messages.length > 0 ? ` (${Array.from(new Set(messages)).join('; ')})` : ''}.`;
+                }
+            }
+
+            setNodeDisabledReason(runButton, reasonElement, reason);
+        }
+
+        function renderMachines() {
             if (!machineSelect) {
                 return;
             }
 
-            machineSelect.textContent = '';
+            const own = ownOverviews();
+            const choices = own.map(function (overview) {
+                const machine = overview.Node || {};
+                const verdict = fitOf(machine.Id);
+                const mark = verdict ? nodeFitMarks[verdict.NodeFit] : null;
+                const reasons = verdict ? (verdict.NodeFitItems || []).map(function (item) { return item.Message; }).filter(Boolean).join('; ') : '';
 
-            function option(text, value, disabled, title) {
-                const element = document.createElement('option');
-                element.value = value;
-                element.textContent = text;
-                element.disabled = !!disabled;
-                if (title) {
-                    element.title = title;
+                // A machine that gets no job now (never seen, update or Windows too old, sandbox, off).
+                const status = [2, 3, 4, 5, 7, 8].indexOf(overview.Status) !== -1 ? (nodeStatusTexts[overview.Status] || '').toLowerCase() : '';
+                return {
+                    id: machine.Id,
+                    name: nodeDisplayName(machine),
+                    mark: mark ? mark.mark : '',
+                    meaning: mark ? mark.meaning : '',
+                    reasons: reasons,
+                    blocked: status || (verdict && verdict.NodeFit === 3 ? (reasons || 'below a minimum') : ''),
+                    isDefault: !!overview.IsDefault
+                };
+            });
+
+            const signature = JSON.stringify(choices);
+            const wanted = preferredMachine || machineSelect.value || 'OwnNodes';
+
+            // Rebuilt only on a change, so an open list is not reset by every round.
+            if (signature !== machineSignature || machineSelect.options.length === 0) {
+                machineSignature = signature;
+                machineSelect.textContent = '';
+
+                const preferred = choices.find(function (choice) { return choice.isDefault; });
+                machineSelect.appendChild(new Option(preferred ? `Any of my machines (${preferred.name} first)` : 'Any of my machines', 'OwnNodes'));
+
+                if (choices.length > 0) {
+                    const group = document.createElement('optgroup');
+                    group.label = 'My machines';
+                    for (const choice of choices) {
+                        const option = new Option(`${choice.mark} ${choice.name}${choice.blocked ? ` \u2014 ${choice.blocked}` : ''}`.trim(), choice.id);
+                        option.disabled = !!choice.blocked;
+                        option.title = choice.reasons || choice.meaning;
+                        group.appendChild(option);
+                    }
+
+                    machineSelect.appendChild(group);
                 }
 
-                machineSelect.appendChild(element);
+                if (fitList) {
+                    fitList.textContent = '';
+                    for (const choice of choices.filter(function (item) { return item.mark; })) {
+                        const line = document.createElement('li');
+                        line.textContent = `${choice.mark} ${choice.name}${choice.reasons ? ` \u2014 ${choice.reasons}` : ''}`;
+                        line.title = choice.meaning;
+                        fitList.appendChild(line);
+                    }
+                }
             }
 
-            option('Any of my machines', 'OwnNodes', false, '');
-            option('Any machine I can use', 'AnyAccessibleNode', false, '');
+            const option = Array.from(machineSelect.options).find(function (item) { return item.value === wanted && !item.disabled; });
+            machineSelect.value = option ? wanted : 'OwnNodes';
+            if (option && wanted === preferredMachine && fits !== null) {
+                preferredMachine = '';
+            }
 
-            const packageId = scriptSelect ? scriptSelect.value : '';
+            updateRun();
+        }
+
+        async function loadFits() {
+            const packageId = scriptSelect.value;
             if (!packageId) {
                 return;
             }
 
             // The marks and their reasons are the server's verdicts (NodeFit), never computed here.
             const result = await fetchNodeJson(`${baseUrl()}/user/nodes/packages/fit?packageId=${encodeURIComponent(packageId)}`);
-            const fits = (result.data && result.data.NodeMachineFits) || [];
-
-            for (const fit of fits) {
-                const verdict = fit.Fit || {};
-                const mark = nodeFitMarks[verdict.NodeFit] || { mark: '?', meaning: 'Unknown' };
-                const reasons = (verdict.NodeFitItems || []).map(function (item) { return item.Message; }).filter(Boolean);
-                const reason = reasons.length > 0 ? reasons.join('; ') : mark.meaning;
-
-                option(`${mark.mark} ${fit.Name || 'Machine'}`, fit.NodeId || '', verdict.NodeFit === 3, reason);
+            if (scriptSelect.value !== packageId) {
+                return;
             }
+
+            fits = result.ok && result.data ? (result.data.NodeMachineFits || []) : null;
+            machineSignature = '';
+            renderMachines();
+        }
+
+        function showScript() {
+            const manifest = ((selectedPackage() || {}).Manifest) || {};
+            const fields = nodeParameterFields(manifest.ParametersJson);
+            controls = fields === null ? null : fields.map(createNodeParameterControl);
+
+            if (parametersElement) {
+                parametersElement.textContent = '';
+                for (const control of controls || []) {
+                    parametersElement.appendChild(control.element);
+                }
+            }
+
+            if (jsonElement) {
+                jsonElement.hidden = controls !== null;
+            }
+
+            if (requirementsElement) {
+                requirementsElement.textContent = nodeRequirementsText(manifest.Requirements);
+                requirementsElement.hidden = !requirementsElement.textContent;
+            }
+
+            showMessage('');
+            fits = null;
+            machineSignature = '';
+            renderMachines();
+            loadFits();
+        }
+
+        async function loadPackages() {
+            if (packagesLoading) {
+                return;
+            }
+
+            packagesLoading = true;
+            const result = await fetchNodeJson(`${baseUrl()}/user/nodes/packages`);
+            packagesLoading = false;
+            if (!result.ok || !result.data) {
+                updateRun();
+                return;
+            }
+
+            packages = result.data.NodePackages || [];
+            scriptSelect.textContent = '';
+            for (const nodePackage of packages) {
+                const manifest = nodePackage.Manifest || {};
+                scriptSelect.appendChild(new Option(`${manifest.Name || 'Script'}${manifest.Version ? ` ${manifest.Version}` : ''}`, nodePackage.Id || ''));
+            }
+
+            showScript();
+        }
+
+        function announced(list) {
+            const ids = function (value) { return (value || []).map(function (overview) { return (overview.Node || {}).Id; }).join(','); };
+            const changed = overviews !== null && ids(overviews) !== ids(list);
+            overviews = list;
+
+            for (const overview of list) {
+                const machine = overview.Node || {};
+                machineNames[machine.Id] = nodeDisplayName(machine);
+            }
+
+            // Nothing to run on: the form gives way to a pointer to the Machines section.
+            if (formElement && noMachineElement) {
+                formElement.hidden = list.length === 0;
+                noMachineElement.hidden = list.length > 0;
+            }
+
+            if (changed && scriptSelect && scriptSelect.value) {
+                loadFits();
+            }
+
+            renderMachines();
+            resolveFirstAnnouncement();
+        }
+
+        function readInput() {
+            if (controls === null) {
+                const raw = (inputArea && inputArea.value.trim()) || '{}';
+                try {
+                    const parsed = JSON.parse(raw);
+                    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+                        ? { json: raw, errors: [] }
+                        : { json: null, errors: ['The input must be a JSON object.'] };
+                } catch (error) {
+                    return { json: null, errors: ['The input is not valid JSON.'] };
+                }
+            }
+
+            const input = {};
+            const errors = [];
+            for (const control of controls) {
+                const answer = control.read();
+                if (answer.error) {
+                    errors.push(answer.error);
+                } else if (answer.value !== undefined) {
+                    input[control.name] = answer.value;
+                }
+            }
+
+            return { json: JSON.stringify(input), errors: errors };
+        }
+
+        function runRefusalText(status) {
+            return status === 400 ? 'The server refused the input. Check the values.'
+                : status === 403 ? 'You may not run this script.'
+                    : status === 404 ? 'This script or machine is no longer available. Reload the page.'
+                        : status === 409 ? 'This version of the script is disabled. Reload the page to get the current one.'
+                            : status === 413 ? 'The input is too large. Choose fewer values.'
+                                : status === 429 ? 'Too many jobs are waiting, running or were created in the last hour. Try again later.'
+                                    : 'No answer from the server. Press Run again: the same job is not created twice.';
+        }
+
+        document.addEventListener('digi:nodes', function (event) { announced(event.detail || []); });
+
+        if (scriptSelect) {
+            // Without the Machines section on the page, the form reads the list itself.
+            if (!nodeListAnnounced) {
+                fetchNodeJson(`${baseUrl()}/user/nodes`).then(function (result) {
+                    if (result.ok && result.data) {
+                        announced(result.data.NodeOverviews || []);
+                    }
+                });
+            }
+
+            scriptSelect.addEventListener('change', showScript);
+
+            // "Can run" of a machine opens the form with the script and that machine chosen (10 §2.1.1).
+            document.addEventListener('digi:node-run', function (event) {
+                const detail = event.detail || {};
+                if (!(packages || []).some(function (nodePackage) { return nodePackage.Id === detail.packageId; })) {
+                    return;
+                }
+
+                preferredMachine = detail.nodeId || '';
+                if (scriptSelect.value !== detail.packageId) {
+                    scriptSelect.value = detail.packageId;
+                    showScript();
+                } else {
+                    renderMachines();
+                }
+
+                scriptSelect.scrollIntoView({ block: 'center' });
+                scriptSelect.focus({ preventScroll: true });
+            });
+        }
+
+        // A message is about what was sent or refused; it goes as soon as the form is changed.
+        if (formElement) {
+            formElement.addEventListener('input', function () { showMessage(''); });
+        }
+
+        if (machineSelect) {
+            machineSelect.addEventListener('change', function () {
+                preferredMachine = '';
+                updateRun();
+            });
         }
 
         // The run that has no definite answer yet: clicking again with the same choice repeats its
@@ -2245,21 +2950,27 @@ const digiUser = (function () {
         let pendingRun = null;
 
         if (runButton) {
+            updateRun();
+
             runButton.addEventListener('click', async function () {
                 const packageId = scriptSelect ? scriptSelect.value : '';
                 const machineValue = machineSelect ? machineSelect.value : 'OwnNodes';
-                if (!packageId) {
+                if (!packageId || sending) {
                     return;
                 }
 
-                runButton.disabled = true;
+                const input = readInput();
+                if (input.errors.length > 0) {
+                    showMessage(input.errors, true);
+                    return;
+                }
 
                 // The wire names of the upstream's NodeJobCreateRequest: PackageId, Target, NodeId,
                 // InputJson (JSON as text), RequestId. Target is the number of the NodeJobTarget.
                 const body = {
                     PackageId: packageId,
-                    Target: machineValue === 'AnyAccessibleNode' ? 3 : (machineValue === 'OwnNodes' ? 2 : 1),
-                    InputJson: (inputArea && inputArea.value.trim()) || '{}'
+                    Target: machineValue === 'OwnNodes' ? 2 : 1,
+                    InputJson: input.json
                 };
 
                 if (body.Target === 1) {
@@ -2273,8 +2984,12 @@ const digiUser = (function () {
 
                 body.RequestId = pendingRun.requestId;
 
+                sending = true;
+                showMessage('');
+                updateRun();
                 const result = await postNodeJson(`${baseUrl()}/user/nodes/jobs`, body);
-                runButton.disabled = false;
+                sending = false;
+                updateRun();
 
                 // A lost answer and a server failure say nothing about the job; anything else does.
                 if (result.ok || (result.status >= 400 && result.status < 500)) {
@@ -2282,7 +2997,10 @@ const digiUser = (function () {
                 }
 
                 if (result.ok) {
+                    showMessage('Job created.', false);
                     await poll.refresh();
+                } else if (result.status !== 401) {
+                    showMessage(runRefusalText(result.status), true);
                 }
             });
         }

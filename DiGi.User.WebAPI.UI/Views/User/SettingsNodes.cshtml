@@ -58,16 +58,28 @@
     <div id="settings-nodes-work">
         <section id="settings-nodes-run" class="settings-card" aria-labelledby="settings-nodes-run-title">
             <h2 id="settings-nodes-run-title" class="settings-title">Run a calculation</h2>
-            <label class="settings-field-label">Script
-                <select data-role="run-script"></select>
-            </label>
-            <label class="settings-field-label">Input (JSON)
-                <textarea data-role="run-input" rows="4" spellcheck="false" placeholder="{ }"></textarea>
-            </label>
-            <label class="settings-field-label">Machine
-                <select data-role="run-machine"></select>
-            </label>
-            <button type="button" class="gis-button" data-role="run-submit">Run</button>
+            <p data-role="run-empty" hidden>Connect a machine first: see Machines above.</p>
+            <div data-role="run-form">
+                <label class="settings-field-label">Script
+                    <select data-role="run-script"></select>
+                </label>
+                <p data-role="run-requirements" class="settings-field-hint" hidden></p>
+                <div data-role="run-parameters"></div>
+                @* The fallback for a script whose parameters the form cannot show. *@
+                <div data-role="run-json" hidden>
+                    <label class="settings-field-label">Input (JSON)
+                        <textarea data-role="run-input" rows="4" spellcheck="false" placeholder="{ }"></textarea>
+                    </label>
+                    <p class="settings-field-hint">This script's parameters cannot be shown as fields; type them as JSON.</p>
+                </div>
+                <label class="settings-field-label">Machine
+                    <select data-role="run-machine"></select>
+                </label>
+                <ul data-role="run-fit" class="digi-node-fit-list"></ul>
+                <button type="button" class="gis-button" data-role="run-submit">Run</button>
+                <p data-role="run-reason" class="digi-node-reason" hidden></p>
+                <div data-role="run-message" role="status" aria-live="polite" hidden></div>
+            </div>
         </section>
 
         <section id="settings-nodes-jobs" class="settings-card" aria-labelledby="settings-nodes-jobs-title">

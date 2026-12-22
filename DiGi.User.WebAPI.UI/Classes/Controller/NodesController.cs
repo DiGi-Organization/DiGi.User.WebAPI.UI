@@ -615,6 +615,35 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
+        /// Searches the administrative areas by name for the county picker of the run form (the <c>digi-county-id</c> parameters of a script). The answer is the GIS service's, unfiltered: every area type, each county part with its own identifier; the page keeps the counties and takes all parts of the one chosen.
+        /// <para>The service's route is anonymous, so no session token is sent to it; the session is still asked for, so this host is not an open proxy.</para>
+        /// </summary>
+        /// <param name="text">A part of the name.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the matching areas, 401 without a session, 400 without a text, or the status the search was refused with.</returns>
+        [HttpGet("counties", Name = $"{nameof(NodesController)}_{nameof(GetCountiesAsync)}")]
+        public async Task<IActionResult> GetCountiesAsync([FromQuery(Name = "text")] string? text, CancellationToken cancellationToken = default)
+        {
+            if (HttpContext.UserTokenString() is null)
+            {
+                return Unauthorized();
+            }
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = RequestUri(Constants.Default.AdministrativeAreal2DReferencesByNameUri, ("text", Uri.EscapeDataString(text)));
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, requestUri, null, cancellationToken: cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
         /// Describes the current DiGi Node installer: version, date, size and SHA-256 of <c>Setup.exe</c> (10 §7).
         /// <para>Anonymous, as the upstream is: the download page reads it before anybody signs in, so no session token is presented, whether or not the visitor has one.</para>
         /// </summary>

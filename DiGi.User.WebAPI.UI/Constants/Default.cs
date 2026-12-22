@@ -119,5 +119,10 @@ namespace DiGi.User.WebAPI.UI.Constants
         /// The installer the download page sends the browser to. It is served as a file of the <c>node/releases</c> folder with <c>Content-Disposition: attachment</c> and <c>X-Content-Type-Options: nosniff</c>, so a downloaded artifact never runs as a page of the site.
         /// </summary>
         public const string NodeDownloadUri = NodeReleasesUri + "/DiGi.Node-win-Setup.exe";
+
+        /// <summary>
+        /// The name search of the administrative areas of the GIS service, which the county picker of the run form reads. It answers every area type whose name holds the text, each county part with its own identifier. The full list of counties is never read: it carries the geometry, over 200 MB.
+        /// </summary>
+        public const string AdministrativeAreal2DReferencesByNameUri = NodeWebAPIUri + "/gis/administrativeareal2D/referencesbyname";
     }
 }
