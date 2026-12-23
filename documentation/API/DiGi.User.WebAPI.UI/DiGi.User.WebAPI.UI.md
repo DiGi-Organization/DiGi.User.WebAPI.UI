@@ -148,6 +148,29 @@ The request\. This value can be null\.
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
 The browser's address, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the request names none\.
 
+<a name='DiGi.User.WebAPI.UI.Query.MessageString(thisstring)'></a>
+
+## Query\.MessageString\(this string\) Method
+
+Reads the sentence a service refused a request with, the `Message` property of its body\.
+
+Only this one property is read, so that a refusal reaches the page with the service's words and without the rest of its body. The name is matched case-insensitively, as ASP.NET Core serializes it camelCase.
+
+```csharp
+public static string? MessageString(this string? json);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.MessageString(thisstring).json'></a>
+
+`json` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The response body to read\. This value can be null\.
+
+#### Returns
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
+The message, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the body carries none\.
+
 <a name='DiGi.User.WebAPI.UI.Query.TokenString(thisstring)'></a>
 
 ## Query\.TokenString\(this string\) Method

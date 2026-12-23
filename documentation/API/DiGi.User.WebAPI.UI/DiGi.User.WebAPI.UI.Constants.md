@@ -269,6 +269,19 @@ public const string UserModelsUri = "https://api.digiproject.uk/user/models";
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.UserPasswordChangeUri'></a>
+
+## Default\.UserPasswordChangeUri Field
+
+URI of the endpoint that changes the password of the authenticated user, ends every other session of the account and answers a new token\.
+
+```csharp
+public const string UserPasswordChangeUri = "https://api.digiproject.uk/user/password/change";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.UserRefreshUri'></a>
 
 ## Default\.UserRefreshUri Field

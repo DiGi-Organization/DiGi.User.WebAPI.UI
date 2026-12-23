@@ -875,6 +875,37 @@ The HTTP client factory the [HttpClientName](DiGi.User.WebAPI.UI.Constants.md#Di
 The options of the host; this value can be null, in which case the library's default \- all three settings tabs \- applies\.
 ### Methods
 
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.ChangePasswordAsync(DiGi.User.WebAPI.UI.Classes.UserPasswordParameter,System.Threading.CancellationToken)'></a>
+
+## UserController\.ChangePasswordAsync\(UserPasswordParameter, CancellationToken\) Method
+
+Changes the password of the signed\-in visitor and stores the token the service answers in the session cookie, so this browser stays signed in while every other session of the account ends\.
+
+The service refuses a wrong current password with the same 401 it answers for a session that is over, and the pages treat a 401 as a spent session. So on a 401 the session is asked about with `user/session`: when it is still accepted, the password was the refusal and it is answered as 400 with a `Message`; only a refused session is answered 401. A session that cannot be checked is answered 503. The cookie is left as it is by every refusal.
+
+Both passwords exist in the request body and in the relayed body, and nowhere else: they are never logged, never returned and never written into a view. Do not add request logging to this action.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> ChangePasswordAsync(DiGi.User.WebAPI.UI.Classes.UserPasswordParameter? userPasswordParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.ChangePasswordAsync(DiGi.User.WebAPI.UI.Classes.UserPasswordParameter,System.Threading.CancellationToken).userPasswordParameter'></a>
+
+`userPasswordParameter` [UserPasswordParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserPasswordParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserPasswordParameter')
+
+The current password, the new one and the choice about the personal access tokens\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.ChangePasswordAsync(DiGi.User.WebAPI.UI.Classes.UserPasswordParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') that is empty on success, the new session being carried in the cookie; 400 with a `Message` for a wrong current password or a refused new one; 401 without a session; 429 with `Retry-After` at a limit of failures; 502 for an answer that is none of the service's; 503 when the service or the session cannot be checked; otherwise the service's status\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.UserController.CreateAccessTokenAsync(DiGi.User.WebAPI.UI.Classes.UserAccessTokenParameter,System.Threading.CancellationToken)'></a>
 
 ## UserController\.CreateAccessTokenAsync\(UserAccessTokenParameter, CancellationToken\) Method
@@ -1342,7 +1373,7 @@ An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us
 
 ## UserController\.SettingsAccount\(\) Method
 
-Returns the Account tab: the profile of the signed\-in visitor \(first and last name\), and later the password, the sessions and the account deletion\.
+Returns the Account tab: the profile of the signed\-in visitor \(first and last name\) and the change of the password, and later the sessions and the account deletion\.
 
 ```csharp
 public Microsoft.AspNetCore.Mvc.IActionResult SettingsAccount();
@@ -2055,6 +2086,62 @@ public System.Nullable<System.Guid> Id { get; set; }
 
 #### Property Value
 [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserPasswordParameter'></a>
+
+## UserPasswordParameter Class
+
+The body the settings page posts to change the password of the signed\-in visitor, relayed to the user authentication service\.
+
+These property names are the wire contract of `POST /user/password/change` and must match `DiGi.User.WebAPI.Classes.UserPasswordParameter`. The relay reaches that service over HTTP only, so nothing checks them at compile time (Coding - WebAPI Contracts, section 5).
+
+The account is not named here: it is the one the session cookie names. The rules of a new password are the service's to apply.
+
+```csharp
+public class UserPasswordParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserPasswordParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserPasswordParameter.CurrentPassword'></a>
+
+## UserPasswordParameter\.CurrentPassword Property
+
+Gets or sets the password the account has now\.
+
+```csharp
+public string? CurrentPassword { get; set; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserPasswordParameter.EndAccessTokens'></a>
+
+## UserPasswordParameter\.EndAccessTokens Property
+
+Gets or sets whether the personal access tokens of the account end with the password; null ends them\.
+
+```csharp
+public System.Nullable<bool> EndAccessTokens { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserPasswordParameter.NewPassword'></a>
+
+## UserPasswordParameter\.NewPassword Property
+
+Gets or sets the password to set\.
+
+```csharp
+public string? NewPassword { get; set; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 <a name='DiGi.User.WebAPI.UI.Classes.UserServiceResponse'></a>
 

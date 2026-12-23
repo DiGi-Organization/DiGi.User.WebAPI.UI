@@ -19,7 +19,7 @@
         <h1 class="settings-title-hero">Account</h1>
         <p class="settings-hero-text">
             Signed in as <strong id="gis-settings-email"></strong>. The name is shown in the Profile menu; leave a
-            field empty to clear it. The e-mail address and password are managed by the DigiProject team.
+            field empty to clear it. The e-mail address is managed by the DigiProject team.
         </p>
 
         @* maxlength matches DiGi.User.WebAPI Constants.Default.UserNameMaxLength; the service enforces it.
@@ -40,6 +40,49 @@
         <noscript>
             <p class="text-danger">Changing settings needs JavaScript to be enabled.</p>
         </noscript>
+    </div>
+
+    <div class="settings-card settings-card-narrow">
+        <h2 class="settings-title">Change password</h2>
+        <p class="settings-card-text">
+            Changing the password ends every session of your account and, unless you untick the box below, its
+            access tokens. This browser stays signed in.
+        </p>
+
+        @* method="post": without user.js a native submit must not put the passwords into the address. The
+           length limits are only shown here; the service enforces them, and a maxlength would cut a pasted
+           password short without a word. *@
+        <form id="gis-password-form" method="post">
+            @* The account the password manager saves the new password under; user.js fills it. *@
+            <input type="email" name="email" autocomplete="username" hidden />
+            <label class="settings-field-label">Current password
+                <input type="password" name="currentPassword" autocomplete="current-password" required />
+            </label>
+            <label class="settings-field-label">New password
+                <input type="password" name="newPassword" autocomplete="new-password" aria-describedby="gis-password-rules" required />
+            </label>
+            <p id="gis-password-rules" class="settings-field-hint">
+                12 to 128 characters. It cannot contain your e-mail address or be a common password.
+            </p>
+            <label class="settings-field-label">Repeat new password
+                <input type="password" name="repeatPassword" autocomplete="new-password" required />
+            </label>
+            <label class="settings-check">
+                <input type="checkbox" name="endAccessTokens" aria-describedby="gis-password-tokens" checked />
+                End the access tokens of this account
+            </label>
+            <p id="gis-password-tokens" class="settings-field-hint">
+                Ticked, scripts and AI models that use an access token stop working. Unticked, the tokens are kept.
+            </p>
+
+            <p id="gis-password-status" role="status" aria-live="polite" hidden></p>
+
+            <button id="gis-password-submit" type="submit" class="gis-button">Change password</button>
+        </form>
+
+        <noscript>
+            <p class="text-danger">Changing the password needs JavaScript to be enabled.</p>
+        </noscript>
 
         <a href="~/" class="settings-back">&#8592; Return to Main Menu</a>
     </div>
@@ -49,5 +92,6 @@
     @* user.js is already loaded by the layout for the header control, so only the wiring is needed here. *@
     <script>
         digiUser.setupSettingsForm('gis-settings-form');
+        digiUser.setupPasswordForm('gis-password-form');
     </script>
 }

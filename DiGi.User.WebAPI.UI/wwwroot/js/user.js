@@ -505,6 +505,152 @@ const digiUser = (function () {
     }
 
     /**
+     * Wires the change-password form: sends the current and the new password with the choice about the access
+     * tokens, and shows the answer. On success the server has stored the new token in the session cookie, so
+     * this browser stays signed in while every other session of the account is refused.
+     *
+     * The property names are the wire contract of this application's password action - they must match
+     * UserPasswordParameter. A wrong current password arrives as a 400 with a message; a 401 means the session
+     * itself is over, and sends the visitor to the sign-in page, which returns here.
+     *
+     * @param {string} formId - The id of the password form.
+     */
+    function setupPasswordForm(formId) {
+        const form = document.getElementById(formId);
+        if (!form) {
+            return;
+        }
+
+        const statusElement = document.getElementById('gis-password-status');
+        const submitButton = document.getElementById('gis-password-submit');
+        const emailInput = form.elements['email'];
+        const currentInput = form.elements['currentPassword'];
+        const newInput = form.elements['newPassword'];
+        const repeatInput = form.elements['repeatPassword'];
+        const endAccessTokensInput = form.elements['endAccessTokens'];
+
+        const showStatus = function (text, isError) {
+            if (!statusElement) {
+                return;
+            }
+
+            statusElement.textContent = text;
+            statusElement.classList.toggle('text-danger', !!isError);
+            statusElement.hidden = !text;
+        };
+
+        const signInAgain = function () {
+            const returnUrl = window.location.pathname + window.location.search;
+            window.location.assign(`${baseUrl()}/login?returnUrl=${encodeURIComponent(returnUrl)}`);
+        };
+
+        const setBusy = function (busy) {
+            if (submitButton) {
+                submitButton.disabled = busy;
+            }
+
+            form.setAttribute('aria-busy', busy ? 'true' : 'false');
+        };
+
+        getUser().then(function (user) {
+            if (user && emailInput) {
+                emailInput.value = user.Email || '';
+            }
+        });
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            showStatus('', false);
+
+            if (newInput.value !== repeatInput.value) {
+                showStatus('The two new passwords are not the same.', true);
+                return;
+            }
+
+            const endAccessTokens = endAccessTokensInput.checked;
+
+            setBusy(true);
+
+            let response = null;
+
+            try {
+                response = await fetchWithAuth(`${baseUrl()}/user/password/change`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        CurrentPassword: currentInput.value,
+                        NewPassword: newInput.value,
+                        EndAccessTokens: endAccessTokens
+                    })
+                });
+            } catch (error) {
+                console.error('Error changing the password:', error);
+            }
+
+            setBusy(false);
+
+            if (response && response.ok) {
+                currentInput.value = '';
+                newInput.value = '';
+                repeatInput.value = '';
+                endAccessTokensInput.checked = true;
+
+                // The new token expires later than the one the sliding session knows about.
+                expiresAt = null;
+                keepAlive();
+
+                showStatus('Your password has been changed. Every other session has ended' +
+                    (endAccessTokens ? ', and so have your access tokens.' : '; your access tokens are kept.'), false);
+                return;
+            }
+
+            const status = response ? response.status : 0;
+
+            if (status === 401) {
+                signInAgain();
+                return;
+            }
+
+            if (status === 400) {
+                let message = null;
+
+                try {
+                    const data = await response.json();
+                    message = data ? (data.Message || data.message) : null;
+                } catch (error) {
+                    message = null;
+                }
+
+                showStatus(message || 'The change was refused.', true);
+                return;
+            }
+
+            if (status === 429) {
+                const seconds = retryAfterSeconds(response);
+                showStatus(seconds !== null ? `Too many attempts. Try again in ${seconds} seconds.` : 'Too many attempts. Try again later.', true);
+                return;
+            }
+
+            // TODO [PasswordChangeDeployed]: until api.digiproject.uk serves POST /user/password/change
+            // (DiGi-Organization/DiGi.User.WebAPI#7), the relay answers 404 and this says why. Remove this branch once
+            // GET https://api.digiproject.uk/information/endpoints?includeignored=true lists user/password/change.
+            if (status === 404) {
+                showStatus('Changing the password is not available yet.', true);
+                return;
+            }
+
+            if (status === 503) {
+                showStatus('The user service is unavailable. Try again later.', true);
+                return;
+            }
+
+            // Anything else may have happened after the password was stored.
+            showStatus('The change could not be confirmed. If your current password is no longer accepted, sign in with the new one.', true);
+        });
+    }
+
+    /**
      * Copies the value of a field, inside the click that asked for it.
      *
      * The asynchronous clipboard API is refused when the document is not focused, in an embedded browser or
@@ -4461,6 +4607,7 @@ const digiUser = (function () {
         setupLoginForm: setupLoginForm,
         setupAccessTokens: setupAccessTokens,
         setupSettingsForm: setupSettingsForm,
+        setupPasswordForm: setupPasswordForm,
         setupNodes: setupNodes,
         setupNodePairing: setupNodePairing,
         setupNodeJobs: setupNodeJobs,

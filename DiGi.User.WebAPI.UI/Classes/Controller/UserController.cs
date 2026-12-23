@@ -59,7 +59,7 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
-        /// Returns the Account tab: the profile of the signed-in visitor (first and last name), and later the password, the sessions and the account deletion.
+        /// Returns the Account tab: the profile of the signed-in visitor (first and last name) and the change of the password, and later the sessions and the account deletion.
         /// </summary>
         /// <returns>An <see cref="IActionResult"/> holding the Account view, 404 when this host does not offer the tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
         [HttpGet("/settings/account", Name = $"{nameof(UserController)}_{nameof(SettingsAccount)}")]

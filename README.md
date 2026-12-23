@@ -4,6 +4,10 @@ The sign-in relay any DiGi web host can add: the browser side of [DiGi.User.WebA
 
 - **`UserController`** (`/login`, `user/login`, `user/me`, `user/session`, `user/session/refresh`, `user/logout`) relays
   each call to the user service on `api.digiproject.uk`. POST actions accept JSON bodies only.
+- **Change password** (`user/password/change`, the form on Settings → Account). The token the service answers replaces
+  the cookie, so the browser that made the change stays signed in. The service refuses a wrong current password and a
+  spent session with the same 401; the relay asks `user/session` which of the two it was and answers a wrong password
+  as 400 with a `Message`, so the page does not sign the visitor out.
 - **The session token never reaches page scripts.** It is kept in the host's own **host-only** `HttpOnly`, `Secure`,
   `SameSite=Lax` cookie `digi_user_token` and sent to the user service as a `Bearer` token. The cookie is never widened to
   `Domain=.digiproject.uk` (`Coding - AI Assistant.md` §3.4 in DiGi.Maintenance).
