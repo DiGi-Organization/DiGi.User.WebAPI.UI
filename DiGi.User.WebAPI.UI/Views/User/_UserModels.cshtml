@@ -3,32 +3,44 @@
     // what wwwroot/js/user-models.js reads; the rows and the limits are built there, with textContent only.
 }
 
-<section id="settings-user-models" class="settings-card settings-card-narrow" aria-labelledby="settings-user-models-title">
-    <div class="digi-node-card-head">
-        <h1 id="settings-user-models-title" class="settings-title">AI models</h1>
-        <button type="button" class="gis-button" data-role="add" disabled>Add a model&hellip;</button>
+<div id="settings-user-models">
+<section class="settings-card" aria-labelledby="settings-user-models-title">
+    <div class="settings-card-head">
+        <div>
+            <h1 id="settings-user-models-title" class="settings-title">AI models</h1>
+            <p class="settings-card-text">The assistant answers with DiGi&rsquo;s model, or with a model of your own that you add here.</p>
+        </div>
+        <div class="settings-card-actions">
+            <button type="button" class="gis-button" data-role="add" disabled>Add a model&hellip;</button>
+        </div>
     </div>
-    <p class="settings-card-text">The assistant answers with DiGi&rsquo;s model, or with a model of your own that you add here.</p>
     <p data-role="add-reason" class="settings-field-hint" hidden></p>
     <p data-role="status" role="status" aria-live="polite" hidden></p>
     <ul data-role="list" class="digi-model-list"></ul>
-    <p data-role="empty" hidden>You have no models of your own yet.</p>
+    <p data-role="empty" class="settings-empty" hidden>You have no models of your own yet.</p>
+</section>
 
-    <h2 class="settings-token-heading">Limits</h2>
+<section class="settings-card" aria-labelledby="settings-user-limits-title">
+    <h2 id="settings-user-limits-title" class="settings-title">Usage limits</h2>
+    <p class="settings-card-text">What the assistant has used of your account&rsquo;s limits.</p>
     <p data-role="limits-status" role="status" aria-live="polite" hidden></p>
     <div data-role="limits" hidden>
-        <p data-role="own-usage"></p>
+        @* The bars are built by user-models.js with digiUser.createMeter; the last one is the limit the form below changes. *@
+        <div data-role="other-limits" class="digi-meters"></div>
+        <div data-role="own-usage" class="digi-meters"></div>
         <form data-role="limit-form" class="digi-model-limit">
-            <label class="settings-field-label">Your own daily limit of messages for your own models
-                <input type="number" data-role="limit-value" step="1" required />
+            <label for="settings-user-limit" class="digi-model-limit-label">
+                Daily limit for your own models
+                <span data-role="limit-range" class="digi-model-limit-hint"></span>
             </label>
+            <input type="number" id="settings-user-limit" class="settings-input" data-role="limit-value" step="1" required />
             <button type="submit" class="gis-button">Save</button>
-            <button type="button" class="gis-button" data-role="limit-reset">Reset</button>
+            <button type="button" class="gis-button gis-button-secondary" data-role="limit-reset">Reset</button>
         </form>
-        <p data-role="limit-off" hidden>Messages with your own models are switched off for this account.</p>
+        <p data-role="limit-off" class="settings-field-hint" hidden>Messages with your own models are switched off for this account.</p>
         <p data-role="limit-message" role="status" aria-live="polite" hidden></p>
-        <ul data-role="other-limits" class="digi-model-limits"></ul>
     </div>
+</section>
 
     <dialog data-role="add-dialog" class="digi-node-dialog digi-model-dialog" aria-labelledby="settings-user-models-add-title">
         <h3 id="settings-user-models-add-title" class="settings-title">Add a cloud model</h3>
@@ -44,7 +56,7 @@
                 and set a monthly spending limit at the service.
                 <a data-role="key-link" target="_blank" rel="noopener noreferrer" hidden>Get a key</a>
             </p>
-            <button type="button" class="gis-button" data-role="fetch-models" disabled>Show models</button>
+            <button type="button" class="gis-button gis-button-secondary" data-role="fetch-models" disabled>Show models</button>
             <label class="settings-field-label">Model
                 <select data-role="model" required disabled></select>
             </label>
@@ -69,7 +81,7 @@
             <p data-role="add-message" role="alert" hidden></p>
             <div class="digi-node-dialog-actions">
                 <button type="submit" class="gis-button" data-role="save" disabled>Save</button>
-                <button type="button" class="gis-button" data-role="cancel">Cancel</button>
+                <button type="button" class="gis-button gis-button-secondary" data-role="cancel">Cancel</button>
             </div>
         </form>
     </dialog>
@@ -85,8 +97,8 @@
             <p data-role="key-message" role="alert" hidden></p>
             <div class="digi-node-dialog-actions">
                 <button type="submit" class="gis-button">Save</button>
-                <button type="button" class="gis-button" data-role="key-cancel">Cancel</button>
+                <button type="button" class="gis-button gis-button-secondary" data-role="key-cancel">Cancel</button>
             </div>
         </form>
     </dialog>
-</section>
+</div>

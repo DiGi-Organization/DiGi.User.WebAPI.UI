@@ -8,42 +8,51 @@
 @await Html.PartialAsync("_SettingsTabs", "Account")
 
 <div class="settings-panel">
-    <div class="settings-card settings-card-narrow settings-hero-card">
-        @* User line icon, from the same line-icon set as the sign-in page. *@
-        <div class="settings-hero-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-hidden="true">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
-            </svg>
+    <section class="settings-card settings-hero-card" aria-labelledby="settings-account-title">
+        <div class="settings-hero">
+            @* User line icon, from the same line-icon set as the sign-in page. *@
+            <span class="settings-hero-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+                </svg>
+            </span>
+            <div>
+                <h1 id="settings-account-title" class="settings-title">Account</h1>
+                <p class="settings-card-text">Signed in as <strong id="gis-settings-email"></strong></p>
+            </div>
         </div>
-        <h1 class="settings-title-hero">Account</h1>
-        <p class="settings-hero-text">
-            Signed in as <strong id="gis-settings-email"></strong>. The name is shown in the Profile menu; leave a
-            field empty to clear it. The e-mail address is managed by the DigiProject team.
-        </p>
 
         @* maxlength matches DiGi.User.WebAPI Constants.Default.UserNameMaxLength; the service enforces it.
            The ids are the ones user.js's setupSettingsForm looks up, so they stay as they are. *@
         <form id="gis-settings-form">
-            <label class="settings-field-label">First name
-                <input type="text" name="firstName" autocomplete="given-name" maxlength="100" />
-            </label>
-            <label class="settings-field-label">Last name
-                <input type="text" name="lastName" autocomplete="family-name" maxlength="100" />
-            </label>
+            <div class="settings-fields">
+                <label class="settings-field-label">First name
+                    <input type="text" name="firstName" autocomplete="given-name" maxlength="100" />
+                </label>
+                <label class="settings-field-label">Last name
+                    <input type="text" name="lastName" autocomplete="family-name" maxlength="100" />
+                </label>
+            </div>
+            <p class="settings-field-hint">
+                The name is shown in the Profile menu; leave a field empty to clear it. The e-mail address is managed by
+                the DigiProject team.
+            </p>
 
             <p id="gis-settings-status" role="status" aria-live="polite" hidden></p>
 
-            <button id="gis-settings-submit" type="submit" class="gis-button">Save</button>
+            <div class="settings-actions">
+                <button id="gis-settings-submit" type="submit" class="gis-button">Save</button>
+            </div>
         </form>
 
         <noscript>
             <p class="text-danger">Changing settings needs JavaScript to be enabled.</p>
         </noscript>
-    </div>
+    </section>
 
-    <div class="settings-card settings-card-narrow">
-        <h2 class="settings-title">Change password</h2>
+    <section class="settings-card" aria-labelledby="settings-password-title">
+        <h2 id="settings-password-title" class="settings-title">Change password</h2>
         <p class="settings-card-text">
             Changing the password ends every session of your account and, unless you untick the box below, its
             access tokens. This browser stays signed in.
@@ -58,34 +67,36 @@
             <label class="settings-field-label">Current password
                 <input type="password" name="currentPassword" autocomplete="current-password" required />
             </label>
-            <label class="settings-field-label">New password
-                <input type="password" name="newPassword" autocomplete="new-password" aria-describedby="gis-password-rules" required />
-            </label>
+            <div class="settings-fields">
+                <label class="settings-field-label">New password
+                    <input type="password" name="newPassword" autocomplete="new-password" aria-describedby="gis-password-rules" required />
+                </label>
+                <label class="settings-field-label">Repeat new password
+                    <input type="password" name="repeatPassword" autocomplete="new-password" required />
+                </label>
+            </div>
             <p id="gis-password-rules" class="settings-field-hint">
                 12 to 128 characters. It cannot contain your e-mail address or be a common password.
             </p>
-            <label class="settings-field-label">Repeat new password
-                <input type="password" name="repeatPassword" autocomplete="new-password" required />
-            </label>
             <label class="settings-check">
                 <input type="checkbox" name="endAccessTokens" aria-describedby="gis-password-tokens" checked />
                 End the access tokens of this account
             </label>
-            <p id="gis-password-tokens" class="settings-field-hint">
+            <p id="gis-password-tokens" class="settings-field-hint settings-check-hint">
                 Ticked, scripts and AI models that use an access token stop working. Unticked, the tokens are kept.
             </p>
 
             <p id="gis-password-status" role="status" aria-live="polite" hidden></p>
 
-            <button id="gis-password-submit" type="submit" class="gis-button">Change password</button>
+            <div class="settings-actions">
+                <button id="gis-password-submit" type="submit" class="gis-button">Change password</button>
+            </div>
         </form>
 
         <noscript>
             <p class="text-danger">Changing the password needs JavaScript to be enabled.</p>
         </noscript>
-
-        <a href="~/" class="settings-back">&#8592; Return to Main Menu</a>
-    </div>
+    </section>
 </div>
 
 @section Scripts {

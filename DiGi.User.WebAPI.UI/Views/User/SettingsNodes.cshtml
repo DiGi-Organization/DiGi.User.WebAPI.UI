@@ -13,7 +13,7 @@
 
 <div class="settings-panel">
     @* Shown by the pairing route, or by "Connect a machine..." below. The code field is for a visitor who has no link. *@
-    <section id="settings-nodes-pairing" class="settings-card settings-card-narrow" data-role="pairing" aria-labelledby="settings-nodes-pairing-title" hidden="@(Model.Pairing ? null : "hidden")">
+    <section id="settings-nodes-pairing" class="settings-card" data-role="pairing" aria-labelledby="settings-nodes-pairing-title" hidden="@(Model.Pairing ? null : "hidden")">
         <h2 id="settings-nodes-pairing-title" class="settings-title">Connect a machine</h2>
         <label class="settings-field-label" data-role="pairing-code-field">Pairing code DiGi Node shows on that machine
             <input type="text" data-role="pairing-code" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX" />
@@ -22,17 +22,19 @@
         <p data-role="pairing-error" class="text-danger" role="alert" hidden></p>
         <div data-role="pairing-confirm" hidden>
             <p class="settings-card-text">Is this your machine?</p>
-            <label class="settings-field-label">Name (optional)
-                <input type="text" data-role="pairing-name" maxlength="100" />
-            </label>
-            <label class="settings-field-label">Replace a machine
-                <select data-role="pairing-replace">
-                    <option value="">No - add it as a new machine</option>
-                </select>
-            </label>
-            <div class="digi-node-actions">
+            <div class="settings-fields">
+                <label class="settings-field-label">Name (optional)
+                    <input type="text" data-role="pairing-name" maxlength="100" />
+                </label>
+                <label class="settings-field-label">Replace a machine
+                    <select data-role="pairing-replace">
+                        <option value="">No - add it as a new machine</option>
+                    </select>
+                </label>
+            </div>
+            <div class="settings-actions">
                 <button type="button" class="gis-button" data-role="pairing-connect">Connect</button>
-                <button type="button" class="gis-button" data-role="pairing-cancel">Cancel</button>
+                <button type="button" class="gis-button gis-button-secondary" data-role="pairing-cancel">Cancel</button>
             </div>
         </div>
     </section>
@@ -41,28 +43,29 @@
     <div data-role="banners" class="digi-node-banners" aria-live="polite"></div>
 
     <section id="settings-nodes-machines" class="settings-card" aria-labelledby="settings-nodes-machines-title">
-        <div class="digi-node-card-head">
-            <h1 id="settings-nodes-machines-title" class="settings-title">Machines</h1>
-            <div class="digi-node-card-actions">
-                <a href="~/settings/nodes/download#collects">What DiGi Node collects</a>
-                <a class="gis-button" href="~/settings/nodes/download">Download DiGi Node</a>
+        <div class="settings-card-head">
+            <div>
+                <h1 id="settings-nodes-machines-title" class="settings-title">Machines</h1>
+                <p class="settings-card-text">
+                    Run DiGi calculations on your own computers.
+                    <a href="~/settings/nodes/download#collects">What DiGi Node collects</a>
+                </p>
+            </div>
+            <div class="settings-card-actions">
+                <a class="gis-button gis-button-secondary" href="~/settings/nodes/download">Download DiGi Node</a>
+                <button type="button" class="gis-button" data-role="pairing-open">Connect a machine&hellip;</button>
             </div>
         </div>
-        <p class="settings-card-text">Run DiGi calculations on your own computers.</p>
         <p data-role="status" role="status" aria-live="polite" hidden></p>
-        <div data-role="empty" class="digi-node-empty" hidden>
-            <p>No machines yet. Download DiGi Node, install it, and click Connect.</p>
-            <a class="gis-button" href="~/settings/nodes/download">Download DiGi Node</a>
-        </div>
-        <div data-role="list"></div>
-        <button type="button" class="gis-button digi-node-connect" data-role="pairing-open">Connect a machine&hellip;</button>
+        <p data-role="empty" class="settings-empty" hidden>No machines yet. Download DiGi Node, install it, and click Connect.</p>
+        <div data-role="list" class="settings-rows"></div>
     </section>
 
     @* One element around the run form and the job list: setupNodeJobs reads both. *@
     <div id="settings-nodes-work">
         <section id="settings-nodes-run" class="settings-card" aria-labelledby="settings-nodes-run-title">
             <h2 id="settings-nodes-run-title" class="settings-title">Run a calculation</h2>
-            <p data-role="run-empty" hidden>Connect a machine first: see Machines above.</p>
+            <p data-role="run-empty" class="settings-empty" hidden>Connect a machine first: see Machines above.</p>
             <div data-role="run-form">
                 <label class="settings-field-label">Script
                     <select data-role="run-script"></select>
@@ -80,8 +83,10 @@
                     <select data-role="run-machine"></select>
                 </label>
                 <ul data-role="run-fit" class="digi-node-fit-list"></ul>
-                <button type="button" class="gis-button" data-role="run-submit">Run</button>
-                <p data-role="run-reason" class="digi-node-reason" hidden></p>
+                <div class="settings-actions">
+                    <button type="button" class="gis-button" data-role="run-submit">Run</button>
+                    <p data-role="run-reason" class="digi-node-reason" hidden></p>
+                </div>
                 <div data-role="run-message" role="status" aria-live="polite" hidden></div>
             </div>
         </section>
@@ -90,16 +95,23 @@
             <h2 id="settings-nodes-jobs-title" class="settings-title">Jobs</h2>
             <p data-role="status" role="status" aria-live="polite" hidden></p>
             <p data-role="job-missing" hidden>The linked job no longer exists.</p>
-            <p data-role="empty" hidden>No jobs yet.</p>
+            <p data-role="empty" class="settings-empty" hidden>No jobs yet.</p>
             @* The result of a job is shown by the host's copy of json-tree.js, imported when first needed. *@
-            <div data-role="list" data-json-tree="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/json-tree.js"))"></div>
-            <button type="button" class="gis-button" data-role="more" hidden>Show more</button>
+            <div data-role="list" class="settings-rows" data-json-tree="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/json-tree.js"))"></div>
+            <div class="settings-more">
+                <button type="button" class="gis-button gis-button-secondary" data-role="more" hidden>Show more</button>
+            </div>
         </section>
     </div>
 
     <section id="settings-nodes-activity" class="settings-card" aria-labelledby="settings-nodes-activity-title">
-        <h2 id="settings-nodes-activity-title" class="settings-title">Activity</h2>
-        <div class="digi-node-filters">
+        <div class="settings-card-head">
+            <h2 id="settings-nodes-activity-title" class="settings-title">Activity</h2>
+            <div class="settings-card-actions">
+                <button type="button" class="gis-button gis-button-secondary" data-role="notifications-open">Notification settings</button>
+            </div>
+        </div>
+        <div class="settings-fields">
             <label class="settings-field-label">Machine
                 <select data-role="filter-node"></select>
             </label>
@@ -111,20 +123,21 @@
             </label>
         </div>
         <p data-role="status" role="status" aria-live="polite" hidden></p>
-        <p data-role="empty" hidden>Nothing has happened yet.</p>
+        <p data-role="empty" class="settings-empty" hidden>Nothing has happened yet.</p>
         <p data-role="message" role="status" aria-live="polite" hidden></p>
-        <div data-role="list"></div>
-        <button type="button" class="gis-button" data-role="older" hidden>Show older</button>
-        <button type="button" class="gis-button digi-node-notifications-open" data-role="notifications-open">Notification settings</button>
+        <div data-role="list" class="settings-rows"></div>
+        <div class="settings-more">
+            <button type="button" class="gis-button gis-button-secondary" data-role="older" hidden>Show older</button>
+        </div>
         <dialog data-role="notifications-dialog" class="digi-node-dialog" aria-labelledby="settings-nodes-notifications-title">
             <h3 id="settings-nodes-notifications-title" class="settings-title">Notification settings</h3>
             <p class="settings-field-hint">Where each kind of event also goes; all of them are listed under Activity. E-mail is not available yet.</p>
             <div data-role="notifications"></div>
             <p data-role="notifications-message" role="status" aria-live="polite" hidden></p>
             <div class="digi-node-dialog-actions">
-                <button type="button" class="gis-button" data-role="notifications-reset" disabled>Reset to default</button>
+                <button type="button" class="gis-button gis-button-secondary" data-role="notifications-reset" disabled>Reset to default</button>
                 <button type="button" class="gis-button" data-role="notifications-save">Save</button>
-                <button type="button" class="gis-button" data-role="notifications-close">Close</button>
+                <button type="button" class="gis-button gis-button-secondary" data-role="notifications-close">Close</button>
             </div>
         </dialog>
     </section>
@@ -132,7 +145,7 @@
     <section id="settings-nodes-limits" class="settings-card" aria-labelledby="settings-nodes-limits-title">
         <h2 id="settings-nodes-limits-title" class="settings-title">Limits and storage</h2>
         <p data-role="status" role="status" aria-live="polite" hidden></p>
-        <p data-role="empty" hidden>No limits to show.</p>
+        <p data-role="empty" class="settings-empty" hidden>No limits to show.</p>
         <div data-role="list"></div>
     </section>
 </div>

@@ -15,9 +15,9 @@
     @await Html.PartialAsync("_UserModels")
 
     @* Personal access tokens: managed through DiGi.User.WebAPI.UI's /user/accesstokens relay (digiUser.setupAccessTokens). *@
-    <section id="gis-access-tokens" class="settings-card settings-card-narrow" aria-labelledby="gis-access-tokens-title">
+    <section id="gis-access-tokens" class="settings-card" aria-labelledby="gis-access-tokens-title">
         <h2 id="gis-access-tokens-title" class="settings-title">Access tokens for AI models and scripts</h2>
-        <p>
+        <p class="settings-card-text">
             A personal access token lets a script or an AI model read data as you, without signing in. It cannot
             change any data, and it stops working when it expires or when you revoke it. What a token may read
             is the scope chosen below.
@@ -26,23 +26,25 @@
         @* maxlength matches DiGi.User.WebAPI Constants.AccessToken.NameMaxLength; the lifetimes stay within LifetimeDays_Maximum.
            The scope values are the ones DiGi.User.WebAPI accepts; node.read is DiGi-Organization/DiGi.User.WebAPI#5. *@
         <form>
-            <label class="settings-field-label">Name
-                <input type="text" name="tokenName" maxlength="100" placeholder="For example: Claude" required />
-            </label>
-            <label class="settings-field-label">Expires after
-                <select name="tokenDays">
-                    <option value="30">30 days</option>
-                    <option value="90" selected>90 days</option>
-                    <option value="180">180 days</option>
-                    <option value="365">365 days</option>
-                </select>
-            </label>
-            <label class="settings-field-label">Scope
-                <select name="tokenScope">
-                    <option value="gis.ortoarea.read" selected>Orto Data test areas - read</option>
-                    <option value="node.read">Machines, jobs and events - read</option>
-                </select>
-            </label>
+            <div class="settings-fields">
+                <label class="settings-field-label">Name
+                    <input type="text" name="tokenName" maxlength="100" placeholder="For example: Claude" required />
+                </label>
+                <label class="settings-field-label">Expires after
+                    <select name="tokenDays">
+                        <option value="30">30 days</option>
+                        <option value="90" selected>90 days</option>
+                        <option value="180">180 days</option>
+                        <option value="365">365 days</option>
+                    </select>
+                </label>
+                <label class="settings-field-label">Scope
+                    <select name="tokenScope">
+                        <option value="gis.ortoarea.read" selected>Orto Data test areas - read</option>
+                        <option value="node.read">Machines, jobs and events - read</option>
+                    </select>
+                </label>
+            </div>
 
             <p class="settings-field-hint">
                 The first scope lets the token read the Orto Data test areas and their label export. The second
@@ -50,21 +52,23 @@
                 never events of severity Security. A token only ever reads: it starts and changes nothing.
             </p>
 
-            <button type="submit" class="gis-button">Create token</button>
+            <div class="settings-actions">
+                <button type="submit" class="gis-button">Create token</button>
+            </div>
         </form>
 
         <div data-role="secret" class="settings-token-secret" hidden>
             <label class="settings-field-label">Your new token - copy it now, it is not shown again
                 <input type="text" data-role="secret-value" readonly spellcheck="false" />
             </label>
-            <button type="button" class="gis-button" data-role="copy">Copy</button>
+            <button type="button" class="gis-button gis-button-secondary" data-role="copy">Copy</button>
         </div>
 
         <p data-role="status" role="status" aria-live="polite" hidden></p>
 
-        <h2 class="settings-token-heading">Active tokens</h2>
+        <h3 class="settings-subtitle">Active tokens</h3>
         <ul data-role="list" class="settings-token-list"></ul>
-        <p data-role="empty" hidden>You have no active tokens.</p>
+        <p data-role="empty" class="settings-empty" hidden>You have no active tokens.</p>
 
         <details class="settings-token-help">
             <summary>How an AI model uses a token</summary>
