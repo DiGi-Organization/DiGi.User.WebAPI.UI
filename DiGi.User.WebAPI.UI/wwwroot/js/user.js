@@ -142,35 +142,50 @@ const digiUser = (function () {
     }
 
     /**
+     * Whether the session itself is no longer accepted, asked of user/session.
+     *
+     * A 401 of another route does not say that: a node route answers it also when the service could not read
+     * the account. Only 401, or 204 (no session cookie left), is a refusal - a failure of the check is not.
+     *
+     * @returns {Promise<boolean>} True when the session is refused.
+     */
+    async function isSessionRefused() {
+        try {
+            const response = await fetch(`${baseUrl()}/user/session`, { method: 'GET' });
+            return response.status === 401 || response.status === 204;
+        } catch (error) {
+            console.error('Error checking the session:', error);
+            return false;
+        }
+    }
+
+    /**
      * Performs a request that needs the session, retrying once through a refresh if the token is spent.
      *
      * One retry and no more. A token that has already expired cannot be refreshed - the service issues the
      * new one for the identity carried by the old - so after an hour away, or after the service restarts and
-     * regenerates its signing key, both calls answer 401. Signing out is then the correct outcome, not a
-     * fault worth retrying.
+     * regenerates its signing key, both calls answer 401. The page signs out only when user/session refuses
+     * the session as well; otherwise the 401 is returned to the caller, which treats it as a failed request.
      *
      * @param {string} url - The URL to request.
      * @param {Object} [options] - Fetch options.
      * @returns {Promise<Response>} The response, after at most one refresh and retry.
      */
     async function fetchWithAuth(url, options) {
-        const response = await fetch(url, options);
+        let response = await fetch(url, options);
         if (response.status !== 401) {
             return response;
         }
 
-        const refreshed = await refresh();
-        if (!refreshed) {
-            signOut();
-            return response;
+        if (await refresh()) {
+            response = await fetch(url, options);
         }
 
-        const response_Retry = await fetch(url, options);
-        if (response_Retry.status === 401) {
+        if (response.status === 401 && await isSessionRefused()) {
             signOut();
         }
 
-        return response_Retry;
+        return response;
     }
 
     /**
@@ -793,7 +808,8 @@ const digiUser = (function () {
 
     /**
      * Exchanges the token when it is within the lead time of expiring and the visitor has been active, then
-     * schedules the next check. A refused exchange is left to fetchWithAuth, which signs out on the next 401.
+     * schedules the next check. A refused exchange is left to fetchWithAuth, which signs
+     * out on the next 401 if the session is refused.
      */
     async function keepAlive() {
         if (!isLoggedIn()) {
@@ -3959,6 +3975,11 @@ const digiUser = (function () {
             }
 
             const result = await fetchNodeJson(`${baseUrl()}/user/nodes/events/summary`);
+            // Still signed in but refused by the node service: no bell until it answers again.
+            if (result.status === 401) {
+                hide();
+            }
+
             if (!result.ok || !result.data) {
                 return null;
             }
