@@ -1152,6 +1152,8 @@ Carries the session forward by exchanging the presented token for a new one\.
 
 This works only while the presented token is still valid: the service issues the new token for the identity carried by the old one, so a session that has already expired cannot be recovered and ends in signing out.
 
+The cookie is deleted only when the service refuses the token (401) or answers 200 without a new one. Every other answer is relayed with the cookie kept (a 403, the edge proxy's refusal, as 502), and an unreachable service answers 503 likewise.
+
 ```csharp
 public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> RefreshAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```

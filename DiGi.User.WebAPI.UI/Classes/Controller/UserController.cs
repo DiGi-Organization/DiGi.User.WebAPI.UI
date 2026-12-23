@@ -270,6 +270,7 @@ namespace DiGi.User.WebAPI.UI.Classes
         /// <summary>
         /// Carries the session forward by exchanging the presented token for a new one.
         /// <para>This works only while the presented token is still valid: the service issues the new token for the identity carried by the old one, so a session that has already expired cannot be recovered and ends in signing out.</para>
+        /// <para>The cookie is deleted only when the service refuses the token (401) or answers 200 without a new one. Every other answer is relayed with the cookie kept (a 403, the edge proxy's refusal, as 502), and an unreachable service answers 503 likewise.</para>
         /// </summary>
         /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
         /// <returns>An <see cref="IActionResult"/> that is empty on success, the renewed session being carried in the cookie.</returns>
@@ -301,13 +302,17 @@ namespace DiGi.User.WebAPI.UI.Classes
             string? tokenString_New = userServiceResponse.StatusCode == StatusCodes.Status200OK ? userServiceResponse.Json.TokenString() : null;
             if (string.IsNullOrWhiteSpace(tokenString_New))
             {
-                // There is nothing to carry the session forward with, so it ends here rather than leaving behind a
-                // cookie that every later call would be refused for while the header still claims a session.
-                Response.Cookies.Delete(Constants.Default.UserTokenCookieName, Create.UserTokenCookieOptions());
+                // Only an answer about the token ends the session: the service's refusal of it (401), or a 200 with
+                // nothing to carry it forward. A limit (429), a failing service or gateway (5xx) and the edge proxy's
+                // 403 say nothing about the token, so the cookie stays, as when the service cannot be reached.
+                if (userServiceResponse.StatusCode == StatusCodes.Status200OK || userServiceResponse.StatusCode == StatusCodes.Status401Unauthorized)
+                {
+                    Response.Cookies.Delete(Constants.Default.UserTokenCookieName, Create.UserTokenCookieOptions());
+                }
 
-                // A 403 is none of the service's answers to user/login (200, 401, 429, 500): it is the edge proxy
-                // refusing the relay's request before the service saw it, and passing it on would read as a refused
-                // password on the page (DiGi-Organization/DiGi.User.WebAPI.UI#18). It is the gateway's failure.
+                // A 403 is none of the service's answers to user/session/refresh (200, 401, 500): it is the edge
+                // proxy refusing the relay's request before the service saw it (DiGi-Organization/DiGi.User.WebAPI.UI#18).
+                // It is the gateway's failure.
                 if (userServiceResponse.StatusCode == StatusCodes.Status200OK || userServiceResponse.StatusCode == StatusCodes.Status403Forbidden)
                 {
                     return StatusCode(StatusCodes.Status502BadGateway);
