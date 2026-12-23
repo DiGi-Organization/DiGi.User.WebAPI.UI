@@ -33,7 +33,9 @@ public const string AdministrativeAreal2DReferencesByNameUri = "https://api.digi
 
 ## Default\.ClientAddressHeaderName Field
 
-The request header the relay names the signing\-in browser's address in, for the service's limit on sign\-in attempts\. It must match `Constants.SignIn.ClientAddressHeaderName` of DiGi\.User\.WebAPI, which reads it only from the web servers named in its `DIGI_TRUSTED_RELAYS`\.
+The request header the relay names the signing\-in browser's address in, for the service's limit on sign\-in attempts\. It must match `HeaderName` of `DiGi.WebAPI.Constants.ClientAddress`, which the shared rule `DiGi.WebAPI.Query.ClientAddress` reads only when the request arrives from one of the web servers named in `DIGI_TRUSTED_RELAYS` \(`DiGi.WebAPI.Constants.ClientAddress.TrustedRelaysEnvironmentVariable`\) \(DiGi\-Organization/DiGi\.WebAPI\#9\)\.
+
+This is a deliberate copy of that constant: this library takes no reference to DiGi.WebAPI, so the two values must be changed together (`grep` for `X-DiGi-Client-IP` finds every copy).
 
 Not `CF-Connecting-IP`: the service is behind Cloudflare, which refuses a request that already carries that header (403, error 1000) - it broke every sign-in (DiGi-Organization/DiGi.User.WebAPI.UI#18).
 

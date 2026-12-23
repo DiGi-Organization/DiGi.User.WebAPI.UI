@@ -67,7 +67,8 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string UserAssistantSettingsUri = UserWebAPIUri + "/user/assistant/settings";
 
         /// <summary>
-        /// The request header the relay names the signing-in browser's address in, for the service's limit on sign-in attempts. It must match <c>Constants.SignIn.ClientAddressHeaderName</c> of DiGi.User.WebAPI, which reads it only from the web servers named in its <c>DIGI_TRUSTED_RELAYS</c>.
+        /// The request header the relay names the signing-in browser's address in, for the service's limit on sign-in attempts. It must match <c>HeaderName</c> of <c>DiGi.WebAPI.Constants.ClientAddress</c>, which the shared rule <c>DiGi.WebAPI.Query.ClientAddress</c> reads only when the request arrives from one of the web servers named in <c>DIGI_TRUSTED_RELAYS</c> (<c>DiGi.WebAPI.Constants.ClientAddress.TrustedRelaysEnvironmentVariable</c>) (DiGi-Organization/DiGi.WebAPI#9).
+        /// <para>This is a deliberate copy of that constant: this library takes no reference to DiGi.WebAPI, so the two values must be changed together (<c>grep</c> for <c>X-DiGi-Client-IP</c> finds every copy).</para>
         /// <para>Not <c>CF-Connecting-IP</c>: the service is behind Cloudflare, which refuses a request that already carries that header (403, error 1000) - it broke every sign-in (DiGi-Organization/DiGi.User.WebAPI.UI#18).</para>
         /// </summary>
         public const string ClientAddressHeaderName = "X-DiGi-Client-IP";
