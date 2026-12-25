@@ -371,7 +371,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
 
-            // PackageId and RequestId are the wire names of the upstream's NodeJobRerunRequest; the identifier travelled in the path.
+            // PackageId, RequestId and MemoryLimitMiB are the wire names of the upstream's NodeJobRerunRequest; the identifier travelled in the path.
             JsonObject jsonObject = [];
             if (userNodeJobRerunParameter.PackageId is Guid packageId_Temp)
             {
@@ -381,6 +381,11 @@ namespace DiGi.User.WebAPI.UI.Classes
             if (userNodeJobRerunParameter.RequestId is Guid requestId_Temp)
             {
                 jsonObject["RequestId"] = JsonValue.Create(requestId_Temp);
+            }
+
+            if (userNodeJobRerunParameter.MemoryLimitMiB is int memoryLimitMiB_Temp)
+            {
+                jsonObject["MemoryLimitMiB"] = JsonValue.Create(memoryLimitMiB_Temp);
             }
 
             string requestUri = Constants.Default.NodeUserJobsUri + "/" + id.ToString("D", CultureInfo.InvariantCulture) + "/rerun";

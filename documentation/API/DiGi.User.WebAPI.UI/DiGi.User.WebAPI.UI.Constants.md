@@ -126,6 +126,19 @@ public const string NodeUserArtifactsUri = "https://api.digiproject.uk/node/user
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserEstimatesUri'></a>
+
+## Default\.NodeUserEstimatesUri Field
+
+The address of the DiGi Node service's estimate route of the signed\-in user: POST says what a run would need and creates nothing\.
+
+```csharp
+public const string NodeUserEstimatesUri = "https://api.digiproject.uk/node/user/estimates";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserEventsUri'></a>
 
 ## Default\.NodeUserEventsUri Field
@@ -212,6 +225,19 @@ URI of the DiGi Node service's settings of the signed\-in user: GET reads the ef
 
 ```csharp
 public const string NodeUserSettingsUri = "https://api.digiproject.uk/node/user/settings";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserSetupsUri'></a>
+
+## Default\.NodeUserSetupsUri Field
+
+The address of the DiGi Node service's saved setups of the signed\-in user: GET lists them, POST saves one, POST `{id}/update` changes one, DELETE `?id=` removes one\.
+
+```csharp
+public const string NodeUserSetupsUri = "https://api.digiproject.uk/node/user/setups";
 ```
 
 #### Field Value

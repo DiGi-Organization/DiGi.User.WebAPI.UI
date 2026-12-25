@@ -67,6 +67,7 @@
             <h2 id="settings-nodes-run-title" class="settings-title">Run a calculation</h2>
             <p data-role="run-empty" class="settings-empty" hidden>Connect a machine first: see Machines above.</p>
             <div data-role="run-form">
+                <div data-role="run-setup" class="digi-node-setup-notice" role="status" hidden></div>
                 <label class="settings-field-label">Workflow or script
                     <select data-role="run-script"></select>
                 </label>
@@ -83,12 +84,21 @@
                     <select data-role="run-machine"></select>
                 </label>
                 <ul data-role="run-fit" class="digi-node-fit-list"></ul>
+                <div data-role="run-estimate" class="digi-node-estimate" role="status" aria-live="polite" hidden></div>
                 <div class="settings-actions">
+                    <button type="button" class="gis-button gis-button-secondary" data-role="run-trial" hidden>Try a few tiles first</button>
                     <button type="button" class="gis-button" data-role="run-submit">Run</button>
                     <p data-role="run-reason" class="digi-node-reason" hidden></p>
                 </div>
+                <div data-role="run-save"></div>
                 <div data-role="run-message" role="status" aria-live="polite" hidden></div>
             </div>
+        </section>
+
+        <section id="settings-nodes-setups" class="settings-card" aria-labelledby="settings-nodes-setups-title">
+            <h2 id="settings-nodes-setups-title" class="settings-title">Saved setups</h2>
+            <p data-role="setups-empty" class="settings-empty" hidden>No saved setups. Press Save on the run form or in the details of a finished run.</p>
+            <div data-role="setups" class="settings-rows"></div>
         </section>
 
         <section id="settings-nodes-jobs" class="settings-card" aria-labelledby="settings-nodes-jobs-title">

@@ -1,0 +1,169 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Globalization;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace DiGi.User.WebAPI.UI.Classes
+{
+    // The estimate of a run and the saved setups of the Nodes tab (10 §6, 25 §3 and §6).
+    public partial class NodesController
+    {
+        /// <summary>
+        /// Says what a run would need before it is started: the amount of work, a time range and the data to move (25 §3.2). Nothing is created.
+        /// <para>The body is forwarded as the page sent it - the upstream's <c>NodeEstimateRequest</c> members (<c>PackageId</c> or <c>Workflow</c> with <c>Version</c>, <c>ParametersJson</c>, <c>Target</c>, <c>NodeId</c>).</para>
+        /// </summary>
+        /// <param name="jsonObject">The body: what would run, its parameters and the machine selection.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the estimate, or the status it was refused with (429 over the estimates of an hour).</returns>
+        [HttpPost("estimates", Name = $"{nameof(NodesController)}_{nameof(EstimateAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> EstimateAsync([FromBody] JsonObject? jsonObject, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.NodeUserEstimatesUri, tokenString, jsonObject ?? new JsonObject(), cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
+        /// Lists the signed-in user's saved setups, each with the version a run would take, what differs from the last time and the last run (25 §6).
+        /// </summary>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the setups, or the status the read was refused with.</returns>
+        [HttpGet("setups", Name = $"{nameof(NodesController)}_{nameof(GetSetupsAsync)}")]
+        public async Task<IActionResult> GetSetupsAsync(CancellationToken cancellationToken = default)
+        {
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, Constants.Default.NodeUserSetupsUri, tokenString, cancellationToken: cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
+        /// Saves a setup under a new name (25 §6).
+        /// <para>The body is forwarded as the page sent it - the upstream's <c>NodeRunSetupRequest</c> members (<c>Name</c>, one of <c>JobId</c>, <c>WorkflowId</c>, <c>PackageId</c> or <c>Workflow</c> with <c>Version</c>, <c>ParametersJson</c>, <c>Target</c>, <c>NodeId</c>).</para>
+        /// </summary>
+        /// <param name="jsonObject">The body: the name and what the setup runs.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the setup, or the status it was refused with (409 for a name already used or too many setups).</returns>
+        [HttpPost("setups", Name = $"{nameof(NodesController)}_{nameof(CreateSetupAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> CreateSetupAsync([FromBody] JsonObject? jsonObject, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.NodeUserSetupsUri, tokenString, jsonObject ?? new JsonObject(), cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
+        /// Changes one of the signed-in user's setups: its name, what it runs, or both (25 §6).
+        /// <para><c>Id</c> travels in the upstream path and is not part of the relayed body; every other member is forwarded as the page sent it.</para>
+        /// </summary>
+        /// <param name="jsonObject">The body: the identifier of the setup and what changes.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the setup, 400 without an identifier, or the status the change was refused with.</returns>
+        [HttpPost("setups/update", Name = $"{nameof(NodesController)}_{nameof(UpdateSetupAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> UpdateSetupAsync([FromBody] JsonObject? jsonObject, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (jsonObject?["Id"] is not JsonValue jsonValue || jsonValue.GetValueKind() != JsonValueKind.String || !Guid.TryParse(jsonValue.GetValue<string>(), out Guid id) || id == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            JsonObject jsonObject_Body = (JsonObject)jsonObject.DeepClone();
+            jsonObject_Body.Remove("Id");
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = Constants.Default.NodeUserSetupsUri + "/" + id.ToString("D", CultureInfo.InvariantCulture) + "/update";
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, requestUri, tokenString, jsonObject_Body, cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
+        /// Deletes one of the signed-in user's setups. Runs started from it stay (25 §6).
+        /// </summary>
+        /// <param name="userNodeSetupRemoveParameter">The identifier of the setup.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> with 200, 400 without an identifier, or the status the removal was refused with.</returns>
+        [HttpPost("setups/remove", Name = $"{nameof(NodesController)}_{nameof(RemoveSetupAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> RemoveSetupAsync([FromBody] UserNodeSetupRemoveParameter? userNodeSetupRemoveParameter, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (userNodeSetupRemoveParameter?.Id is not Guid id || id == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = RequestUri(Constants.Default.NodeUserSetupsUri, ("id", id.ToString("D", CultureInfo.InvariantCulture)));
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Delete, requestUri, tokenString, cancellationToken: cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+    }
+}

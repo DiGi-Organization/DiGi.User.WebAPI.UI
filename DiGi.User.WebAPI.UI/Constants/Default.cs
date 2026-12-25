@@ -132,6 +132,16 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string NodeUserWorkflowsUri = NodeWebAPIUri + "/node/user/workflows";
 
         /// <summary>
+        /// The address of the DiGi Node service's estimate route of the signed-in user: POST says what a run would need and creates nothing.
+        /// </summary>
+        public const string NodeUserEstimatesUri = NodeWebAPIUri + "/node/user/estimates";
+
+        /// <summary>
+        /// The address of the DiGi Node service's saved setups of the signed-in user: GET lists them, POST saves one, POST <c>{id}/update</c> changes one, DELETE <c>?id=</c> removes one.
+        /// </summary>
+        public const string NodeUserSetupsUri = NodeWebAPIUri + "/node/user/setups";
+
+        /// <summary>
         /// The address of the DiGi Node service's artifact routes of the signed-in user: GET <c>{sha256}</c> downloads one, POST <c>{sha256}/pin</c> keeps or releases it.
         /// </summary>
         public const string NodeUserArtifactsUri = NodeWebAPIUri + "/node/user/artifacts";
