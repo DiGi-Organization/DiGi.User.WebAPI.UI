@@ -143,6 +143,35 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the job's state, 400 without an identifier, 409 for a job that has ended, or the status the change was refused with\.
 
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ClearDisputeAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDisputeClearParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.ClearDisputeAsync\(UserNodeDisputeClearParameter, CancellationToken\) Method
+
+Clears the dispute mark of a machine of the signed\-in user \(07 §6\): the machine is chosen again by "any of my machines" and "any machine I can use"\.
+
+The upstream answers 403 for a password sign-in that is too old, 404 for a machine the account does not own and 409 for a mark only the operator can clear; each is passed on for the page to explain.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> ClearDisputeAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDisputeClearParameter? userNodeDisputeClearParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ClearDisputeAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDisputeClearParameter,System.Threading.CancellationToken).userNodeDisputeClearParameter'></a>
+
+`userNodeDisputeClearParameter` [UserNodeDisputeClearParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeDisputeClearParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeDisputeClearParameter')
+
+The identifier of the machine\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ClearDisputeAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDisputeClearParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') confirming the change, 400 without an identifier, or the status the change was refused with\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.CreateJobAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
 
 ## NodesController\.CreateJobAsync\(JsonObject, CancellationToken\) Method
@@ -1978,6 +2007,34 @@ public System.Nullable<bool> IsDefault { get; set; }
 
 #### Property Value
 [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeDisputeClearParameter'></a>
+
+## UserNodeDisputeClearParameter Class
+
+The body the page posts to clear the dispute mark of one of the signed\-in user's machines\.
+
+Only [Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeDisputeClearParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeDisputeClearParameter\.Id') is read: it travels in the upstream path (`node/user/nodes/{id}/dispute/clear`).
+
+```csharp
+public class UserNodeDisputeClearParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeDisputeClearParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeDisputeClearParameter.Id'></a>
+
+## UserNodeDisputeClearParameter\.Id Property
+
+Gets or sets the identifier of the machine whose mark is to be cleared\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 <a name='DiGi.User.WebAPI.UI.Classes.UserNodeJobCancelParameter'></a>
 

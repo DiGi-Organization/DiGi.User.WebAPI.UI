@@ -129,6 +129,43 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
+        /// Clears the dispute mark of a machine of the signed-in user (07 §6): the machine is chosen again by "any of my machines" and "any machine I can use".
+        /// <para>The upstream answers 403 for a password sign-in that is too old, 404 for a machine the account does not own and 409 for a mark only the operator can clear; each is passed on for the page to explain.</para>
+        /// </summary>
+        /// <param name="userNodeDisputeClearParameter">The identifier of the machine.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> confirming the change, 400 without an identifier, or the status the change was refused with.</returns>
+        [HttpPost("dispute/clear", Name = $"{nameof(NodesController)}_{nameof(ClearDisputeAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> ClearDisputeAsync([FromBody] UserNodeDisputeClearParameter? userNodeDisputeClearParameter, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (userNodeDisputeClearParameter?.Id is not Guid id || id == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = Constants.Default.NodeUserNodesUri + "/" + id.ToString("D", CultureInfo.InvariantCulture) + "/dispute/clear";
+
+            // The upstream reads nothing from the body but insists that it is JSON, so an empty object is sent.
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, requestUri, tokenString, new JsonObject(), cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
         /// Shows the waiting pairing behind a user code: the machine name, the operating system and the country of the requesting address (04 §2.1).
         /// <para>The page asks with <c>code</c>; the upstream calls it <c>userCode</c>, so the parameter is renamed here - keep both names in step when either changes.</para>
         /// </summary>
