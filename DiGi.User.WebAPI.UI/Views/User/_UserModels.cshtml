@@ -78,10 +78,28 @@
                 A test runs after adding. It sends the assistant&rsquo;s instructions and tool descriptions to
                 <strong>your <span data-role="service-name"></span> account</strong> and costs a little there.
             </p>
+            <p data-role="small-warning" class="digi-ai-warning" hidden>
+                Your assistant runs calculations on your own machines without asking. A small model is easier to trick and
+                makes more mistakes with tools.
+            </p>
             <p data-role="add-message" role="alert" hidden></p>
             <div class="digi-node-dialog-actions">
                 <button type="submit" class="gis-button" data-role="save" disabled>Save</button>
                 <button type="button" class="gis-button gis-button-secondary" data-role="cancel">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    @* D117: the rules "Always allow" made for requests of the model that is deleted, chosen to go with it. *@
+    <dialog data-role="delete-dialog" class="digi-node-dialog digi-model-dialog" aria-labelledby="settings-user-models-delete-title">
+        <h3 id="settings-user-models-delete-title" class="settings-title">Delete the model</h3>
+        <form method="dialog">
+            <p data-role="delete-text" class="settings-card-text"></p>
+            <ul data-role="delete-rules"></ul>
+            <label class="digi-ai-check"><input type="checkbox" data-role="delete-rules-too" checked /> Delete these rules too</label>
+            <div class="digi-node-dialog-actions">
+                <button type="submit" value="delete" class="gis-button settings-button-danger">Delete</button>
+                <button type="submit" value="" class="gis-button gis-button-secondary">Cancel</button>
             </div>
         </form>
     </dialog>

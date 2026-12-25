@@ -1,5 +1,9 @@
+@using DiGi.User.WebAPI.UI.Classes
 @inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider FileVersionProvider
+@inject Microsoft.Extensions.Options.IOptions<UserWebAPIUIOptions> UserWebAPIUIOptions
 @{
+    // The AI permissions card and the node.run scope belong to DiGi Node, so a host without the Nodes tab shows neither.
+    bool isNodes = UserWebAPIUIOptions.Value.SettingsTabs.Contains(DiGi.User.WebAPI.UI.Constants.SettingsTab.Nodes);
     // Rendered by UserController.SettingsIntegrations of DiGi.User.WebAPI.UI, which sends a visitor with no session to /login first.
     // The access-token card moved here from the GIS host's Settings.cshtml (D50): the data-role hooks and the
     // digiUser.setupAccessTokens('<section id>') call are unchanged, so wwwroot/js/user.js needs no change either.
@@ -14,13 +18,45 @@
     @* AI models: DiGi.User.WebAPI.UI's /user/models relay (digiUser.setupUserModels of wwwroot/js/user-models.js). *@
     @await Html.PartialAsync("_UserModels")
 
+    @if (isNodes)
+    {
+        @* What AI models may do with the user's machines (19 §6): digiUser.setupAiPermissions of wwwroot/js/user.js
+           builds the blocks of the Assistant and of the node.run tokens. *@
+        <section id="settings-ai-permissions" class="settings-card" aria-labelledby="settings-ai-permissions-title">
+            <h2 id="settings-ai-permissions-title" class="settings-title">AI permissions</h2>
+            <p class="settings-card-text">
+                What an AI model may do with your machines. A model that has to ask waits for your answer, which you
+                give in the bell or under Nodes.
+            </p>
+            <p data-role="status" role="status" aria-live="polite" hidden></p>
+            <div data-role="body" hidden>
+                <label class="digi-ai-check digi-ai-pause"><input type="checkbox" data-role="pause" /> Pause all AI models</label>
+                <p data-role="pause-counts" class="settings-field-hint" hidden></p>
+                <label class="digi-ai-check" data-role="pause-cancel" hidden><input type="checkbox" /> Also cancel them when pausing</label>
+                <p data-role="pause-message" role="status" aria-live="polite" hidden></p>
+
+                <div data-role="subjects"></div>
+
+                <form data-role="hours" class="digi-ai-hours" novalidate hidden>
+                    <label class="settings-field-label">A model&rsquo;s request waits for an answer for (hours, 1&ndash;72)
+                        <input type="number" data-role="hours-value" step="1" />
+                    </label>
+                    <div class="settings-actions">
+                        <button type="submit" class="gis-button">Save</button>
+                        <button type="button" class="gis-button gis-button-secondary" data-role="hours-reset">Reset to default</button>
+                    </div>
+                    <p data-role="hours-message" role="status" aria-live="polite" hidden></p>
+                </form>
+            </div>
+        </section>
+    }
+
     @* Personal access tokens: managed through DiGi.User.WebAPI.UI's /user/accesstokens relay (digiUser.setupAccessTokens). *@
     <section id="gis-access-tokens" class="settings-card" aria-labelledby="gis-access-tokens-title">
         <h2 id="gis-access-tokens-title" class="settings-title">Access tokens for AI models and scripts</h2>
         <p class="settings-card-text">
-            A personal access token lets a script or an AI model read data as you, without signing in. It cannot
-            change any data, and it stops working when it expires or when you revoke it. What a token may read
-            is the scope chosen below.
+            A personal access token lets a script or an AI model act as you, without signing in. It stops working
+            when it expires or when you revoke it. What it may do is the scope chosen below.
         </p>
 
         @* maxlength matches DiGi.User.WebAPI Constants.AccessToken.NameMaxLength; the lifetimes stay within LifetimeDays_Maximum.
@@ -42,14 +78,33 @@
                     <select name="tokenScope">
                         <option value="gis.ortoarea.read" selected>Orto Data test areas - read</option>
                         <option value="node.read">Machines, jobs and events - read</option>
+                        @if (isNodes)
+                        {
+                            <option value="node.run">Machines and jobs - read and run</option>
+                        }
+                    </select>
+                </label>
+                <label class="settings-field-label" data-role="token-mode" hidden>Mode
+                    <select name="tokenMode">
+                        <option value="2" selected>Ask me</option>
+                        <option value="1">Read only</option>
+                        <option value="3">Automatic on my machines</option>
                     </select>
                 </label>
             </div>
 
+            <p class="digi-ai-warning" data-role="token-warning" hidden>
+                The model can start calculations on your machines without asking. Text it reads, for example a web page, could trick it into starting one. It cannot change shared data, run unsigned scripts or manage your machines.
+            </p>
+
             <p class="settings-field-hint">
                 The first scope lets the token read the Orto Data test areas and their label export. The second
                 lets it read your machines with their specifications and fit, your jobs, workflows and events -
-                never events of severity Security. A token only ever reads: it starts and changes nothing.
+                never events of severity Security. Those two only ever read.
+                @if (isNodes)
+                {
+                    <text>The third also starts and cancels jobs and workflows as your AI permissions allow; such a token lives at most 30 days.</text>
+                }
             </p>
 
             <div class="settings-actions">
@@ -91,6 +146,7 @@
     <script>
         // The tokens first: a models script that did not load must not take their card with it.
         digiUser.setupAccessTokens('gis-access-tokens');
+        digiUser.setupAiPermissions('settings-ai-permissions');
         digiUser.setupUserModels('settings-user-models');
     </script>
 }

@@ -137,6 +137,11 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string NodeUserArtifactsUri = NodeWebAPIUri + "/node/user/artifacts";
 
         /// <summary>
+        /// The address of the DiGi Node service's AI permission routes of the signed-in user: GET and POST <c>permissions</c>, POST <c>pause</c> (19 §7).
+        /// </summary>
+        public const string NodeUserAiUri = NodeWebAPIUri + "/node/user/ai";
+
+        /// <summary>
         /// The address of the DiGi Node service's releases: GET <c>current</c> describes the current installer (version, date, size, SHA-256 of <c>Setup.exe</c>), anonymously.
         /// </summary>
         public const string NodeReleasesUri = NodeWebAPIUri + "/node/releases";

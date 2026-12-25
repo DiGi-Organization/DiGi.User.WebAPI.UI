@@ -100,6 +100,19 @@ public const string NodeReleasesUri = "https://api.digiproject.uk/node/releases"
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserAiUri'></a>
+
+## Default\.NodeUserAiUri Field
+
+The address of the DiGi Node service's AI permission routes of the signed\-in user: GET and POST `permissions`, POST `pause` \(19 §7\)\.
+
+```csharp
+public const string NodeUserAiUri = "https://api.digiproject.uk/node/user/ai";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserArtifactsUri'></a>
 
 ## Default\.NodeUserArtifactsUri Field

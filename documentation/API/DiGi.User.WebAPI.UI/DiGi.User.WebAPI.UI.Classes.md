@@ -85,6 +85,33 @@ public NodesController(System.Net.Http.IHttpClientFactory httpClientFactory);
 The HTTP client factory the [HttpClientName](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.HttpClientName 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.HttpClientName') client is created from\.
 ### Methods
 
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ApproveJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.ApproveJobAsync\(UserNodeApprovalParameter, CancellationToken\) Method
+
+Runs a job of an AI model that waits for the user's answer \(19 §5\)\. The upstream checks access, fit, limits, the pause switch and the rules again\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> ApproveJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter? userNodeApprovalParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ApproveJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter,System.Threading.CancellationToken).userNodeApprovalParameter'></a>
+
+`userNodeApprovalParameter` [UserNodeApprovalParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeApprovalParameter')
+
+The waiting job, the machine when the user chose another one, and whether to allow the same run from now on\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ApproveJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the job after the answer, 400 without an identifier, or the status the answer was refused with\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.ApprovePairingAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
 
 ## NodesController\.ApprovePairingAsync\(JsonObject, CancellationToken\) Method
@@ -113,6 +140,33 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the new machine's identifier, or the status the approval was refused with \(403 when the session is not fresh, 409 at the machine limit, 429 in a lockout\)\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ApproveWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.ApproveWorkflowAsync\(UserNodeApprovalParameter, CancellationToken\) Method
+
+Runs a workflow of an AI model that waits for the user's answer \(19 §5\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> ApproveWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter? userNodeApprovalParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ApproveWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter,System.Threading.CancellationToken).userNodeApprovalParameter'></a>
+
+`userNodeApprovalParameter` [UserNodeApprovalParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeApprovalParameter')
+
+The waiting workflow, the machine when the user chose another one, and whether to allow the same run from now on\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ApproveWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the workflow after the answer, 400 without an identifier, or the status the answer was refused with\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.CancelJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeJobCancelParameter,System.Threading.CancellationToken)'></a>
 
@@ -256,6 +310,81 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the workflow's state, or the status the start was refused with \(409 for a request identifier used with other parameters, 429 at the limit of active workflows\)\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.DenyJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.DenyJobAsync\(UserNodeDenialParameter, CancellationToken\) Method
+
+Denies a job of an AI model that waits for the user's answer \(19 §5\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> DenyJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter? userNodeDenialParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.DenyJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter,System.Threading.CancellationToken).userNodeDenialParameter'></a>
+
+`userNodeDenialParameter` [UserNodeDenialParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeDenialParameter')
+
+The waiting job\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.DenyJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the job after the answer, 400 without an identifier, or the status the answer was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.DenyWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.DenyWorkflowAsync\(UserNodeDenialParameter, CancellationToken\) Method
+
+Denies a workflow of an AI model that waits for the user's answer \(19 §5\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> DenyWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter? userNodeDenialParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.DenyWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter,System.Threading.CancellationToken).userNodeDenialParameter'></a>
+
+`userNodeDenialParameter` [UserNodeDenialParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeDenialParameter')
+
+The waiting workflow\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.DenyWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the workflow after the answer, 400 without an identifier, or the status the answer was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetAiPermissionsAsync(System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetAiPermissionsAsync\(CancellationToken\) Method
+
+Reads what AI models may do with the signed\-in user's machines \(19 §6\): the pause switch, the jobs they have queued and running, and the permissions of the Assistant and of every `node.run` token\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetAiPermissionsAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetAiPermissionsAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the permissions, or the status the read was refused with\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,System.Threading.CancellationToken)'></a>
 
@@ -755,6 +884,33 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the workflows, or the status the read was refused with\.
 
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.PauseAiAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
+
+## NodesController\.PauseAiAsync\(JsonObject, CancellationToken\) Method
+
+Pauses or resumes all AI models of the account \(19 §3\)\. The body is forwarded as the page sent it \- the upstream's `NodeAiPauseRequest` members \(`Paused`, `CancelJobs`\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> PauseAiAsync(System.Text.Json.Nodes.JsonObject? jsonObject, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.PauseAiAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).jsonObject'></a>
+
+`jsonObject` [System\.Text\.Json\.Nodes\.JsonObject](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject 'System\.Text\.Json\.Nodes\.JsonObject')
+
+The body: whether to pause, and whether to cancel the jobs AI models have queued and running\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.PauseAiAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the permissions after the change, or the status it was refused with \(403 when resuming and the session is not fresh\)\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.PinArtifactAsync(DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter,System.Threading.CancellationToken)'></a>
 
 ## NodesController\.PinArtifactAsync\(UserNodeArtifactPinParameter, CancellationToken\) Method
@@ -868,6 +1024,33 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the new job, 400 without an identifier, 409 for a job that has not ended or a disabled script, or the status the run was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetAiPermissionsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
+
+## NodesController\.SetAiPermissionsAsync\(JsonObject, CancellationToken\) Method
+
+Saves the AI permissions of the Assistant or of one token \(19 §4\)\. The body is forwarded as the page sent it \- the upstream's `NodeAiPermissionRequest` members \(`Subject`, `AccessTokenId`, `Settings`, `CancelJobs`\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SetAiPermissionsAsync(System.Text.Json.Nodes.JsonObject? jsonObject, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetAiPermissionsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).jsonObject'></a>
+
+`jsonObject` [System\.Text\.Json\.Nodes\.JsonObject](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject 'System\.Text\.Json\.Nodes\.JsonObject')
+
+The body: the subject and its new settings\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetAiPermissionsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the permissions after the change, or the status it was refused with \(403 when a change allows more and the session is not fresh\)\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetDefaultAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter,System.Threading.CancellationToken)'></a>
 
@@ -2166,6 +2349,60 @@ public string? Name { get; set; }
 #### Property Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter'></a>
+
+## UserNodeApprovalParameter Class
+
+The body the page posts to run a request of an AI model that waits for the user's answer, of a job or of a workflow \(19 §5\)\.
+
+[Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeApprovalParameter\.Id') travels in the upstream path (`POST node/user/jobs/{id}/approve`); the other two are the members of the upstream's `NodeApprovalRequest`.
+
+```csharp
+public class UserNodeApprovalParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeApprovalParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter.Always'></a>
+
+## UserNodeApprovalParameter\.Always Property
+
+Gets or sets a value indicating whether the answer also makes a rule that allows the same run without asking\.
+
+```csharp
+public System.Nullable<bool> Always { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter.Id'></a>
+
+## UserNodeApprovalParameter\.Id Property
+
+Gets or sets the identifier of the waiting job or workflow\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeApprovalParameter.NodeId'></a>
+
+## UserNodeApprovalParameter\.NodeId Property
+
+Gets or sets the machine the user chose in place of the requested one, or null to run the request as it is stored\.
+
+```csharp
+public System.Nullable<System.Guid> NodeId { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
 <a name='DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter'></a>
 
 ## UserNodeArtifactPinParameter Class
@@ -2245,6 +2482,34 @@ public System.Nullable<bool> IsDefault { get; set; }
 
 #### Property Value
 [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter'></a>
+
+## UserNodeDenialParameter Class
+
+The body the page posts to deny a request of an AI model that waits for the user's answer, of a job or of a workflow \(19 §5\)\.
+
+Only [Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeDenialParameter\.Id') is read: it travels in the upstream path (`POST node/user/jobs/{id}/deny`), and the relayed body is the empty JSON object the upstream route requires the content type of.
+
+```csharp
+public class UserNodeDenialParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeDenialParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeDenialParameter.Id'></a>
+
+## UserNodeDenialParameter\.Id Property
+
+Gets or sets the identifier of the waiting job or workflow\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 <a name='DiGi.User.WebAPI.UI.Classes.UserNodeDisputeClearParameter'></a>
 

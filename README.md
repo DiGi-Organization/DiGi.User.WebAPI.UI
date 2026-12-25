@@ -19,6 +19,10 @@ The sign-in relay any DiGi web host can add: the browser side of [DiGi.User.WebA
   [DiGi.Harness](https://github.com/DiGi-Organization/DiGi.Harness), with `ModelKeys.json`), bound to the account, the
   connection and the service; without that file an add answers 503 and nothing is stored. A host references
   `DiGi.Harness`.
+- **AI models and DiGi Node** (`user/nodes/ai/permissions`, `user/nodes/ai/pause`, `user/nodes/jobs/approve` and `deny`,
+  `user/nodes/workflows/approve` and `deny`) relay what an AI model may do and the answers to its requests. The AI
+  permissions card stands on Settings → Integrations, and a request that waits is answered on its card in the bell or
+  under Nodes. The service decides who may answer and when a fresh sign-in is needed; the pages show its verdict.
 - **`wwwroot/js/user.js`** is the header's session helper. Hosts copy it in with a build target and supply their own
   `Views/User/Login.cshtml`.
 
