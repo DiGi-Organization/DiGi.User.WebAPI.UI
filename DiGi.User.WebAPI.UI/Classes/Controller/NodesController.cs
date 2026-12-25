@@ -15,11 +15,11 @@ namespace DiGi.User.WebAPI.UI.Classes
     /// <para>The relay adds the <c>Bearer</c> header from the host's session cookie and renames the path; nothing else. No check, text or calculation lives only here or in the page (D63): every verdict and every message comes from the service, and this controller forwards the request and mirrors the answer. The exception for the <c>user/models</c> routes (key encryption, D110) is deliberately not part of this relay.</para>
     /// <para>Every POST action accepts <c>application/json</c> only, answering 415 otherwise: an HTML form can send only <c>application/x-www-form-urlencoded</c>, <c>multipart/form-data</c> or <c>text/plain</c>, and a script on another origin cannot send JSON without a CORS preflight, which this host never grants. Together with the <c>SameSite=Lax</c> cookie (<see cref="Create.UserTokenCookieOptions"/>) this is the CSRF defence of these actions; they carry no antiforgery token. Pages post <c>{}</c> where an action needs no body. A state change is a POST even where the upstream verb is a DELETE (<c>user/nodes/remove</c>), so the JSON content-type check guards it too.</para>
     /// <para>The upstream request is built here: no header of the browser reaches it, <c>X-DiGi-Subject</c> and <c>X-DiGi-Client-IP</c> included. The body property names are the upstream's own wire names (<c>IsDefault</c>, <c>UserCode</c>, <c>PackageId</c>, ...), serialized under their declared names with <c>JsonSerializerOptions.Default</c> - never the camelCase rename of <c>JsonSerializerDefaults.Web</c> - and the upstream keeps only the members its contract declares.</para>
-    /// <para>Answers follow <c>Convert.ToActionResult</c>: a 200 body is passed through, every other status is mirrored without a body, and an upstream that answers nothing at all is 503. The session cookie is never touched, and no GET route changes anything.</para>
+    /// <para>Answers follow <c>Convert.ToActionResult</c>: a 200 body is passed through, every other status is mirrored without a body, and an upstream that answers nothing at all is 503. The one exception is a downloaded artifact, which is streamed, always as an attachment with <c>X-Content-Type-Options: nosniff</c>. The session cookie is never touched, and no GET route changes anything.</para>
     /// <para>TODO [NodeRelayDeployment]: the deployed api.digiproject.uk does not carry DiGi.Node.WebAPI yet - every <c>node/</c> route answers 404 until it is deployed. Remove this marker once <c>GET node/releases/current</c> answers there (the deployment is tracked as the follow-up production run of DiGi-Organization/DiGi.User.WebAPI.UI#4).</para>
     /// </summary>
     [Route("user/nodes")]
-    public class NodesController : Controller
+    public partial class NodesController : Controller
     {
         private readonly IHttpClientFactory httpClientFactory;
 
@@ -253,10 +253,11 @@ namespace DiGi.User.WebAPI.UI.Classes
         /// </summary>
         /// <param name="state">A <c>NodeJobStatus</c> as its integer, to list only the jobs in it, or nothing for all.</param>
         /// <param name="take">How many at most; 50 by default, never over 200.</param>
+        /// <param name="standalone">True to list only the jobs that belong to no workflow.</param>
         /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
         /// <returns>An <see cref="IActionResult"/> holding the jobs, or the status the read was refused with.</returns>
         [HttpGet("jobs", Name = $"{nameof(NodesController)}_{nameof(GetJobsAsync)}")]
-        public async Task<IActionResult> GetJobsAsync([FromQuery(Name = "state")] int? state, [FromQuery(Name = "take")] int? take, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetJobsAsync([FromQuery(Name = "state")] int? state, [FromQuery(Name = "take")] int? take, [FromQuery(Name = "standalone")] bool? standalone, CancellationToken cancellationToken = default)
         {
             string? tokenString = HttpContext.UserTokenString();
             if (tokenString is null)
@@ -268,7 +269,8 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             string requestUri = RequestUri(Constants.Default.NodeUserJobsUri,
                 ("state", state?.ToString(CultureInfo.InvariantCulture)),
-                ("take", take?.ToString(CultureInfo.InvariantCulture)));
+                ("take", take?.ToString(CultureInfo.InvariantCulture)),
+                ("standalone", standalone is bool value ? (value ? "true" : "false") : null));
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, requestUri, tokenString, cancellationToken: cancellationToken);
 

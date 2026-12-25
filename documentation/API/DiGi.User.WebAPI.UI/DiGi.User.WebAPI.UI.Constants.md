@@ -100,6 +100,19 @@ public const string NodeReleasesUri = "https://api.digiproject.uk/node/releases"
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserArtifactsUri'></a>
+
+## Default\.NodeUserArtifactsUri Field
+
+The address of the DiGi Node service's artifact routes of the signed\-in user: GET `{sha256}` downloads one, POST `{sha256}/pin` keeps or releases it\.
+
+```csharp
+public const string NodeUserArtifactsUri = "https://api.digiproject.uk/node/user/artifacts";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserEventsUri'></a>
 
 ## Default\.NodeUserEventsUri Field
@@ -186,6 +199,19 @@ URI of the DiGi Node service's settings of the signed\-in user: GET reads the ef
 
 ```csharp
 public const string NodeUserSettingsUri = "https://api.digiproject.uk/node/user/settings";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserWorkflowsUri'></a>
+
+## Default\.NodeUserWorkflowsUri Field
+
+The address of the DiGi Node service's workflow routes of the signed\-in user: GET `definitions` lists what can be started, POST starts one, GET lists them, GET `{id}` reads one, POST `{id}/cancel` cancels one\.
+
+```csharp
+public const string NodeUserWorkflowsUri = "https://api.digiproject.uk/node/user/workflows";
 ```
 
 #### Field Value

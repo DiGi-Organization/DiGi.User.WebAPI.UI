@@ -127,6 +127,16 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string NodeUserPackagesUri = NodeWebAPIUri + "/node/user/packages";
 
         /// <summary>
+        /// The address of the DiGi Node service's workflow routes of the signed-in user: GET <c>definitions</c> lists what can be started, POST starts one, GET lists them, GET <c>{id}</c> reads one, POST <c>{id}/cancel</c> cancels one.
+        /// </summary>
+        public const string NodeUserWorkflowsUri = NodeWebAPIUri + "/node/user/workflows";
+
+        /// <summary>
+        /// The address of the DiGi Node service's artifact routes of the signed-in user: GET <c>{sha256}</c> downloads one, POST <c>{sha256}/pin</c> keeps or releases it.
+        /// </summary>
+        public const string NodeUserArtifactsUri = NodeWebAPIUri + "/node/user/artifacts";
+
+        /// <summary>
         /// The address of the DiGi Node service's releases: GET <c>current</c> describes the current installer (version, date, size, SHA-256 of <c>Setup.exe</c>), anonymously.
         /// </summary>
         public const string NodeReleasesUri = NodeWebAPIUri + "/node/releases";

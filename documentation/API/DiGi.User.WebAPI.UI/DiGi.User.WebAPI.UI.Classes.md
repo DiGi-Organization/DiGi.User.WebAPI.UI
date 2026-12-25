@@ -56,7 +56,7 @@ Every POST action accepts `application/json` only, answering 415 otherwise: an H
 
 The upstream request is built here: no header of the browser reaches it, `X-DiGi-Subject` and `X-DiGi-Client-IP` included. The body property names are the upstream's own wire names (`IsDefault`, `UserCode`, `PackageId`, ...), serialized under their declared names with `JsonSerializerOptions.Default` - never the camelCase rename of `JsonSerializerDefaults.Web` - and the upstream keeps only the members its contract declares.
 
-Answers follow `Convert.ToActionResult`: a 200 body is passed through, every other status is mirrored without a body, and an upstream that answers nothing at all is 503. The session cookie is never touched, and no GET route changes anything.
+Answers follow `Convert.ToActionResult`: a 200 body is passed through, every other status is mirrored without a body, and an upstream that answers nothing at all is 503. The one exception is a downloaded artifact, which is streamed, always as an attachment with `X-Content-Type-Options: nosniff`. The session cookie is never touched, and no GET route changes anything.
 
 TODO [NodeRelayDeployment]: the deployed api.digiproject.uk does not carry DiGi.Node.WebAPI yet - every `node/` route answers 404 until it is deployed. Remove this marker once `GET node/releases/current` answers there (the deployment is tracked as the follow-up production run of DiGi-Organization/DiGi.User.WebAPI.UI#4).
 
@@ -143,6 +143,33 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the job's state, 400 without an identifier, 409 for a job that has ended, or the status the change was refused with\.
 
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CancelWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowCancelParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.CancelWorkflowAsync\(UserNodeWorkflowCancelParameter, CancellationToken\) Method
+
+Cancels one of the signed\-in user's workflows \(18 §5\.5\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> CancelWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowCancelParameter? userNodeWorkflowCancelParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CancelWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowCancelParameter,System.Threading.CancellationToken).userNodeWorkflowCancelParameter'></a>
+
+`userNodeWorkflowCancelParameter` [UserNodeWorkflowCancelParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowCancelParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeWorkflowCancelParameter')
+
+The identifier of the workflow\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CancelWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowCancelParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the workflow's state, 400 without an identifier, 409 for a workflow that has ended, or the status the change was refused with\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.ClearDisputeAsync(DiGi.User.WebAPI.UI.Classes.UserNodeDisputeClearParameter,System.Threading.CancellationToken)'></a>
 
 ## NodesController\.ClearDisputeAsync\(UserNodeDisputeClearParameter, CancellationToken\) Method
@@ -200,6 +227,64 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the new job, or the status the run was refused with \(409 for a disabled script, 413 over the input limit, 429 at the account's job limit\)\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CreateWorkflowAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
+
+## NodesController\.CreateWorkflowAsync\(JsonObject, CancellationToken\) Method
+
+Starts a workflow \(18 §5\)\.
+
+The body is forwarded as the page sent it - the upstream's `NodeWorkflowCreateRequest` members (`Name`, `Version`, `ParametersJson`, `Target`, `NodeId`, `RequestId`) - and the upstream keeps only those it knows. A repeated `RequestId` answers the workflow it already started.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> CreateWorkflowAsync(System.Text.Json.Nodes.JsonObject? jsonObject, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CreateWorkflowAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).jsonObject'></a>
+
+`jsonObject` [System\.Text\.Json\.Nodes\.JsonObject](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.nodes.jsonobject 'System\.Text\.Json\.Nodes\.JsonObject')
+
+The body: the workflow, its parameters as text, the machine selection and the request identifier\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.CreateWorkflowAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the workflow's state, or the status the start was refused with \(409 for a request identifier used with other parameters, 429 at the limit of active workflows\)\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetArtifactAsync\(string, CancellationToken\) Method
+
+Downloads an artifact of the signed\-in user \(18 §4\)\.
+
+The file is passed on as it arrives, never held in memory, and always as an attachment with `X-Content-Type-Options: nosniff`, so a result a machine made is saved and never runs as a page of the site. Only the file name is taken from the upstream's headers.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetArtifactAsync(string? sha256, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,System.Threading.CancellationToken).sha256'></a>
+
+`sha256` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The identifier of the artifact: 64 hexadecimal digits\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the file, 400 for another identifier, or the status the download was refused with\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetAsync(System.Threading.CancellationToken)'></a>
 
@@ -408,30 +493,36 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the job, 400 without an identifier, 404 for a job that is not the caller's, or the status the read was refused with\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken)'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Nullable_bool_,System.Threading.CancellationToken)'></a>
 
-## NodesController\.GetJobsAsync\(Nullable\<int\>, Nullable\<int\>, CancellationToken\) Method
+## NodesController\.GetJobsAsync\(Nullable\<int\>, Nullable\<int\>, Nullable\<bool\>, CancellationToken\) Method
 
 Lists the signed\-in user's jobs, newest first, with their progress \(04 §6\)\.
 
 ```csharp
-public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetJobsAsync(System.Nullable<int> state, System.Nullable<int> take, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetJobsAsync(System.Nullable<int> state, System.Nullable<int> take, System.Nullable<bool> standalone, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
 #### Parameters
 
-<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken).state'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Nullable_bool_,System.Threading.CancellationToken).state'></a>
 
 `state` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 A `NodeJobStatus` as its integer, to list only the jobs in it, or nothing for all\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken).take'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Nullable_bool_,System.Threading.CancellationToken).take'></a>
 
 `take` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 How many at most; 50 by default, never over 200\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken).cancellationToken'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Nullable_bool_,System.Threading.CancellationToken).standalone'></a>
+
+`standalone` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+True to list only the jobs that belong to no workflow\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetJobsAsync(System.Nullable_int_,System.Nullable_int_,System.Nullable_bool_,System.Threading.CancellationToken).cancellationToken'></a>
 
 `cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
 
@@ -582,6 +673,114 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the settings, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetWorkflowAsync\(Nullable\<Guid\>, CancellationToken\) Method
+
+Reads one of the signed\-in user's workflows with its steps and results \(18 §5\.5\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetWorkflowAsync(System.Nullable<System.Guid> id, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).id'></a>
+
+`id` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The workflow\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the workflow, 400 without an identifier, 404 for a workflow that is not the caller's, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowDefinitionsAsync(System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetWorkflowDefinitionsAsync\(CancellationToken\) Method
+
+Lists the workflows the signed\-in user may start, each with its parameter schema and steps \(18 §5\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetWorkflowDefinitionsAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowDefinitionsAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the definitions, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetWorkflowsAsync\(Nullable\<int\>, Nullable\<int\>, CancellationToken\) Method
+
+Lists the signed\-in user's workflows, newest first \(18 §5\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetWorkflowsAsync(System.Nullable<int> state, System.Nullable<int> take, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken).state'></a>
+
+`state` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+A `NodeWorkflowStatus` as its integer, to list only the workflows in it, or nothing for all\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken).take'></a>
+
+`take` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+How many at most; 50 by default, never over 200\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the workflows, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.PinArtifactAsync(DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.PinArtifactAsync\(UserNodeArtifactPinParameter, CancellationToken\) Method
+
+Keeps an artifact of the signed\-in user beyond its retention, or releases it \(18 §4\.3\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> PinArtifactAsync(DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter? userNodeArtifactPinParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.PinArtifactAsync(DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter,System.Threading.CancellationToken).userNodeArtifactPinParameter'></a>
+
+`userNodeArtifactPinParameter` [UserNodeArtifactPinParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeArtifactPinParameter')
+
+The identifier of the artifact and the answer whether it is kept\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.PinArtifactAsync(DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') confirming the change, 400 without an identifier or an answer, or the status the change was refused with\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.ReadEventsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
 
@@ -1967,6 +2166,45 @@ public string? Name { get; set; }
 #### Property Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter'></a>
+
+## UserNodeArtifactPinParameter Class
+
+The body the page posts to keep one of the signed\-in user's artifacts, or to release it\.
+
+```csharp
+public class UserNodeArtifactPinParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeArtifactPinParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter.Pinned'></a>
+
+## UserNodeArtifactPinParameter\.Pinned Property
+
+Gets or sets the answer whether the artifact is kept\.
+
+```csharp
+public System.Nullable<bool> Pinned { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter.Sha256'></a>
+
+## UserNodeArtifactPinParameter\.Sha256 Property
+
+Gets or sets the identifier of the artifact\.
+
+```csharp
+public string? Sha256 { get; set; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Classes.UserNodeDefaultParameter'></a>
 
 ## UserNodeDefaultParameter Class
@@ -2138,6 +2376,34 @@ Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system
 ## UserNodeRemoveParameter\.Id Property
 
 Gets or sets the identifier of the machine to remove\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowCancelParameter'></a>
+
+## UserNodeWorkflowCancelParameter Class
+
+The body the page posts to cancel one of the signed\-in user's workflows\.
+
+Only [Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowCancelParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeWorkflowCancelParameter\.Id') is read: it travels in the upstream path (`POST node/user/workflows/{id}/cancel`), and the relayed body is the empty JSON object the upstream route requires the content type of.
+
+```csharp
+public class UserNodeWorkflowCancelParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeWorkflowCancelParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowCancelParameter.Id'></a>
+
+## UserNodeWorkflowCancelParameter\.Id Property
+
+Gets or sets the identifier of the workflow to cancel\.
 
 ```csharp
 public System.Nullable<System.Guid> Id { get; set; }
