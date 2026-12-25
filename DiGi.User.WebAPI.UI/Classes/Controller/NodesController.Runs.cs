@@ -165,5 +165,75 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             return Convert.ToActionResult(userServiceResponse);
         }
+
+        /// <summary>
+        /// Deletes one of the signed-in user's ended jobs with its log, its result and its files (05 §5). It cannot be undone.
+        /// </summary>
+        /// <param name="userNodeRunRemoveParameter">The identifier of the job.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> with 200, 400 without an identifier, or the status the removal was refused with.</returns>
+        [HttpPost("jobs/remove", Name = $"{nameof(NodesController)}_{nameof(RemoveJobAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> RemoveJobAsync([FromBody] UserNodeRunRemoveParameter? userNodeRunRemoveParameter, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (userNodeRunRemoveParameter?.Id is not Guid id || id == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = RequestUri(Constants.Default.NodeUserJobsUri, ("id", id.ToString("D", CultureInfo.InvariantCulture)));
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Delete, requestUri, tokenString, cancellationToken: cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
+        /// Deletes one of the signed-in user's ended workflows with its jobs, logs, results and files (05 §5). It cannot be undone.
+        /// </summary>
+        /// <param name="userNodeRunRemoveParameter">The identifier of the workflow.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> with 200, 400 without an identifier, or the status the removal was refused with.</returns>
+        [HttpPost("workflows/remove", Name = $"{nameof(NodesController)}_{nameof(RemoveWorkflowAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> RemoveWorkflowAsync([FromBody] UserNodeRunRemoveParameter? userNodeRunRemoveParameter, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (userNodeRunRemoveParameter?.Id is not Guid id || id == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = RequestUri(Constants.Default.NodeUserWorkflowsUri, ("id", id.ToString("D", CultureInfo.InvariantCulture)));
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Delete, requestUri, tokenString, cancellationToken: cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
     }
 }

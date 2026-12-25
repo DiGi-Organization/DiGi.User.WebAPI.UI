@@ -1075,6 +1075,33 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') confirming the removal, 400 without an identifier, or the status the change was refused with\.
 
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.RemoveJobAsync\(UserNodeRunRemoveParameter, CancellationToken\) Method
+
+Deletes one of the signed\-in user's ended jobs with its log, its result and its files \(05 §5\)\. It cannot be undone\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> RemoveJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter? userNodeRunRemoveParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter,System.Threading.CancellationToken).userNodeRunRemoveParameter'></a>
+
+`userNodeRunRemoveParameter` [UserNodeRunRemoveParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeRunRemoveParameter')
+
+The identifier of the job\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') with 200, 400 without an identifier, or the status the removal was refused with\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveSetupAsync(DiGi.User.WebAPI.UI.Classes.UserNodeSetupRemoveParameter,System.Threading.CancellationToken)'></a>
 
 ## NodesController\.RemoveSetupAsync\(UserNodeSetupRemoveParameter, CancellationToken\) Method
@@ -1093,6 +1120,33 @@ public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Remov
 The identifier of the setup\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveSetupAsync(DiGi.User.WebAPI.UI.Classes.UserNodeSetupRemoveParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') with 200, 400 without an identifier, or the status the removal was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.RemoveWorkflowAsync\(UserNodeRunRemoveParameter, CancellationToken\) Method
+
+Deletes one of the signed\-in user's ended workflows with its jobs, logs, results and files \(05 §5\)\. It cannot be undone\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> RemoveWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter? userNodeRunRemoveParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter,System.Threading.CancellationToken).userNodeRunRemoveParameter'></a>
+
+`userNodeRunRemoveParameter` [UserNodeRunRemoveParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeRunRemoveParameter')
+
+The identifier of the workflow\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter,System.Threading.CancellationToken).cancellationToken'></a>
 
 `cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
 
@@ -2789,6 +2843,34 @@ Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system
 ## UserNodeRemoveParameter\.Id Property
 
 Gets or sets the identifier of the machine to remove\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter'></a>
+
+## UserNodeRunRemoveParameter Class
+
+The body the page posts to delete one of the signed\-in user's ended jobs or workflows\.
+
+Only [Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeRunRemoveParameter\.Id') is read: it travels in the upstream query (`DELETE node/user/jobs?id=` or `node/user/workflows?id=`), so the relayed request carries no body of its own.
+
+```csharp
+public class UserNodeRunRemoveParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeRunRemoveParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeRunRemoveParameter.Id'></a>
+
+## UserNodeRunRemoveParameter\.Id Property
+
+Gets or sets the identifier of the job or workflow to delete\.
 
 ```csharp
 public System.Nullable<System.Guid> Id { get; set; }
