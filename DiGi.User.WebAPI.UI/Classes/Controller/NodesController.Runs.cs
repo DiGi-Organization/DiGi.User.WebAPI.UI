@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace DiGi.User.WebAPI.UI.Classes
 {
-    // The estimate of a run and the saved setups of the Nodes tab (10 §6, 25 §3 and §6).
+    // The estimate of a run, the overview of out-of-date results and the saved setups of the Nodes tab (10 §6, 25 §3, §4 and §6).
     public partial class NodesController
     {
         /// <summary>
@@ -38,6 +38,38 @@ namespace DiGi.User.WebAPI.UI.Classes
             HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.NodeUserEstimatesUri, tokenString, jsonObject ?? new JsonObject(), cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
+        /// Says how the stored results of one county part compare with what a run would calculate them from today (25 §4.3).
+        /// <para>The service makes the comparison as a server step: until it is made the answer is 202, and the same request asks again. It is kept for an hour.</para>
+        /// </summary>
+        /// <param name="workflow">The workflow whose parameters say what a run calculates.</param>
+        /// <param name="countyId">The county part.</param>
+        /// <param name="parameters">The parameters of a run without its county parts, as JSON.</param>
+        /// <param name="version">The version of the workflow; left out, the newest.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the counts, 202 while the comparison waits, or the status the read was refused with (429 when too many steps of the account wait).</returns>
+        [HttpGet("results/overview", Name = $"{nameof(NodesController)}_{nameof(GetResultsOverviewAsync)}")]
+        public async Task<IActionResult> GetResultsOverviewAsync([FromQuery(Name = "workflow")] string? workflow, [FromQuery(Name = "countyId")] int? countyId, [FromQuery(Name = "parameters")] string? parameters, [FromQuery(Name = "version")] string? version, CancellationToken cancellationToken = default)
+        {
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = RequestUri(Constants.Default.NodeUserResultsOverviewUri,
+                ("workflow", workflow is null ? null : Uri.EscapeDataString(workflow)),
+                ("countyId", countyId?.ToString(CultureInfo.InvariantCulture)),
+                ("parameters", parameters is null ? null : Uri.EscapeDataString(parameters)),
+                ("version", version is null ? null : Uri.EscapeDataString(version)));
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, requestUri, tokenString, cancellationToken: cancellationToken);
 
             return Convert.ToActionResult(userServiceResponse);
         }

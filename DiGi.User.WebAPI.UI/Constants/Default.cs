@@ -137,6 +137,11 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string NodeUserEstimatesUri = NodeWebAPIUri + "/node/user/estimates";
 
         /// <summary>
+        /// The address of the DiGi Node service's overview of out-of-date results of the signed-in user: GET compares the stored results of one county part with what a run would calculate them from today.
+        /// </summary>
+        public const string NodeUserResultsOverviewUri = NodeWebAPIUri + "/node/user/results/overview";
+
+        /// <summary>
         /// The address of the DiGi Node service's saved setups of the signed-in user: GET lists them, POST saves one, POST <c>{id}/update</c> changes one, DELETE <c>?id=</c> removes one.
         /// </summary>
         public const string NodeUserSetupsUri = NodeWebAPIUri + "/node/user/setups";

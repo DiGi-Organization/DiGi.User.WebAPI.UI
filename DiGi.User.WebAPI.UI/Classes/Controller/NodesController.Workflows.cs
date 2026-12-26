@@ -92,6 +92,39 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
+        /// Reads the map values of one of the signed-in user's workflows: those of the tiles finished since the last answer, with their states (25 §5 and §9.2).
+        /// </summary>
+        /// <param name="id">The workflow.</param>
+        /// <param name="value">The value to read, as the answer's declarations name it. Left out, the service chooses.</param>
+        /// <param name="after">The <c>After</c> of the last answer; left out, the values are read from the start.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the values, 400 without an identifier, 404 for a workflow that is not the caller's, or the status the read was refused with.</returns>
+        [HttpGet("workflows/map", Name = $"{nameof(NodesController)}_{nameof(GetWorkflowMapAsync)}")]
+        public async Task<IActionResult> GetWorkflowMapAsync([FromQuery(Name = "id")] Guid? id, [FromQuery(Name = "value")] string? value, [FromQuery(Name = "after")] long? after, CancellationToken cancellationToken = default)
+        {
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (id is not Guid id_Temp || id_Temp == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = RequestUri(Constants.Default.NodeUserWorkflowsUri + "/" + id_Temp.ToString("D", CultureInfo.InvariantCulture) + "/map",
+                ("value", value is null ? null : Uri.EscapeDataString(value)),
+                ("after", after?.ToString(CultureInfo.InvariantCulture)));
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, requestUri, tokenString, cancellationToken: cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
         /// Starts a workflow (18 §5).
         /// <para>The body is forwarded as the page sent it - the upstream's <c>NodeWorkflowCreateRequest</c> members (<c>Name</c>, <c>Version</c>, <c>ParametersJson</c>, <c>Target</c>, <c>NodeId</c>, <c>RequestId</c>) - and the upstream keeps only those it knows. A repeated <c>RequestId</c> answers the workflow it already started.</para>
         /// </summary>

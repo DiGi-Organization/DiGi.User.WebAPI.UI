@@ -217,6 +217,19 @@ public const string NodeUserPairingsUri = "https://api.digiproject.uk/node/user/
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserResultsOverviewUri'></a>
+
+## Default\.NodeUserResultsOverviewUri Field
+
+The address of the DiGi Node service's overview of out\-of\-date results of the signed\-in user: GET compares the stored results of one county part with what a run would calculate them from today\.
+
+```csharp
+public const string NodeUserResultsOverviewUri = "https://api.digiproject.uk/node/user/results/overview";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.NodeUserSettingsUri'></a>
 
 ## Default\.NodeUserSettingsUri Field

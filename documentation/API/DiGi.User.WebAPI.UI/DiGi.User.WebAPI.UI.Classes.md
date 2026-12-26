@@ -840,6 +840,53 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the release description, 404 when nothing is published, or the status the read was refused with\.
 
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetResultsOverviewAsync(string,System.Nullable_int_,string,string,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetResultsOverviewAsync\(string, Nullable\<int\>, string, string, CancellationToken\) Method
+
+Says how the stored results of one county part compare with what a run would calculate them from today \(25 §4\.3\)\.
+
+The service makes the comparison as a server step: until it is made the answer is 202, and the same request asks again. It is kept for an hour.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetResultsOverviewAsync(string? workflow, System.Nullable<int> countyId, string? parameters, string? version, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetResultsOverviewAsync(string,System.Nullable_int_,string,string,System.Threading.CancellationToken).workflow'></a>
+
+`workflow` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The workflow whose parameters say what a run calculates\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetResultsOverviewAsync(string,System.Nullable_int_,string,string,System.Threading.CancellationToken).countyId'></a>
+
+`countyId` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The county part\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetResultsOverviewAsync(string,System.Nullable_int_,string,string,System.Threading.CancellationToken).parameters'></a>
+
+`parameters` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The parameters of a run without its county parts, as JSON\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetResultsOverviewAsync(string,System.Nullable_int_,string,string,System.Threading.CancellationToken).version'></a>
+
+`version` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The version of the workflow; left out, the newest\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetResultsOverviewAsync(string,System.Nullable_int_,string,string,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the counts, 202 while the comparison waits, or the status the read was refused with \(429 when too many steps of the account wait\)\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetSettingsAsync(System.Threading.CancellationToken)'></a>
 
 ## NodesController\.GetSettingsAsync\(CancellationToken\) Method
@@ -929,6 +976,45 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the definitions, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowMapAsync(System.Nullable_System.Guid_,string,System.Nullable_long_,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetWorkflowMapAsync\(Nullable\<Guid\>, string, Nullable\<long\>, CancellationToken\) Method
+
+Reads the map values of one of the signed\-in user's workflows: those of the tiles finished since the last answer, with their states \(25 §5 and §9\.2\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetWorkflowMapAsync(System.Nullable<System.Guid> id, string? value, System.Nullable<long> after, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowMapAsync(System.Nullable_System.Guid_,string,System.Nullable_long_,System.Threading.CancellationToken).id'></a>
+
+`id` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The workflow\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowMapAsync(System.Nullable_System.Guid_,string,System.Nullable_long_,System.Threading.CancellationToken).value'></a>
+
+`value` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The value to read, as the answer's declarations name it\. Left out, the service chooses\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowMapAsync(System.Nullable_System.Guid_,string,System.Nullable_long_,System.Threading.CancellationToken).after'></a>
+
+`after` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int64](https://learn.microsoft.com/en-us/dotnet/api/system.int64 'System\.Int64')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The `After` of the last answer; left out, the values are read from the start\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowMapAsync(System.Nullable_System.Guid_,string,System.Nullable_long_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the values, 400 without an identifier, 404 for a workflow that is not the caller's, or the status the read was refused with\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken)'></a>
 
