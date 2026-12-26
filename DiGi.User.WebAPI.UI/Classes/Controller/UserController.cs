@@ -103,7 +103,7 @@ namespace DiGi.User.WebAPI.UI.Classes
                 return settingsPage;
             }
 
-            return View(new SettingsNodesModel());
+            return View(new SettingsNodesModel { ResultsMapUrl = userWebAPIUIOptions.ResultsMapUrl });
         }
 
         /// <summary>
@@ -123,7 +123,7 @@ namespace DiGi.User.WebAPI.UI.Classes
                 return settingsPage;
             }
 
-            return View("SettingsNodes", new SettingsNodesModel { Pairing = true });
+            return View("SettingsNodes", new SettingsNodesModel { Pairing = true, ResultsMapUrl = userWebAPIUIOptions.ResultsMapUrl });
         }
 
         /// <summary>

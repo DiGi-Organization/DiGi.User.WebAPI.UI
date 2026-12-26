@@ -105,6 +105,11 @@
             <h2 id="settings-nodes-jobs-title" class="settings-title">Jobs</h2>
             <p data-role="status" role="status" aria-live="polite" hidden></p>
             <p data-role="job-missing" hidden>The linked job no longer exists.</p>
+            @if (!string.IsNullOrEmpty(Model.ResultsMapUrl))
+            {
+                @* Where Show on map of a workflow row leads; user.js reads it. *@
+                <span data-role="results-map" data-url="@Url.Content(Model.ResultsMapUrl)" hidden></span>
+            }
             <p data-role="empty" class="settings-empty" hidden>No jobs yet.</p>
             @* The result of a job is shown by the host's copy of json-tree.js, imported when first needed. *@
             <div data-role="list" class="settings-rows" data-json-tree="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/json-tree.js"))"></div>

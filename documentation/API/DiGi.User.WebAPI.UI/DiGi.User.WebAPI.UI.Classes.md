@@ -1438,6 +1438,19 @@ public bool Pairing { get; set; }
 #### Property Value
 [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')
 
+<a name='DiGi.User.WebAPI.UI.Classes.SettingsNodesModel.ResultsMapUrl'></a>
+
+## SettingsNodesModel\.ResultsMapUrl Property
+
+Gets or sets [ResultsMapUrl](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.ResultsMapUrl 'DiGi\.User\.WebAPI\.UI\.Classes\.UserWebAPIUIOptions\.ResultsMapUrl') of the host\.
+
+```csharp
+public string? ResultsMapUrl { get; set; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Classes.UserAccessTokenParameter'></a>
 
 ## UserAccessTokenParameter Class
@@ -3220,6 +3233,19 @@ public class UserWebAPIUIOptions
 
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserWebAPIUIOptions
 ### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.ResultsMapUrl'></a>
+
+## UserWebAPIUIOptions\.ResultsMapUrl Property
+
+Gets or sets the address of the results map page of a workflow, which \<b\>Show on map\</b\> of the Nodes tab opens with `?id=`: a path of this host \(`~/nodes/map`\) or the full address of the host that has the page\. A host that sets nothing shows no such button\.
+
+```csharp
+public string? ResultsMapUrl { get; set; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 <a name='DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.SettingsTabs'></a>
 
