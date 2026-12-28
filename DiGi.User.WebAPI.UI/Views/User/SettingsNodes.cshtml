@@ -11,97 +11,112 @@
 
 @await Html.PartialAsync("_SettingsTabs", "Nodes")
 
-<div class="settings-panel">
-    @* Shown by the pairing route, or by "Connect a machine..." below. The code field is for a visitor who has no link. *@
-    <section id="settings-nodes-pairing" class="settings-card" data-role="pairing" aria-labelledby="settings-nodes-pairing-title" hidden="@(Model.Pairing ? null : "hidden")">
-        <h2 id="settings-nodes-pairing-title" class="settings-title">Connect a machine</h2>
-        <label class="settings-field-label" data-role="pairing-code-field">Pairing code DiGi Node shows on that machine
-            <input type="text" data-role="pairing-code" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX" />
-        </label>
-        <p data-role="pairing-machine" class="digi-node-pairing-machine" role="status" aria-live="polite"></p>
-        <p data-role="pairing-error" class="text-danger" role="alert" hidden></p>
-        <div data-role="pairing-confirm" hidden>
-            <p class="settings-card-text">Is this your machine?</p>
-            <div class="settings-fields">
-                <label class="settings-field-label">Name (optional)
-                    <input type="text" data-role="pairing-name" maxlength="100" />
-                </label>
-                <label class="settings-field-label">Replace a machine
-                    <select data-role="pairing-replace">
-                        <option value="">No - add it as a new machine</option>
-                    </select>
-                </label>
-            </div>
-            <div class="settings-actions">
-                <button type="button" class="gis-button" data-role="pairing-connect">Connect</button>
-                <button type="button" class="gis-button gis-button-secondary" data-role="pairing-cancel">Cancel</button>
-            </div>
-        </div>
-    </section>
+<div class="settings-panel digi-node-panel">
+    @* The tabs inside this page: digiUser.setupNodeTabs shows the panel each link names. The panels stay in one page,
+       since the run form, the jobs and the activity read the machine list once and lead to each other. *@
+    <div class="digi-node-tabs" role="tablist" aria-label="Nodes" data-role="node-tabs">
+        <a class="digi-node-tab" role="tab" href="#settings-nodes-machines-tab">Machines</a>
+        <a class="digi-node-tab" role="tab" href="#settings-nodes-calculate">Run</a>
+        <a class="digi-node-tab" role="tab" href="#settings-nodes-jobs">Jobs<span class="digi-node-tab-active" data-role="jobs-tab-count" hidden></span></a>
+        <a class="digi-node-tab" role="tab" href="#settings-nodes-activity">Activity</a>
+        <a class="digi-node-tab" role="tab" href="#settings-nodes-limits">Limits</a>
+    </div>
 
     @* What stays wrong until it is resolved: an update that is required, a failed sandbox check. *@
     <div data-role="banners" class="digi-node-banners" aria-live="polite"></div>
 
-    <section id="settings-nodes-machines" class="settings-card" aria-labelledby="settings-nodes-machines-title">
-        <div class="settings-card-head">
-            <div>
-                <h1 id="settings-nodes-machines-title" class="settings-title">Machines</h1>
-                <p class="settings-card-text">
-                    Run DiGi calculations on your own computers.
-                    <a href="~/settings/nodes/download#collects">What DiGi Node collects</a>
-                </p>
+    <div id="settings-nodes-machines-tab">
+        @* Shown by the pairing route, or by "Connect a machine..." below. The code field is for a visitor who has no link. *@
+        <section id="settings-nodes-pairing" class="settings-card" data-role="pairing" aria-labelledby="settings-nodes-pairing-title" hidden="@(Model.Pairing ? null : "hidden")">
+            <h2 id="settings-nodes-pairing-title" class="settings-title">Connect a machine</h2>
+            <label class="settings-field-label" data-role="pairing-code-field">Pairing code DiGi Node shows on that machine
+                <input type="text" data-role="pairing-code" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX" />
+            </label>
+            <p data-role="pairing-machine" class="digi-node-pairing-machine" role="status" aria-live="polite"></p>
+            <p data-role="pairing-error" class="text-danger" role="alert" hidden></p>
+            <div data-role="pairing-confirm" hidden>
+                <p class="settings-card-text">Is this your machine?</p>
+                <div class="settings-fields">
+                    <label class="settings-field-label">Name (optional)
+                        <input type="text" data-role="pairing-name" maxlength="100" />
+                    </label>
+                    <label class="settings-field-label">Replace a machine
+                        <select data-role="pairing-replace">
+                            <option value="">No - add it as a new machine</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="settings-actions">
+                    <button type="button" class="gis-button gis-button-secondary" data-role="pairing-cancel">Cancel</button>
+                    <button type="button" class="gis-button" data-role="pairing-connect">Connect</button>
+                </div>
             </div>
-            <div class="settings-card-actions">
-                <a class="gis-button gis-button-secondary" href="~/settings/nodes/download">Download DiGi Node</a>
-                <button type="button" class="gis-button" data-role="pairing-open">Connect a machine&hellip;</button>
+        </section>
+
+        <section id="settings-nodes-machines" class="settings-card" aria-labelledby="settings-nodes-machines-title">
+            <div class="settings-card-head">
+                <div>
+                    <h1 id="settings-nodes-machines-title" class="settings-title">Machines</h1>
+                    <p class="settings-card-text">
+                        Run DiGi calculations on your own computers.
+                        <a href="~/settings/nodes/download#collects">What DiGi Node collects</a>
+                    </p>
+                </div>
+                <div class="settings-card-actions">
+                    <a class="gis-button gis-button-secondary" href="~/settings/nodes/download">Download DiGi Node</a>
+                    <button type="button" class="gis-button" data-role="pairing-open">Connect a machine&hellip;</button>
+                </div>
             </div>
-        </div>
-        <p data-role="status" role="status" aria-live="polite" hidden></p>
-        <p data-role="empty" class="settings-empty" hidden>No machines yet. Download DiGi Node, install it, and click Connect.</p>
-        <div data-role="list" class="settings-rows"></div>
-    </section>
+            <p data-role="status" role="status" aria-live="polite" hidden></p>
+            <p data-role="empty" class="settings-empty" hidden>No machines yet. Download DiGi Node, install it, and click Connect.</p>
+            <div data-role="list" class="settings-rows"></div>
+        </section>
+    </div>
 
     @* One element around the run form and the job list: setupNodeJobs reads both. *@
-    <div id="settings-nodes-work">
-        <section id="settings-nodes-run" class="settings-card" aria-labelledby="settings-nodes-run-title">
-            <h2 id="settings-nodes-run-title" class="settings-title">Run a calculation</h2>
-            <p data-role="run-empty" class="settings-empty" hidden>Connect a machine first: see Machines above.</p>
-            <div data-role="run-form">
-                <div data-role="run-setup" class="digi-node-setup-notice" role="status" hidden></div>
-                <label class="settings-field-label">Workflow or script
-                    <select data-role="run-script"></select>
-                </label>
-                <p data-role="run-requirements" class="settings-field-hint" hidden></p>
-                <div data-role="run-parameters"></div>
-                @* The fallback for a script whose parameters the form cannot show. *@
-                <div data-role="run-json" hidden>
-                    <label class="settings-field-label">Input (JSON)
-                        <textarea data-role="run-input" rows="4" spellcheck="false" placeholder="{ }"></textarea>
+    <div id="settings-nodes-work" class="digi-node-work">
+        <div id="settings-nodes-calculate" hidden>
+            <section id="settings-nodes-run" class="settings-card" aria-labelledby="settings-nodes-run-title">
+                <h2 id="settings-nodes-run-title" class="settings-title">Run a calculation</h2>
+                <p data-role="run-empty" class="settings-empty" hidden>Connect a machine first: see the Machines tab.</p>
+                <div data-role="run-form">
+                    <div data-role="run-setup" class="digi-node-setup-notice" role="status" hidden></div>
+                    <label class="settings-field-label">Workflow or script
+                        <select data-role="run-script"></select>
                     </label>
-                    <p class="settings-field-hint">These parameters cannot be shown as fields; type them as JSON.</p>
+                    <p data-role="run-requirements" class="settings-field-hint" hidden></p>
+                    <div data-role="run-parameters"></div>
+                    @* The fallback for a script whose parameters the form cannot show. *@
+                    <div data-role="run-json" hidden>
+                        <label class="settings-field-label">Input (JSON)
+                            <textarea data-role="run-input" rows="4" spellcheck="false" placeholder="{ }"></textarea>
+                        </label>
+                        <p class="settings-field-hint">These parameters cannot be shown as fields; type them as JSON.</p>
+                    </div>
+                    <label class="settings-field-label">Machine
+                        <select data-role="run-machine"></select>
+                    </label>
+                    <ul data-role="run-fit" class="digi-node-fit-list"></ul>
+                    <div data-role="run-estimate" class="digi-node-estimate" role="status" aria-live="polite" hidden></div>
+                    <div class="settings-actions digi-node-run-foot">
+                        <div data-role="run-save" class="digi-node-run-save"></div>
+                        <button type="button" class="gis-button gis-button-secondary" data-role="run-trial" hidden>Try a few tiles first</button>
+                        <button type="button" class="gis-button" data-role="run-submit">Run</button>
+                        <p data-role="run-reason" class="digi-node-reason" hidden></p>
+                    </div>
+                    <div data-role="run-message" role="status" aria-live="polite" hidden></div>
                 </div>
-                <label class="settings-field-label">Machine
-                    <select data-role="run-machine"></select>
-                </label>
-                <ul data-role="run-fit" class="digi-node-fit-list"></ul>
-                <div data-role="run-estimate" class="digi-node-estimate" role="status" aria-live="polite" hidden></div>
-                <div class="settings-actions">
-                    <button type="button" class="gis-button gis-button-secondary" data-role="run-trial" hidden>Try a few tiles first</button>
-                    <button type="button" class="gis-button" data-role="run-submit">Run</button>
-                    <p data-role="run-reason" class="digi-node-reason" hidden></p>
-                </div>
-                <div data-role="run-save"></div>
-                <div data-role="run-message" role="status" aria-live="polite" hidden></div>
-            </div>
-        </section>
+            </section>
 
-        <section id="settings-nodes-setups" class="settings-card" aria-labelledby="settings-nodes-setups-title">
-            <h2 id="settings-nodes-setups-title" class="settings-title">Saved setups</h2>
-            <p data-role="setups-empty" class="settings-empty" hidden>No saved setups. Press Save on the run form or in the details of a finished run.</p>
-            <div data-role="setups" class="settings-rows"></div>
-        </section>
+            <section id="settings-nodes-setups" class="settings-card" aria-labelledby="settings-nodes-setups-title">
+                <h2 id="settings-nodes-setups-title" class="settings-title">Saved setups</h2>
+                <p data-role="setups-empty" class="settings-empty" hidden>No saved setups. Press Save as setup on the run form or in the details of a finished run.</p>
+                <div data-role="setups" class="settings-rows"></div>
+            </section>
 
-        <section id="settings-nodes-jobs" class="settings-card" aria-labelledby="settings-nodes-jobs-title">
+        </div>
+
+        <section id="settings-nodes-jobs" class="settings-card digi-node-fill" aria-labelledby="settings-nodes-jobs-title" hidden>
             <h2 id="settings-nodes-jobs-title" class="settings-title">Jobs</h2>
             <p data-role="status" role="status" aria-live="polite" hidden></p>
             <p data-role="job-missing" hidden>The linked job no longer exists.</p>
@@ -111,15 +126,17 @@
                 <span data-role="results-map" data-url="@Url.Content(Model.ResultsMapUrl)" hidden></span>
             }
             <p data-role="empty" class="settings-empty" hidden>No jobs yet.</p>
+            <div class="digi-node-scroll">
             @* The result of a job is shown by the host's copy of json-tree.js, imported when first needed. *@
             <div data-role="list" class="settings-rows" data-json-tree="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/json-tree.js"))"></div>
             <div class="settings-more">
                 <button type="button" class="gis-button gis-button-secondary" data-role="more" hidden>Show more</button>
             </div>
+            </div>
         </section>
     </div>
 
-    <section id="settings-nodes-activity" class="settings-card" aria-labelledby="settings-nodes-activity-title">
+    <section id="settings-nodes-activity" class="settings-card digi-node-fill" aria-labelledby="settings-nodes-activity-title" hidden>
         <div class="settings-card-head">
             <h2 id="settings-nodes-activity-title" class="settings-title">Activity</h2>
             <div class="settings-card-actions">
@@ -131,7 +148,7 @@
                 <select data-role="filter-node"></select>
             </label>
             <label class="settings-field-label">Job
-                <input type="text" data-role="filter-job" spellcheck="false" />
+                <input type="text" data-role="filter-job" spellcheck="false" placeholder="Every job, or a job ID" />
             </label>
             <label class="settings-field-label">Category
                 <select data-role="filter-category"></select>
@@ -140,9 +157,11 @@
         <p data-role="status" role="status" aria-live="polite" hidden></p>
         <p data-role="empty" class="settings-empty" hidden>Nothing has happened yet.</p>
         <p data-role="message" role="status" aria-live="polite" hidden></p>
+        <div class="digi-node-scroll">
         <div data-role="list" class="settings-rows"></div>
         <div class="settings-more">
             <button type="button" class="gis-button gis-button-secondary" data-role="older" hidden>Show older</button>
+        </div>
         </div>
         <dialog data-role="notifications-dialog" class="digi-node-dialog" aria-labelledby="settings-nodes-notifications-title">
             <h3 id="settings-nodes-notifications-title" class="settings-title">Notification settings</h3>
@@ -151,13 +170,13 @@
             <p data-role="notifications-message" role="status" aria-live="polite" hidden></p>
             <div class="digi-node-dialog-actions">
                 <button type="button" class="gis-button gis-button-secondary" data-role="notifications-reset" disabled>Reset to default</button>
-                <button type="button" class="gis-button" data-role="notifications-save">Save</button>
                 <button type="button" class="gis-button gis-button-secondary" data-role="notifications-close">Close</button>
+                <button type="button" class="gis-button" data-role="notifications-save">Save</button>
             </div>
         </dialog>
     </section>
 
-    <section id="settings-nodes-limits" class="settings-card" aria-labelledby="settings-nodes-limits-title">
+    <section id="settings-nodes-limits" class="settings-card" aria-labelledby="settings-nodes-limits-title" hidden>
         <h2 id="settings-nodes-limits-title" class="settings-title">Limits and storage</h2>
         <p data-role="status" role="status" aria-live="polite" hidden></p>
         <p data-role="empty" class="settings-empty" hidden>No limits to show.</p>
@@ -168,6 +187,7 @@
 @section Scripts {
     @* user.js is already loaded by the layout for the header control, so only the wiring is needed here. *@
     <script>
+        digiUser.setupNodeTabs();
         digiUser.setupNodes('settings-nodes-machines');
         digiUser.setupNodePairing();
         digiUser.setupNodeJobs('settings-nodes-work');
