@@ -13,19 +13,21 @@
 
 <div class="settings-panel digi-node-panel">
     @* The tabs inside this page: digiUser.setupNodeTabs shows the panel each link names. The panels stay in one page,
-       since the run form, the jobs and the activity read the machine list once and lead to each other. *@
+       since the run form, the jobs and the activity read the machine list once and lead to each other.
+       The hash of a tab is its label in lower case (#machines, #run, #jobs, #activity, #limits), the convention of the
+       Integrations page too, so a link says where it leads. *@
     <div class="digi-node-tabs" role="tablist" aria-label="Nodes" data-role="node-tabs">
-        <a class="digi-node-tab" role="tab" href="#settings-nodes-machines-tab">Machines</a>
-        <a class="digi-node-tab" role="tab" href="#settings-nodes-calculate">Run</a>
-        <a class="digi-node-tab" role="tab" href="#settings-nodes-jobs">Jobs<span class="digi-node-tab-active" data-role="jobs-tab-count" hidden></span></a>
-        <a class="digi-node-tab" role="tab" href="#settings-nodes-activity">Activity</a>
-        <a class="digi-node-tab" role="tab" href="#settings-nodes-limits">Limits</a>
+        <a class="digi-node-tab" role="tab" href="#machines">Machines</a>
+        <a class="digi-node-tab" role="tab" href="#run">Run</a>
+        <a class="digi-node-tab" role="tab" href="#jobs">Jobs<span class="digi-node-tab-active" data-role="jobs-tab-count" hidden></span></a>
+        <a class="digi-node-tab" role="tab" href="#activity">Activity</a>
+        <a class="digi-node-tab" role="tab" href="#limits">Limits</a>
     </div>
 
     @* What stays wrong until it is resolved: an update that is required, a failed sandbox check. *@
     <div data-role="banners" class="digi-node-banners" aria-live="polite"></div>
 
-    <div id="settings-nodes-machines-tab">
+    <div id="machines">
         @* Shown by the pairing route, or by "Connect a machine..." below. The code field is for a visitor who has no link. *@
         <section id="settings-nodes-pairing" class="settings-card" data-role="pairing" aria-labelledby="settings-nodes-pairing-title" hidden="@(Model.Pairing ? null : "hidden")">
             <h2 id="settings-nodes-pairing-title" class="settings-title">Connect a machine</h2>
@@ -75,7 +77,7 @@
 
     @* One element around the run form and the job list: setupNodeJobs reads both. *@
     <div id="settings-nodes-work" class="digi-node-work">
-        <div id="settings-nodes-calculate" hidden>
+        <div id="run" hidden>
             <section id="settings-nodes-run" class="settings-card" aria-labelledby="settings-nodes-run-title">
                 <h2 id="settings-nodes-run-title" class="settings-title">Run a calculation</h2>
                 <p data-role="run-empty" class="settings-empty" hidden>Connect a machine first: see the Machines tab.</p>
@@ -116,7 +118,7 @@
 
         </div>
 
-        <section id="settings-nodes-jobs" class="settings-card digi-node-fill" aria-labelledby="settings-nodes-jobs-title" hidden>
+        <section id="jobs" class="settings-card digi-node-fill" aria-labelledby="settings-nodes-jobs-title" hidden>
             <h2 id="settings-nodes-jobs-title" class="settings-title">Jobs</h2>
             <p data-role="status" role="status" aria-live="polite" hidden></p>
             <p data-role="job-missing" hidden>The linked job no longer exists.</p>
@@ -136,7 +138,7 @@
         </section>
     </div>
 
-    <section id="settings-nodes-activity" class="settings-card digi-node-fill" aria-labelledby="settings-nodes-activity-title" hidden>
+    <section id="activity" class="settings-card digi-node-fill" aria-labelledby="settings-nodes-activity-title" hidden>
         <div class="settings-card-head">
             <h2 id="settings-nodes-activity-title" class="settings-title">Activity</h2>
             <div class="settings-card-actions">
@@ -176,7 +178,7 @@
         </dialog>
     </section>
 
-    <section id="settings-nodes-limits" class="settings-card" aria-labelledby="settings-nodes-limits-title" hidden>
+    <section id="limits" class="settings-card" aria-labelledby="settings-nodes-limits-title" hidden>
         <h2 id="settings-nodes-limits-title" class="settings-title">Limits and storage</h2>
         <p data-role="status" role="status" aria-live="polite" hidden></p>
         <p data-role="empty" class="settings-empty" hidden>No limits to show.</p>
@@ -191,7 +193,7 @@
         digiUser.setupNodes('settings-nodes-machines');
         digiUser.setupNodePairing();
         digiUser.setupNodeJobs('settings-nodes-work');
-        digiUser.setupNodeActivity('settings-nodes-activity');
-        digiUser.setupNodeSettings('settings-nodes-limits');
+        digiUser.setupNodeActivity('activity');
+        digiUser.setupNodeSettings('limits');
     </script>
 }

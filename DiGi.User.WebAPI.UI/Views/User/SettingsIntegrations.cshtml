@@ -7,6 +7,7 @@
     // Rendered by UserController.SettingsIntegrations of DiGi.User.WebAPI.UI, which sends a visitor with no session to /login first.
     // The access-token card moved here from the GIS host's Settings.cshtml (D50): the data-role hooks and the
     // digiUser.setupAccessTokens('<section id>') call are unchanged, so wwwroot/js/user.js needs no change either.
+    // The page is split into tabs like the Nodes page: AI models, AI permissions and Access tokens.
     ViewData["Title"] = "Settings";
     ViewData["Description"] = "Manage the AI models and the personal access tokens of your DigiProject account.";
     ViewData["Robots"] = "noindex, nofollow";
@@ -15,136 +16,157 @@
 @await Html.PartialAsync("_SettingsTabs", "Integrations")
 
 <div class="settings-panel">
-    @* AI models: DiGi.User.WebAPI.UI's /user/models relay (digiUser.setupUserModels of wwwroot/js/user-models.js). *@
-    @await Html.PartialAsync("_UserModels")
+    @* The tabs inside this page, the same segmented bar as the Nodes page: digiUser.setupNodeTabs reads any page's bar
+       through the node-tabs hook and shows the panel each link names. The panels stay in one page, since the models,
+       their limits and the tokens are read once and lead to each other. The hash of a tab is its label in lower case
+       (#ai-models, #ai-permissions, #access-tokens), the convention of the Nodes page too. *@
+    <div class="digi-node-tabs" role="tablist" aria-label="Integrations" data-role="node-tabs">
+        <a class="digi-node-tab" role="tab" href="#ai-models">AI models</a>
+        @if (isNodes)
+        {
+            <a class="digi-node-tab" role="tab" href="#ai-permissions">AI permissions</a>
+        }
+        <a class="digi-node-tab" role="tab" href="#access-tokens">Access tokens</a>
+    </div>
+
+    <div id="ai-models">
+        @* AI models: DiGi.User.WebAPI.UI's /user/models relay (digiUser.setupUserModels of wwwroot/js/user-models.js). *@
+        @await Html.PartialAsync("_UserModels")
+    </div>
 
     @if (isNodes)
     {
-        @* What AI models may do with the user's machines (19 §6): digiUser.setupAiPermissions of wwwroot/js/user.js
-           builds the blocks of the Assistant and of the node.run tokens. *@
-        <section id="settings-ai-permissions" class="settings-card" aria-labelledby="settings-ai-permissions-title">
-            <h2 id="settings-ai-permissions-title" class="settings-title">AI permissions</h2>
-            <p class="settings-card-text">
-                What an AI model may do with your machines. A model that has to ask waits for your answer, which you
-                give in the bell or under Nodes.
-            </p>
-            <p data-role="status" role="status" aria-live="polite" hidden></p>
-            <div data-role="body" hidden>
-                <label class="digi-ai-check digi-ai-pause"><input type="checkbox" data-role="pause" /> Pause all AI models</label>
-                <p data-role="pause-counts" class="settings-field-hint" hidden></p>
-                <label class="digi-ai-check" data-role="pause-cancel" hidden><input type="checkbox" /> Also cancel them when pausing</label>
-                <p data-role="pause-message" role="status" aria-live="polite" hidden></p>
+        <div id="ai-permissions" hidden>
+            @* What AI models may do with the user's machines (19 §6): digiUser.setupAiPermissions of wwwroot/js/user.js
+               builds the blocks of the Assistant and of the node.run tokens. *@
+            <section id="settings-ai-permissions" class="settings-card" aria-labelledby="settings-ai-permissions-title">
+                <h2 id="settings-ai-permissions-title" class="settings-title">AI permissions</h2>
+                <p class="settings-card-text">
+                    What an AI model may do with your machines. A model that has to ask waits for your answer, which you
+                    give in the bell or under Nodes.
+                </p>
+                <p data-role="status" role="status" aria-live="polite" hidden></p>
+                <div data-role="body" hidden>
+                    <label class="digi-ai-check digi-ai-pause"><input type="checkbox" data-role="pause" /> Pause all AI models</label>
+                    <p data-role="pause-counts" class="settings-field-hint" hidden></p>
+                    <label class="digi-ai-check" data-role="pause-cancel" hidden><input type="checkbox" /> Also cancel them when pausing</label>
+                    <p data-role="pause-message" role="status" aria-live="polite" hidden></p>
 
-                <div data-role="subjects"></div>
+                    <div data-role="subjects"></div>
 
-                <form data-role="hours" class="digi-ai-hours" novalidate hidden>
-                    <label class="settings-field-label">A model&rsquo;s request waits for an answer for (hours, 1&ndash;72)
-                        <input type="number" data-role="hours-value" step="1" />
-                    </label>
-                    <div class="settings-actions">
-                        <button type="submit" class="gis-button">Save</button>
-                        <button type="button" class="gis-button gis-button-secondary" data-role="hours-reset">Reset to default</button>
-                    </div>
-                    <p data-role="hours-message" role="status" aria-live="polite" hidden></p>
-                </form>
-            </div>
-        </section>
+                    <form data-role="hours" class="digi-ai-hours" novalidate hidden>
+                        <label class="settings-field-label">A model&rsquo;s request waits for an answer for (hours, 1&ndash;72)
+                            <input type="number" data-role="hours-value" step="1" />
+                        </label>
+                        <div class="settings-actions">
+                            <button type="submit" class="gis-button">Save</button>
+                            <button type="button" class="gis-button gis-button-secondary" data-role="hours-reset">Reset to default</button>
+                        </div>
+                        <p data-role="hours-message" role="status" aria-live="polite" hidden></p>
+                    </form>
+                </div>
+            </section>
+        </div>
     }
 
-    @* Personal access tokens: managed through DiGi.User.WebAPI.UI's /user/accesstokens relay (digiUser.setupAccessTokens). *@
-    <section id="gis-access-tokens" class="settings-card" aria-labelledby="gis-access-tokens-title">
-        <h2 id="gis-access-tokens-title" class="settings-title">Access tokens for AI models and scripts</h2>
-        <p class="settings-card-text">
-            A personal access token lets a script or an AI model act as you, without signing in. It stops working
-            when it expires or when you revoke it. What it may do is the scope chosen below.
-        </p>
-
-        @* maxlength matches DiGi.User.WebAPI Constants.AccessToken.NameMaxLength; the lifetimes stay within LifetimeDays_Maximum.
-           The scope values are the ones DiGi.User.WebAPI accepts; node.read is DiGi-Organization/DiGi.User.WebAPI#5. *@
-        <form>
-            <div class="settings-fields">
-                <label class="settings-field-label">Name
-                    <input type="text" name="tokenName" maxlength="100" placeholder="For example: Claude" required />
-                </label>
-                <label class="settings-field-label">Expires after
-                    <select name="tokenDays">
-                        <option value="30">30 days</option>
-                        <option value="90" selected>90 days</option>
-                        <option value="180">180 days</option>
-                        <option value="365">365 days</option>
-                    </select>
-                </label>
-                <label class="settings-field-label">Scope
-                    <select name="tokenScope">
-                        <option value="gis.ortoarea.read" selected>Orto Data test areas - read</option>
-                        <option value="node.read">Machines, jobs and events - read</option>
-                        @if (isNodes)
-                        {
-                            <option value="node.run">Machines and jobs - read and run</option>
-                        }
-                    </select>
-                </label>
-                <label class="settings-field-label" data-role="token-mode" hidden>Mode
-                    <select name="tokenMode">
-                        <option value="2" selected>Ask me</option>
-                        <option value="1">Read only</option>
-                        <option value="3">Automatic on my machines</option>
-                    </select>
-                </label>
-            </div>
-
-            <p class="digi-ai-warning" data-role="token-warning" hidden>
-                The model can start calculations on your machines without asking. Text it reads, for example a web page, could trick it into starting one. It cannot change shared data, run unsigned scripts or manage your machines.
+    <div id="access-tokens" hidden>
+        @* Personal access tokens: managed through DiGi.User.WebAPI.UI's /user/accesstokens relay (digiUser.setupAccessTokens). *@
+        <section id="gis-access-tokens" class="settings-card" aria-labelledby="gis-access-tokens-title">
+            <h2 id="gis-access-tokens-title" class="settings-title">Access tokens for AI models and scripts</h2>
+            <p class="settings-card-text">
+                A personal access token lets a script or an AI model act as you, without signing in. It stops working
+                when it expires or when you revoke it. What it may do is the scope chosen below.
             </p>
 
-            <p class="settings-field-hint">
-                The first scope lets the token read the Orto Data test areas and their label export. The second
-                lets it read your machines with their specifications and fit, your jobs, workflows and events -
-                never events of severity Security. Those two only ever read.
-                @if (isNodes)
-                {
-                    <text>The third also starts and cancels jobs and workflows as your AI permissions allow; such a token lives at most 30 days.</text>
-                }
-            </p>
+            @* maxlength matches DiGi.User.WebAPI Constants.AccessToken.NameMaxLength; the lifetimes stay within LifetimeDays_Maximum.
+               The scope values are the ones DiGi.User.WebAPI accepts; node.read is DiGi-Organization/DiGi.User.WebAPI#5. *@
+            <form>
+                <div class="settings-fields">
+                    <label class="settings-field-label">Name
+                        <input type="text" name="tokenName" maxlength="100" placeholder="For example: Claude" required />
+                    </label>
+                    <label class="settings-field-label">Expires after
+                        <select name="tokenDays">
+                            <option value="30">30 days</option>
+                            <option value="90" selected>90 days</option>
+                            <option value="180">180 days</option>
+                            <option value="365">365 days</option>
+                        </select>
+                    </label>
+                    <label class="settings-field-label">Scope
+                        <select name="tokenScope">
+                            <option value="gis.ortoarea.read" selected>Orto Data test areas - read</option>
+                            <option value="node.read">Machines, jobs and events - read</option>
+                            @if (isNodes)
+                            {
+                                <option value="node.run">Machines and jobs - read and run</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="settings-field-label" data-role="token-mode" hidden>Mode
+                        <select name="tokenMode">
+                            <option value="2" selected>Ask me</option>
+                            <option value="1">Read only</option>
+                            <option value="3">Automatic on my machines</option>
+                        </select>
+                    </label>
+                </div>
 
-            <div class="settings-actions">
-                <button type="submit" class="gis-button">Create token</button>
+                <p class="digi-ai-warning" data-role="token-warning" hidden>
+                    The model can start calculations on your machines without asking. Text it reads, for example a web page, could trick it into starting one. It cannot change shared data, run unsigned scripts or manage your machines.
+                </p>
+
+                <p class="settings-field-hint">
+                    The first scope lets the token read the Orto Data test areas and their label export. The second
+                    lets it read your machines with their specifications and fit, your jobs, workflows and events -
+                    never events of severity Security. Those two only ever read.
+                    @if (isNodes)
+                    {
+                        <text>The third also starts and cancels jobs and workflows as your AI permissions allow; such a token lives at most 30 days.</text>
+                    }
+                </p>
+
+                <div class="settings-actions">
+                    <button type="submit" class="gis-button">Create token</button>
+                </div>
+            </form>
+
+            <div data-role="secret" class="settings-token-secret" hidden>
+                <label class="settings-field-label">Your new token - copy it now, it is not shown again
+                    <input type="text" data-role="secret-value" readonly spellcheck="false" />
+                </label>
+                <button type="button" class="gis-button gis-button-secondary" data-role="copy">Copy</button>
             </div>
-        </form>
 
-        <div data-role="secret" class="settings-token-secret" hidden>
-            <label class="settings-field-label">Your new token - copy it now, it is not shown again
-                <input type="text" data-role="secret-value" readonly spellcheck="false" />
-            </label>
-            <button type="button" class="gis-button gis-button-secondary" data-role="copy">Copy</button>
-        </div>
+            <p data-role="status" role="status" aria-live="polite" hidden></p>
 
-        <p data-role="status" role="status" aria-live="polite" hidden></p>
+            <h3 class="settings-subtitle">Active tokens</h3>
+            <ul data-role="list" class="settings-token-list"></ul>
+            <p data-role="empty" class="settings-empty" hidden>You have no active tokens.</p>
 
-        <h3 class="settings-subtitle">Active tokens</h3>
-        <ul data-role="list" class="settings-token-list"></ul>
-        <p data-role="empty" class="settings-empty" hidden>You have no active tokens.</p>
-
-        <details class="settings-token-help">
-            <summary>How an AI model uses a token</summary>
-            <p>Give the model the token and the addresses below. It sends the token in the <code>Authorization</code> header:</p>
-            <pre><code>Authorization: Bearer digi_pat_...</code></pre>
-            <p>Every test area, with its bounding box (JSON):</p>
-            <pre><code>GET https://api.digiproject.uk/gis/ortoarea/areas</code></pre>
-            <p>The label rows of every area in one CSV file, the same columns as Export CSV:</p>
-            <pre><code>GET https://api.digiproject.uk/gis/ortoarea/labelsexport</code></pre>
-            <p>One area only - its bounding box in EPSG:2180:</p>
-            <pre><code>GET https://api.digiproject.uk/gis/ortoarea/labelsexport?x_1=...&amp;y_1=...&amp;x_2=...&amp;y_2=...</code></pre>
-            <p>Treat the token like a password: anyone holding it can read this data as you.</p>
-        </details>
-    </section>
+            <details class="settings-token-help">
+                <summary>How an AI model uses a token</summary>
+                <p>Give the model the token and the addresses below. It sends the token in the <code>Authorization</code> header:</p>
+                <pre><code>Authorization: Bearer digi_pat_...</code></pre>
+                <p>Every test area, with its bounding box (JSON):</p>
+                <pre><code>GET https://api.digiproject.uk/gis/ortoarea/areas</code></pre>
+                <p>The label rows of every area in one CSV file, the same columns as Export CSV:</p>
+                <pre><code>GET https://api.digiproject.uk/gis/ortoarea/labelsexport</code></pre>
+                <p>One area only - its bounding box in EPSG:2180:</p>
+                <pre><code>GET https://api.digiproject.uk/gis/ortoarea/labelsexport?x_1=...&amp;y_1=...&amp;x_2=...&amp;y_2=...</code></pre>
+                <p>Treat the token like a password: anyone holding it can read this data as you.</p>
+            </details>
+        </section>
+    </div>
 </div>
 
 @section Scripts {
     @* user.js is already loaded by the layout for the header control, so only the wiring is needed here. *@
     <script src="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/user-models.js"))"></script>
     <script>
-        // The tokens first: a models script that did not load must not take their card with it.
+        // The tabs first, so the other calls find their panels in place; then the tokens, because a models script
+        // that did not load must not take their card with it.
+        digiUser.setupNodeTabs();
         digiUser.setupAccessTokens('gis-access-tokens');
         digiUser.setupAiPermissions('settings-ai-permissions');
         digiUser.setupUserModels('settings-user-models');
