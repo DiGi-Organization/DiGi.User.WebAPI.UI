@@ -161,6 +161,14 @@
                     <option value="true">Read only</option>
                 </select>
             </label>
+            <label class="settings-field-label">Period
+                <select data-role="filter-period">
+                    <option value="today">Today</option>
+                    <option value="day" selected>24 hours</option>
+                    <option value="week">1 week</option>
+                    <option value="all">All activities</option>
+                </select>
+            </label>
             <label class="settings-field-label">Machine
                 <select data-role="filter-node"></select>
             </label>
@@ -177,6 +185,7 @@
         <div class="digi-node-scroll">
         <div data-role="list" class="settings-rows"></div>
         <div class="settings-more">
+            <p class="settings-field-hint" data-role="period-note" hidden>Older activity is hidden. Choose All activities under Period to see it.</p>
             <button type="button" class="gis-button gis-button-secondary" data-role="older" hidden>Show older</button>
         </div>
         </div>

@@ -829,7 +829,8 @@
 }
 
 /* --- Forms and filters of the Nodes tab --- */
-/* The four filters of the Activity tab share one row on a computer, two rows of two on a narrow window, one column on a phone. */
+/* The five filters of the Activity tab share one row on a computer, three to a row on a middle window, two on a narrow one,
+   one column on a phone. */
 .digi-node-activity-filters {
     grid-template-columns: minmax(0, 1fr);
 }
@@ -842,7 +843,13 @@
 
 @media (min-width: 861px) {
     .digi-node-activity-filters {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1101px) {
+    .digi-node-activity-filters {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
 
@@ -1559,8 +1566,11 @@
     }
 }
 
-/* --- The unread count on the Nodes tab, filled by the header's bell --- */
-.digi-node-tab-count {
+/* --- The counts on the tabs of the Nodes page --- */
+/* One shape for both: the unread count in red, filled by the header's bell, and the running or waiting jobs in blue,
+   which are information and not a warning. */
+.digi-node-tab-count,
+.digi-node-tab-active {
     display: inline-block;
     min-width: 1.25rem;
     margin-left: 0.4rem;
@@ -1574,7 +1584,12 @@
     text-align: center;
 }
 
-.digi-node-tab-count[hidden] {
+.digi-node-tab-active {
+    background: var(--primary-color, #0078d4);
+}
+
+.digi-node-tab-count[hidden],
+.digi-node-tab-active[hidden] {
     display: none;
 }
 
@@ -1835,20 +1850,6 @@
 .digi-node-tab:focus-visible {
     outline: 2px solid var(--primary-color, #0078d4);
     outline-offset: 1px;
-}
-
-/* Running or waiting jobs: information, so not the red of the unread count. */
-.digi-node-tab-active {
-    min-width: 1.25rem;
-    margin-left: 0.4rem;
-    padding: 0 0.35rem;
-    border-radius: 999px;
-    background: var(--primary-color, #0078d4);
-    box-sizing: border-box;
-    color: #fff;
-    font-size: 0.75rem;
-    line-height: 1.25rem;
-    text-align: center;
 }
 
 .digi-node-work {

@@ -6954,13 +6954,15 @@ const digiUser = (function () {
     /**
      * Wires the Activity section of the Nodes tab: every event the server still keeps (90 days by
      * default), newest first, filterable by machine, job and category - the filtering is the
-     * server's - each with who did it and what can be done about it. The newest page is polled;
+     * server's - and by period (today, 24 hours by default, one week, all), which the page cuts
+     * itself; each with who did it and what can be done about it. The newest page is polled;
      * "Show older" adds the page before it. Also the notification settings dialog.
      *
      * Expected hooks inside sectionId: [data-role="list"], [data-role="empty"], [data-role="status"],
      * [data-role="filter-node"] (select), [data-role="filter-job"] (input), [data-role="filter-category"]
-     * (select), [data-role="older"] (button), [data-role="message"] (the outcome of an action) and the
-     * hooks of setupNodeNotifications.
+     * (select), [data-role="filter-period"] (select), [data-role="period-note"], [data-role="older"]
+     * (button), [data-role="message"] (the outcome of an action) and the hooks of
+     * setupNodeNotifications.
      *
      * @param {string} sectionId - The id of the element holding the activity section.
      */
@@ -6976,6 +6978,8 @@ const digiUser = (function () {
         const jobFilter = section.querySelector('[data-role="filter-job"]');
         const categoryFilter = section.querySelector('[data-role="filter-category"]');
         const readFilter = section.querySelector('[data-role="filter-read"]');
+        const periodFilter = section.querySelector('[data-role="filter-period"]');
+        const periodNote = section.querySelector('[data-role="period-note"]');
         const readAllButton = section.querySelector('[data-role="read-all"]');
         const olderButton = section.querySelector('[data-role="older"]');
         const messageElement = section.querySelector('[data-role="message"]');
@@ -6989,6 +6993,35 @@ const digiUser = (function () {
 
         const rows = listElement ? createNodeRows(listElement, createEventRow) : null;
         const poll = createNodePoll(section, 30 * 1000, load);
+
+        // The period stays as this browser last had it, as it does in the tray program.
+        const periodKey = 'digi-node-activity-period';
+        if (periodFilter) {
+            let kept = null;
+            try {
+                kept = window.localStorage.getItem(periodKey);
+            } catch {
+                // A browser that keeps nothing for the site starts with 24 hours each time.
+            }
+
+            if (Array.from(periodFilter.options).some(function (option) { return option.value === kept; })) {
+                periodFilter.value = kept;
+            }
+        }
+
+        // The time before which events are not shown, or null for every one the server keeps.
+        function periodStart() {
+            switch (periodFilter ? periodFilter.value : 'all') {
+                case 'today':
+                    return new Date().setHours(0, 0, 0, 0);
+                case 'day':
+                    return Date.now() - 24 * 60 * 60 * 1000;
+                case 'week':
+                    return Date.now() - 7 * 24 * 60 * 60 * 1000;
+                default:
+                    return null;
+            }
+        }
 
         // The events on screen by id, read under the filters of shownFilters; olderCursor asks for the
         // page before the oldest of them.
@@ -7037,8 +7070,10 @@ const digiUser = (function () {
 
             // The server filters by read state; an event marked since its page was read is dropped here.
             const isRead = readFilter && readFilter.value ? readFilter.value === 'true' : null;
+            const start = periodStart();
+            const isBefore = function (event) { return start !== null && (Date.parse(event.CreatedAt) || 0) < start; };
             const events = Array.from(shown.values()).filter(function (event) {
-                return isRead === null || !!event.ReadAt === isRead;
+                return (isRead === null || !!event.ReadAt === isRead) && !isBefore(event);
             }).sort(function (first, second) {
                 return (Date.parse(second.CreatedAt) || 0) - (Date.parse(first.CreatedAt) || 0);
             });
@@ -7047,13 +7082,24 @@ const digiUser = (function () {
                 rows.show(events, function (event) { return event.Id || ''; });
             }
 
+            // The pages run from the newest event to the oldest, so once one is before the period no older
+            // page can add to the list.
+            const isCut = Array.from(shown.values()).some(isBefore);
+
             if (emptyElement) {
+                const nothing = isRead === null ? 'Nothing' : isRead ? 'No read messages' : 'Nothing unread';
+                const span = start === null ? '' : { today: ' today', day: ' in the last 24 hours', week: ' in the last week' }[periodFilter.value];
                 emptyElement.hidden = events.length > 0;
-                emptyElement.textContent = isRead === null ? 'Nothing has happened yet.' : isRead ? 'No read messages.' : 'Nothing unread.';
+                emptyElement.textContent = start === null && isRead === null ? 'Nothing has happened yet.' : `${nothing}${span}.`;
+            }
+
+            // The unread count of the bell takes no notice of the period, so the list says that it holds more.
+            if (periodNote) {
+                periodNote.hidden = !isCut;
             }
 
             if (olderButton) {
-                olderButton.hidden = !olderCursor;
+                olderButton.hidden = !olderCursor || isCut;
             }
         }
 
@@ -7180,6 +7226,20 @@ const digiUser = (function () {
 
         if (readFilter) {
             readFilter.addEventListener('change', filterChanged);
+        }
+
+        // The period narrows what is already read, so nothing is asked of the server again.
+        if (periodFilter) {
+            periodFilter.addEventListener('change', function () {
+                try {
+                    window.localStorage.setItem(periodKey, periodFilter.value);
+                } catch {
+                    // Nothing is kept; the list is narrowed all the same.
+                }
+
+                say('');
+                render();
+            });
         }
 
         if (readAllButton) {
@@ -7325,14 +7385,13 @@ const digiUser = (function () {
         poll.start();
     }
 
-    // What a row of the bell is about, by the server's NodeEventSeverity: the bell counts these three.
-    const nodeBellTexts = { 3: 'Warning', 4: 'Decision', 5: 'Security' };
+    // What a row of the bell is about, by the server's NodeEventSeverity.
+    const nodeBellTexts = { 1: 'Activity', 2: 'Notice', 3: 'Warning', 4: 'Decision', 5: 'Security' };
 
     /**
-     * Wires the bell of the site header (10 §2.5, D62): the count of unread warnings, decisions and
-     * security events, a short list of them loaded when it is opened, and the same count on the
-     * "Nodes" tab of the settings. It polls every 60 seconds while the visitor is signed in and the
-     * page is visible.
+     * Wires the bell of the site header (10 §2.5, D62, D166): the count of unread events, a short
+     * list of them loaded when it is opened, and the same count on the "Nodes" tab of the settings.
+     * It polls every 60 seconds while the visitor is signed in and the page is visible.
      *
      * The server says whether the bell is wanted at all: on poll: false the page asks once and shows
      * no bell.
@@ -7477,7 +7536,7 @@ const digiUser = (function () {
             link.setAttribute('data-severity', String(event.Severity));
 
             const meta = createNodeElement('span', 'digi-node-bell-meta');
-            meta.textContent = `${nodeBellTexts[event.Severity]} \u00b7 ${formatAge(event.CreatedAt)}`;
+            meta.textContent = `${nodeBellTexts[event.Severity] || 'Activity'} \u00b7 ${formatAge(event.CreatedAt)}`;
             const text = createNodeElement('span');
             text.textContent = event.Text || '';
             link.append(meta, text);
@@ -7526,9 +7585,9 @@ const digiUser = (function () {
                 return;
             }
 
-            // What the server counts: unread, a warning or more, and a decision only while it is open.
+            // What the server counts: the unread events.
             const events = ((result.data && result.data.NodeEvents) || [])
-                .filter(function (event) { return !event.ReadAt && nodeBellTexts[event.Severity] && !(event.Severity === 4 && event.ResolvedAt); })
+                .filter(function (event) { return !event.ReadAt; })
                 .slice(0, 10);
             for (const event of events) {
                 listElement.appendChild(row(event));
