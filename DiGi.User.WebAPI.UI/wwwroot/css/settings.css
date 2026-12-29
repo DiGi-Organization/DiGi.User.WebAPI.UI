@@ -1336,6 +1336,14 @@
     text-decoration: none;
 }
 
+/* A link has no disabled state of its own: without its address it looks like the disabled button beside it. */
+.settings-panel a.gis-button-secondary[aria-disabled="true"] {
+    background-color: var(--bg-card, #ffffff);
+    border-color: var(--border-color-light, #e0e0e0);
+    color: var(--text-gray-light, #999);
+    cursor: not-allowed;
+}
+
 .digi-node-job-result .json-tree {
     margin-top: 0.25rem;
 }

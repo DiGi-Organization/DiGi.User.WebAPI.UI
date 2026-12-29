@@ -4608,29 +4608,78 @@ const digiUser = (function () {
             }
 
             let pinned = output.Pinned;
+            const expiresAt = Date.parse(output.ExpiresAt || '');
+            // The server refuses a download and Keep from this moment, also before it has removed the file.
+            const isPast = () => expiresAt <= Date.now();
+            const isExpired = () => !pinned && isPast();
+
             const actions = createNodeElement('span', 'digi-node-row-actions');
             const download = createNodeElement('a', 'gis-button gis-button-secondary');
-            download.href = `${baseUrl()}/user/nodes/artifacts?sha256=${encodeURIComponent(output.Sha256)}`;
             download.setAttribute('download', '');
             download.textContent = 'Download';
+            download.addEventListener('click', function (event) {
+                if (isExpired()) {
+                    event.preventDefault();
+                    showPinned();
+                }
+            });
 
-            const pinButton = createNodeButton('Keep', async function () {
+            // Not createNodeButton: it enables the button again after every click.
+            const pinButton = createNodeElement('button', 'gis-button gis-button-secondary');
+            pinButton.type = 'button';
+            pinButton.addEventListener('click', async function () {
+                if (isExpired()) {
+                    showPinned();
+                    return;
+                }
+
+                pinButton.disabled = true;
                 // The wire names of UserNodeArtifactPinParameter.
                 const result = await postNodeJson(`${baseUrl()}/user/nodes/artifacts/pin`, { Sha256: output.Sha256, Pinned: !pinned });
                 if (result.ok) {
                     pinned = !pinned;
                     output.Pinned = pinned;
                     showPinned();
-                } else if (result.status !== 401) {
+                    return;
+                }
+
+                pinButton.disabled = false;
+                if (result.status !== 401) {
                     state.textContent = 'That could not be changed. Try again later.';
                 }
-            }, 'gis-button-secondary');
+            });
 
             function showPinned() {
+                const expired = isExpired();
+                if (expired) {
+                    download.removeAttribute('href');
+                    download.setAttribute('aria-disabled', 'true');
+                } else {
+                    download.href = `${baseUrl()}/user/nodes/artifacts?sha256=${encodeURIComponent(output.Sha256)}`;
+                    download.removeAttribute('aria-disabled');
+                }
+
+                pinButton.disabled = expired;
                 pinButton.textContent = pinned ? 'Release' : 'Keep';
-                pinButton.title = pinned ? 'Let it be deleted after the usual time' : 'Keep it until you release it';
-                const expiresAt = Date.parse(output.ExpiresAt || '');
-                state.textContent = pinned ? 'Kept' : (Number.isNaN(expiresAt) ? '' : `Deleted after ${formatDateTime(output.ExpiresAt)}`);
+                pinButton.title = !pinned
+                    ? 'Keep it until you release it'
+                    : (isPast() ? 'Its time has passed: once released, it cannot be downloaded or kept again' : 'Let it be deleted after the usual time');
+
+                if (pinned) {
+                    state.textContent = 'Kept';
+                } else if (Number.isNaN(expiresAt)) {
+                    state.textContent = '';
+                } else {
+                    state.textContent = expired
+                        ? `Expired ${formatDateTime(output.ExpiresAt)}: it can no longer be downloaded or kept`
+                        : `Available until ${formatDateTime(output.ExpiresAt)}, then deleted`;
+                }
+            }
+
+            // A page left open past that moment. A longer wait than a timer can hold needs none.
+            const wait = expiresAt - Date.now();
+            if (wait > 0 && wait < 2147483647) {
+                setTimeout(showPinned, wait + 500);
             }
 
             showPinned();
