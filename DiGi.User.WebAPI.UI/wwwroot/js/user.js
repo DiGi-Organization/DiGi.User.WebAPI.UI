@@ -1143,7 +1143,8 @@ const digiUser = (function () {
         35: 'a file it needs is gone',
         36: 'the parameters were refused',
         37: 'the server\u2019s check disagreed with the results',
-        38: 'the weather file of this area may not be passed on'
+        38: 'the weather file of this area may not be passed on',
+        39: 'the buildings of the chosen counties are nearest to different weather stations'
     };
 
     // The marks of a fit verdict (the server's NodeFit): fits, below recommended, below a minimum.
