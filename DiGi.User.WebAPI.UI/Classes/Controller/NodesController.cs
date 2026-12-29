@@ -455,10 +455,11 @@ namespace DiGi.User.WebAPI.UI.Classes
         /// <param name="jobId">A job, to list only the events about it.</param>
         /// <param name="category">A <c>NodeEventCategory</c> by name or number, to list only the events in it (17 §6).</param>
         /// <param name="before">The <c>OlderCursor</c> of a page, to list the page of older events that follows it, under the same filters.</param>
+        /// <param name="isRead">True to list only the events marked as read, false only the unread ones, or nothing for both.</param>
         /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
         /// <returns>An <see cref="IActionResult"/> holding the events, or the status the read was refused with.</returns>
         [HttpGet("events", Name = $"{nameof(NodesController)}_{nameof(GetEventsAsync)}")]
-        public async Task<IActionResult> GetEventsAsync([FromQuery(Name = "after")] long? after, [FromQuery(Name = "take")] int? take, [FromQuery(Name = "nodeId")] Guid? nodeId, [FromQuery(Name = "jobId")] Guid? jobId, [FromQuery(Name = "category")] string? category, [FromQuery(Name = "before")] string? before, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetEventsAsync([FromQuery(Name = "after")] long? after, [FromQuery(Name = "take")] int? take, [FromQuery(Name = "nodeId")] Guid? nodeId, [FromQuery(Name = "jobId")] Guid? jobId, [FromQuery(Name = "category")] string? category, [FromQuery(Name = "before")] string? before, [FromQuery(Name = "isRead")] bool? isRead, CancellationToken cancellationToken = default)
         {
             string? tokenString = HttpContext.UserTokenString();
             if (tokenString is null)
@@ -474,7 +475,8 @@ namespace DiGi.User.WebAPI.UI.Classes
                 ("nodeId", nodeId?.ToString("D", CultureInfo.InvariantCulture)),
                 ("jobId", jobId?.ToString("D", CultureInfo.InvariantCulture)),
                 ("category", string.IsNullOrWhiteSpace(category) ? null : Uri.EscapeDataString(category)),
-                ("before", string.IsNullOrWhiteSpace(before) ? null : Uri.EscapeDataString(before)));
+                ("before", string.IsNullOrWhiteSpace(before) ? null : Uri.EscapeDataString(before)),
+                ("isRead", isRead is null ? null : isRead.Value ? "true" : "false"));
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Get, requestUri, tokenString, cancellationToken: cancellationToken);
 

@@ -86,7 +86,14 @@
                     <label class="settings-field-label">Workflow or script
                         <select data-role="run-script"></select>
                     </label>
+                    <p data-role="run-description" class="settings-field-hint" hidden></p>
                     <p data-role="run-requirements" class="settings-field-hint" hidden></p>
+                    @* The values of the fields as a file, to keep or to share, and back. *@
+                    <div class="digi-node-run-files">
+                        <button type="button" class="gis-button gis-button-secondary" data-role="run-export">Export settings</button>
+                        <button type="button" class="gis-button gis-button-secondary" data-role="run-import">Import settings</button>
+                        <input type="file" data-role="run-import-file" accept=".json,application/json" hidden />
+                    </div>
                     <div data-role="run-parameters"></div>
                     @* The fallback for a script whose parameters the form cannot show. *@
                     <div data-role="run-json" hidden>
@@ -142,10 +149,18 @@
         <div class="settings-card-head">
             <h2 id="settings-nodes-activity-title" class="settings-title">Activity</h2>
             <div class="settings-card-actions">
+                <button type="button" class="gis-button gis-button-secondary" data-role="read-all">Mark all as read</button>
                 <button type="button" class="gis-button gis-button-secondary" data-role="notifications-open">Notification settings</button>
             </div>
         </div>
-        <div class="settings-fields">
+        <div class="settings-fields digi-node-activity-filters">
+            <label class="settings-field-label">Show
+                <select data-role="filter-read">
+                    <option value="">All messages</option>
+                    <option value="false">Unread only</option>
+                    <option value="true">Read only</option>
+                </select>
+            </label>
             <label class="settings-field-label">Machine
                 <select data-role="filter-node"></select>
             </label>

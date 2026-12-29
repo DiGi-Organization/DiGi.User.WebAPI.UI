@@ -829,6 +829,23 @@
 }
 
 /* --- Forms and filters of the Nodes tab --- */
+/* The four filters of the Activity tab share one row on a computer, two rows of two on a narrow window, one column on a phone. */
+.digi-node-activity-filters {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 601px) {
+    .digi-node-activity-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 861px) {
+    .digi-node-activity-filters {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
 .settings-field-label textarea {
     display: block;
     width: 100%;
@@ -1122,6 +1139,64 @@
 
 .digi-node-setup-notice {
     margin-bottom: 0.75rem;
+}
+
+/* Export and import of the values of the run form. */
+.digi-node-run-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+/* A name with the "?" after it. The row, not the "?", places the text, so it never leaves the field's width. */
+.digi-node-label-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.digi-node-help-button {
+    display: inline-flex;
+    padding: 0.1rem;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-muted, #666);
+    cursor: help;
+}
+
+.digi-node-help-button svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.digi-node-help-text {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.35rem);
+    z-index: 1000;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(22rem, 100%);
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    background: rgba(51, 51, 51, 0.95);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.4;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+}
+
+.digi-node-help-button:hover + .digi-node-help-text,
+.digi-node-help-button:focus-visible + .digi-node-help-text,
+.digi-node-help-open .digi-node-help-text {
+    visibility: visible;
+    opacity: 1;
 }
 
 .digi-node-parameter-marked {
