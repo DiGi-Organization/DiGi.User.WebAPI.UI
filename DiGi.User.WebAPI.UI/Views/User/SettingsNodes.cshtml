@@ -129,6 +129,26 @@
             <h2 id="settings-nodes-jobs-title" class="settings-title">Jobs</h2>
             <p data-role="status" role="status" aria-live="polite" hidden></p>
             <p data-role="job-missing" hidden>The linked job no longer exists.</p>
+            <div class="settings-fields digi-node-jobs-filters">
+                <label class="settings-field-label">Period
+                    <select data-role="filter-run-period">
+                        <option value="today">Today</option>
+                        <option value="day" selected>24 hours</option>
+                        <option value="week">1 week</option>
+                        <option value="all">All jobs</option>
+                    </select>
+                </label>
+                <label class="settings-field-label">Status
+                    <select data-role="filter-run-status">
+                        <option value="">Every status</option>
+                        <option value="active">Running or waiting</option>
+                        <option value="10">Succeeded</option>
+                        <option value="11">Failed</option>
+                        <option value="12">Canceled</option>
+                        <option value="13">Expired</option>
+                    </select>
+                </label>
+            </div>
             @if (!string.IsNullOrEmpty(Model.ResultsMapUrl))
             {
                 @* Where Show on map of a workflow row leads; user.js reads it. *@
@@ -139,6 +159,7 @@
             @* The result of a job is shown by the host's copy of json-tree.js, imported when first needed. *@
             <div data-role="list" class="settings-rows" data-json-tree="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/json-tree.js"))"></div>
             <div class="settings-more">
+                <p class="settings-field-hint" data-role="run-period-note" hidden>Older jobs are hidden. Choose All jobs under Period to see them.</p>
                 <button type="button" class="gis-button gis-button-secondary" data-role="more" hidden>Show more</button>
             </div>
             </div>
