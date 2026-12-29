@@ -284,6 +284,19 @@ public const string NodeWebAPIUri = "https://api.digiproject.uk";
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.PlanRefusalCode'></a>
+
+## Default\.PlanRefusalCode Field
+
+The `Code` of a 403 whose body reaches the page: the account's plan does not include a script that was to be run\.
+
+```csharp
+public const string PlanRefusalCode = "PackageNotInPlan";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.UserAccessTokensUri'></a>
 
 ## Default\.UserAccessTokensUri Field

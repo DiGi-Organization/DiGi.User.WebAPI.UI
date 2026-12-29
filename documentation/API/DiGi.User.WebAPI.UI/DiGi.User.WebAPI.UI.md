@@ -24,7 +24,7 @@ Turns a relayed response into the result a controller of this library answers wi
 
 The upstream status is mirrored rather than reinterpreted: a 500 from the upstream service is a server fault, and answering it as a bad request would blame the caller for it.
 
-Only a successful body is passed on. A failure body carries the upstream service's own diagnostics - a trace identifier and its build number - which are of no use to the page and need not be published to whoever asked.
+Only a successful body is passed on, and the code and sentence of a 403 that says the account's plan does not include a script ([PlanRefusalJson\(this string\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Query.PlanRefusalJson(thisstring) 'DiGi\.User\.WebAPI\.UI\.Query\.PlanRefusalJson\(this string\)')). A failure body otherwise carries the upstream service's own diagnostics - a trace identifier and its build number - which are of no use to the page and need not be published to whoever asked.
 
 A 401 is relayed with the session cookie left alone, deliberately. It means the presented token was not accepted, but not yet that the session is over: the caller is expected to try `user/session/refresh` once (`fetchWithAuth` in `user.js`), and clearing the cookie here would delete the very token that refresh has to present, turning every expiry into an immediate sign-out.
 
@@ -41,7 +41,7 @@ The relayed response\. This value can be null, in which case the upstream answer
 
 #### Returns
 [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-The result to answer with: 503 when nothing was answered, the 200 body as JSON, or the upstream status without a body\.
+The result to answer with: 503 when nothing was answered, the 200 body or a plan refusal as JSON, or the upstream status without a body\.
 
 <a name='DiGi.User.WebAPI.UI.Create'></a>
 
@@ -170,6 +170,29 @@ The response body to read\. This value can be null\.
 #### Returns
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
 The message, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the body carries none\.
+
+<a name='DiGi.User.WebAPI.UI.Query.PlanRefusalJson(thisstring)'></a>
+
+## Query\.PlanRefusalJson\(this string\) Method
+
+Reads the body of a refusal that says the account's plan does not include what was asked for, and rebuilds it with its code and its sentence only\.
+
+This is the one refusal whose body reaches the page: without it the user cannot tell which script is missing or whom to ask. The rest of the upstream body is dropped, as for every other failure.
+
+```csharp
+public static string? PlanRefusalJson(this string? json);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.PlanRefusalJson(thisstring).json'></a>
+
+`json` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The response body to read\. This value can be null\.
+
+#### Returns
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
+The body with `Code` and `Message`, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the body is not such a refusal\.
 
 <a name='DiGi.User.WebAPI.UI.Query.TokenString(thisstring)'></a>
 
