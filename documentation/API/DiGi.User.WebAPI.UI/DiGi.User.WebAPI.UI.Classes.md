@@ -1146,6 +1146,33 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the permissions after the change, or the status it was refused with \(403 when resuming and the session is not fresh\)\.
 
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.PauseWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.PauseWorkflowAsync\(UserNodeWorkflowPauseParameter, CancellationToken\) Method
+
+Pauses one of the signed\-in user's running workflows: what runs ends normally and nothing more is handed out \(18 §5\.5\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> PauseWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter? userNodeWorkflowPauseParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.PauseWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter,System.Threading.CancellationToken).userNodeWorkflowPauseParameter'></a>
+
+`userNodeWorkflowPauseParameter` [UserNodeWorkflowPauseParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeWorkflowPauseParameter')
+
+The identifier of the workflow\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.PauseWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the workflow's state, 400 without an identifier, 409 for a workflow that does not run, or the status the change was refused with\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.PinArtifactAsync(DiGi.User.WebAPI.UI.Classes.UserNodeArtifactPinParameter,System.Threading.CancellationToken)'></a>
 
 ## NodesController\.PinArtifactAsync\(UserNodeArtifactPinParameter, CancellationToken\) Method
@@ -1340,6 +1367,33 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the new job, 400 without an identifier, 409 for a job that has not ended or a disabled script, or the status the run was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ResumeWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.ResumeWorkflowAsync\(UserNodeWorkflowPauseParameter, CancellationToken\) Method
+
+Lets one of the signed\-in user's paused workflows go on \(18 §5\.5\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> ResumeWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter? userNodeWorkflowPauseParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ResumeWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter,System.Threading.CancellationToken).userNodeWorkflowPauseParameter'></a>
+
+`userNodeWorkflowPauseParameter` [UserNodeWorkflowPauseParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeWorkflowPauseParameter')
+
+The identifier of the workflow\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.ResumeWorkflowAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the workflow's state, 400 without an identifier, 409 for a workflow that does not run, or the status the change was refused with\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetAiPermissionsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
 
@@ -3096,6 +3150,34 @@ Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system
 ## UserNodeWorkflowCancelParameter\.Id Property
 
 Gets or sets the identifier of the workflow to cancel\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter'></a>
+
+## UserNodeWorkflowPauseParameter Class
+
+The body the page posts to pause one of the signed\-in user's workflows, or to let it go on\.
+
+Only [Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeWorkflowPauseParameter\.Id') is read: it travels in the upstream path (`POST node/user/workflows/{id}/pause` or `/resume`), and the relayed body is the empty JSON object the upstream routes require the content type of.
+
+```csharp
+public class UserNodeWorkflowPauseParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeWorkflowPauseParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowPauseParameter.Id'></a>
+
+## UserNodeWorkflowPauseParameter\.Id Property
+
+Gets or sets the identifier of the workflow\.
 
 ```csharp
 public System.Nullable<System.Guid> Id { get; set; }

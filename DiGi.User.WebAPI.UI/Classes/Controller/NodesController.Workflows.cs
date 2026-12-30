@@ -189,6 +189,76 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
+        /// Pauses one of the signed-in user's running workflows: what runs ends normally and nothing more is handed out (18 §5.5).
+        /// </summary>
+        /// <param name="userNodeWorkflowPauseParameter">The identifier of the workflow.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the workflow's state, 400 without an identifier, 409 for a workflow that does not run, or the status the change was refused with.</returns>
+        [HttpPost("workflows/pause", Name = $"{nameof(NodesController)}_{nameof(PauseWorkflowAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> PauseWorkflowAsync([FromBody] UserNodeWorkflowPauseParameter? userNodeWorkflowPauseParameter, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (userNodeWorkflowPauseParameter?.Id is not Guid id || id == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = Constants.Default.NodeUserWorkflowsUri + "/" + id.ToString("D", CultureInfo.InvariantCulture) + "/pause";
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, requestUri, tokenString, new JsonObject(), cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
+        /// Lets one of the signed-in user's paused workflows go on (18 §5.5).
+        /// </summary>
+        /// <param name="userNodeWorkflowPauseParameter">The identifier of the workflow.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the workflow's state, 400 without an identifier, 409 for a workflow that does not run, or the status the change was refused with.</returns>
+        [HttpPost("workflows/resume", Name = $"{nameof(NodesController)}_{nameof(ResumeWorkflowAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> ResumeWorkflowAsync([FromBody] UserNodeWorkflowPauseParameter? userNodeWorkflowPauseParameter, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (userNodeWorkflowPauseParameter?.Id is not Guid id || id == Guid.Empty)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            string requestUri = Constants.Default.NodeUserWorkflowsUri + "/" + id.ToString("D", CultureInfo.InvariantCulture) + "/resume";
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, requestUri, tokenString, new JsonObject(), cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
         /// Downloads an artifact of the signed-in user (18 §4).
         /// <para>The file is passed on as it arrives, never held in memory, and always as an attachment with <c>X-Content-Type-Options: nosniff</c>, so a result a machine made is saved and never runs as a page of the site. Only the file name is taken from the upstream's headers, unless the page names the file: a list of objects has no name of its own, and the save window then shows the name the list of result files does.</para>
         /// </summary>

@@ -273,7 +273,7 @@ public const string NodeUserSetupsUri = "https://api.digiproject.uk/node/user/se
 
 ## Default\.NodeUserWorkflowsUri Field
 
-The address of the DiGi Node service's workflow routes of the signed\-in user: GET `definitions` lists what can be started, POST starts one, GET lists them, GET `{id}` reads one, POST `{id}/cancel` cancels one\.
+The address of the DiGi Node service's workflow routes of the signed\-in user: GET `definitions` lists what can be started, POST starts one, GET lists them, GET `{id}` reads one, POST `{id}/cancel` cancels one, POST `{id}/pause` and `{id}/resume` pause one and let it go on\.
 
 ```csharp
 public const string NodeUserWorkflowsUri = "https://api.digiproject.uk/node/user/workflows";

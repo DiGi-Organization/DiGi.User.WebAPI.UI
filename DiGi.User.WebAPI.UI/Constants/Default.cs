@@ -132,7 +132,7 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string NodeUserPackagesUri = NodeWebAPIUri + "/node/user/packages";
 
         /// <summary>
-        /// The address of the DiGi Node service's workflow routes of the signed-in user: GET <c>definitions</c> lists what can be started, POST starts one, GET lists them, GET <c>{id}</c> reads one, POST <c>{id}/cancel</c> cancels one.
+        /// The address of the DiGi Node service's workflow routes of the signed-in user: GET <c>definitions</c> lists what can be started, POST starts one, GET lists them, GET <c>{id}</c> reads one, POST <c>{id}/cancel</c> cancels one, POST <c>{id}/pause</c> and <c>{id}/resume</c> pause one and let it go on.
         /// </summary>
         public const string NodeUserWorkflowsUri = NodeWebAPIUri + "/node/user/workflows";
 
