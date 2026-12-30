@@ -8,12 +8,14 @@
     // The access-token card moved here from the GIS host's Settings.cshtml (D50): the data-role hooks and the
     // digiUser.setupAccessTokens('<section id>') call are unchanged, so wwwroot/js/user.js needs no change either.
     // The page is split into tabs like the Nodes page: AI models, AI permissions and Access tokens.
-    ViewData["Title"] = "Settings";
+    ViewData["Title"] = "Integrations";
     ViewData["Description"] = "Manage the AI models and the personal access tokens of your DigiProject account.";
     ViewData["Robots"] = "noindex, nofollow";
 }
 
-@await Html.PartialAsync("_SettingsTabs", "Integrations")
+@* The styles of the settings pages; no host layout has a section for them. Between the pages leads the Profile menu
+   (Views/Shared/_SettingsMenu.cshtml). *@
+<link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
 
 <div class="settings-panel">
     @* The tabs inside this page, the same segmented bar as the Nodes page: digiUser.setupNodeTabs reads any page's bar

@@ -1,4 +1,4 @@
-<!-- Razor class library (D50): ships the shared settings views (Views/User/Settings*), the tab bar partial and the
+<!-- Razor class library (D50): ships the shared settings views (Views/User/Settings*), their menu partial and the
      settings styles for every host. A host may override a view by placing its own at the same path. -->
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 

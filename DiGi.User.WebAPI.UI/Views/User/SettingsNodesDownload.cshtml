@@ -1,12 +1,14 @@
 @{
     // Rendered by UserController.SettingsNodesDownload of DiGi.User.WebAPI.UI, which sends a visitor with no session to
     // /login first. The version, size and checksum come from user/nodes/release (10 §7); none of them is typed here.
-    ViewData["Title"] = "Settings";
+    ViewData["Title"] = "Download DiGi Node";
     ViewData["Description"] = "Download DiGi Node and run DiGi calculations on your own computer.";
     ViewData["Robots"] = "noindex, nofollow";
 }
 
-@await Html.PartialAsync("_SettingsTabs", "Nodes")
+@* The styles of the settings pages; no host layout has a section for them. Between the pages leads the Profile menu
+   (Views/Shared/_SettingsMenu.cshtml). *@
+<link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
 
 <div class="settings-panel">
     <section id="settings-nodes-download" class="settings-card" aria-labelledby="settings-nodes-download-title">

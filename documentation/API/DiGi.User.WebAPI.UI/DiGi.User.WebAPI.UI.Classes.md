@@ -56,7 +56,7 @@ Every POST action accepts `application/json` only, answering 415 otherwise: an H
 
 The upstream request is built here: no header of the browser reaches it, `X-DiGi-Subject` and `X-DiGi-Client-IP` included. The body property names are the upstream's own wire names (`IsDefault`, `UserCode`, `PackageId`, ...), serialized under their declared names with `JsonSerializerOptions.Default` - never the camelCase rename of `JsonSerializerDefaults.Web` - and the upstream keeps only the members its contract declares.
 
-Answers follow `Convert.ToActionResult`: a 200 body is passed through, every other status is mirrored without a body (but for a plan refusal, which keeps its code and sentence), and an upstream that answers nothing at all is 503. The one exception is a downloaded artifact, which is streamed, always as an attachment with `X-Content-Type-Options: nosniff`. The session cookie is never touched, and no GET route changes anything.
+Answers follow `Convert.ToActionResult`: a 200 body is passed through, every other status is mirrored without a body (but for a plan refusal, which keeps its code and sentence), and an upstream that answers nothing at all is 503. The exceptions are a downloaded artifact and the zip of a workflow's result files, which are streamed, always as an attachment with `X-Content-Type-Options: nosniff`. The session cookie is never touched, and no GET route changes anything.
 
 TODO [NodeRelayDeployment]: the deployed api.digiproject.uk does not carry DiGi.Node.WebAPI yet - every `node/` route answers 404 until it is deployed. Remove this marker once `GET node/releases/current` answers there (the deployment is tracked as the follow-up production run of DiGi-Organization/DiGi.User.WebAPI.UI#4).
 
@@ -444,26 +444,32 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the permissions, or the status the read was refused with\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,System.Threading.CancellationToken)'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,string,System.Threading.CancellationToken)'></a>
 
-## NodesController\.GetArtifactAsync\(string, CancellationToken\) Method
+## NodesController\.GetArtifactAsync\(string, string, CancellationToken\) Method
 
 Downloads an artifact of the signed\-in user \(18 §4\)\.
 
-The file is passed on as it arrives, never held in memory, and always as an attachment with `X-Content-Type-Options: nosniff`, so a result a machine made is saved and never runs as a page of the site. Only the file name is taken from the upstream's headers.
+The file is passed on as it arrives, never held in memory, and always as an attachment with `X-Content-Type-Options: nosniff`, so a result a machine made is saved and never runs as a page of the site. Only the file name is taken from the upstream's headers, unless the page names the file: a list of objects has no name of its own, and the save window then shows the name the list of result files does.
 
 ```csharp
-public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetArtifactAsync(string? sha256, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetArtifactAsync(string? sha256, string? name=null, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
 #### Parameters
 
-<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,System.Threading.CancellationToken).sha256'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,string,System.Threading.CancellationToken).sha256'></a>
 
 `sha256` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 The identifier of the artifact: 64 hexadecimal digits\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,System.Threading.CancellationToken).cancellationToken'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,string,System.Threading.CancellationToken).name'></a>
+
+`name` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The name to save the file under, without the `.gz` it always gets; left out, the upstream's\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetArtifactAsync(string,string,System.Threading.CancellationToken).cancellationToken'></a>
 
 `cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
 
@@ -471,7 +477,7 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the file, 400 for another identifier, or the status the download was refused with\.
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the file, 400 for another identifier or a name that is no file name, or the status the download was refused with\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetAsync(System.Threading.CancellationToken)'></a>
 
@@ -522,6 +528,35 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the matching areas, 401 without a session, 400 without a text, or the status the search was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetCountiesByIdsAsync(int[],System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetCountiesByIdsAsync\(int\[\], CancellationToken\) Method
+
+Names the counties of a run by their identifiers, for its parameters in the details \(10 §2\.3\)\.
+
+The service's route is anonymous, so no session token is sent to it; the session is still asked for, so this host is not an open proxy.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetCountiesByIdsAsync(int[]? ids, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetCountiesByIdsAsync(int[],System.Threading.CancellationToken).ids'></a>
+
+`ids` [System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[\[\]](https://learn.microsoft.com/en-us/dotnet/api/system.array 'System\.Array')
+
+The identifiers, at most 200\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetCountiesByIdsAsync(int[],System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the areas, 401 without a session, 400 without an identifier or with too many, or the status the read was refused with\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetDownloadAsync(System.Threading.CancellationToken)'></a>
 
@@ -1021,6 +1056,35 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the values, 400 without an identifier, 404 for a workflow that is not the caller's, or the status the read was refused with\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowResultsAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken)'></a>
+
+## NodesController\.GetWorkflowResultsAsync\(Nullable\<Guid\>, CancellationToken\) Method
+
+Downloads every result file of one of the signed\-in user's workflows as a single zip \(10 §2\.3\)\.
+
+The files are read from the service one after another and written into the answer as they arrive, unpacked from their gzip, so neither memory nor the disk of this host holds them. A file whose time has passed is left out; one that the service no longer has is named in `not-included.txt`. Any other failure breaks the connection off, so the browser reports a failed download instead of keeping an incomplete zip.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetWorkflowResultsAsync(System.Nullable<System.Guid> id, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowResultsAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).id'></a>
+
+`id` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The workflow\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowResultsAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') once the zip is written, 400 without an identifier, 404 for a workflow without a file to download, or the status the read was refused with\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.GetWorkflowsAsync(System.Nullable_int_,System.Nullable_int_,System.Threading.CancellationToken)'></a>
 
@@ -1547,7 +1611,7 @@ Every POST action accepts `application/json` only, answering 415 otherwise: an H
 
 [Microsoft\.AspNetCore\.Mvc\.ConsumesAttribute](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.consumesattribute 'Microsoft\.AspNetCore\.Mvc\.ConsumesAttribute') alone is not enough: it lets a request with no `Content-Type` through, and a body-less `no-cors` POST from a sibling subdomain is same-site, so it carries the Lax cookie. Every POST action therefore also requires the JSON content type itself.
 
-The host supplies the sign-in view, `Views/User/Login.cshtml`, in its own layout. The settings views (`Views/User/SettingsAccount`, `SettingsIntegrations`, `SettingsNodes`, `SettingsNodesDownload` and the tab bar `_SettingsTabs`) are shipped by this library; a host may override one by placing its own at the same path, and lists the tabs it offers in [SettingsTabs](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.SettingsTabs 'DiGi\.User\.WebAPI\.UI\.Classes\.UserWebAPIUIOptions\.SettingsTabs') (D50).
+The host supplies the sign-in view, `Views/User/Login.cshtml`, in its own layout. The settings views (`Views/User/SettingsAccount`, `SettingsIntegrations`, `SettingsNodes`, `SettingsNodesDownload`) and their entries for the Profile menu of a layout, `Views/Shared/_SettingsMenu`, are shipped by this library; a host may override one by placing its own at the same path, and lists the tabs it offers in [SettingsTabs](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.SettingsTabs 'DiGi\.User\.WebAPI\.UI\.Classes\.UserWebAPIUIOptions\.SettingsTabs') (D50).
 
 ```csharp
 public class UserController : Microsoft.AspNetCore.Mvc.Controller
@@ -3244,7 +3308,7 @@ Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system
 
 ## UserWebAPIUIOptions\.ResultsMapUrl Property
 
-Gets or sets the address of the results map page of a workflow, which \<b\>Show on map\</b\> of the Nodes tab opens with `?id=`: a path of this host \(`~/nodes/map`\) or the full address of the host that has the page\. A host that sets nothing shows no such button\.
+Gets or sets the address of the results map page of a workflow, which \<b\>Show on map\</b\> of the Nodes tab opens with `?id=`: a path of this host \(`~/nodes/map`\) or the full address of the host that has the page\. A host that sets nothing shows no such entry\.
 
 ```csharp
 public string? ResultsMapUrl { get; set; }
@@ -3257,7 +3321,7 @@ public string? ResultsMapUrl { get; set; }
 
 ## UserWebAPIUIOptions\.SettingsTabs Property
 
-Gets or sets the settings tabs this host offers: the keys of [SettingsTab](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.SettingsTab 'DiGi\.User\.WebAPI\.UI\.Constants\.SettingsTab')\. A tab that is not listed answers 404 and is missing from the tab bar; a host that sets nothing offers all three, so it behaves as it did before the tabs existed\.
+Gets or sets the settings tabs this host offers: the keys of [SettingsTab](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.SettingsTab 'DiGi\.User\.WebAPI\.UI\.Constants\.SettingsTab')\. A tab that is not listed answers 404 and is missing from the Profile menu \(`_SettingsMenu`\); a host that sets nothing offers all three, so it behaves as it did before the tabs existed\.
 
 ```csharp
 public string[] SettingsTabs { get; set; }

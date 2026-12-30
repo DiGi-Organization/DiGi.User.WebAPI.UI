@@ -1,0 +1,32 @@
+@using DiGi.User.WebAPI.UI.Classes
+@using DiGi.User.WebAPI.UI.Constants
+@inject Microsoft.Extensions.Options.IOptions<UserWebAPIUIOptions> UserWebAPIUIOptions
+
+@* The settings pages in the Profile menu of the site header (D50): one link per tab this host lists in
+   UserWebAPIUIOptions.SettingsTabs, with aria-current="page" on the page shown. A host's layout renders it with one line,
+   above Log out:
+   @await Html.PartialAsync("_SettingsMenu")
+   It is in Views/Shared so a layout finds it from every controller, and wears the menu's own link class. The links are
+   the only way between the settings pages: the pages themselves carry no bar. *@
+@{
+    string currentPath = Context.Request.Path.Value ?? string.Empty;
+}
+@foreach (string settingsTab in UserWebAPIUIOptions.Value.SettingsTabs)
+{
+    string path = settingsTab switch
+    {
+        SettingsTab.Account => "/settings/account",
+        SettingsTab.Integrations => "/settings/integrations",
+        SettingsTab.Nodes => "/settings/nodes",
+        _ => string.Empty
+    };
+
+    @* A key this host invented has no route, so it is not a link. *@
+    if (path.Length == 0)
+    {
+        continue;
+    }
+
+    bool current = currentPath.Equals(path, StringComparison.OrdinalIgnoreCase) || currentPath.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
+    <a href="@Url.Content("~" + path)" class="gis-nav-link@(current ? " active" : null)" aria-current="@(current ? "page" : null)">@settingsTab</a>
+}

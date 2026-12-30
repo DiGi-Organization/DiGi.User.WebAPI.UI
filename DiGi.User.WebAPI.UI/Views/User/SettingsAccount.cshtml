@@ -1,11 +1,13 @@
 @{
     // Rendered by UserController.SettingsAccount of DiGi.User.WebAPI.UI, which sends a visitor with no session to /login first.
-    ViewData["Title"] = "Settings";
+    ViewData["Title"] = "Account";
     ViewData["Description"] = "Change the settings of your DigiProject account.";
     ViewData["Robots"] = "noindex, nofollow";
 }
 
-@await Html.PartialAsync("_SettingsTabs", "Account")
+@* The styles of the settings pages; no host layout has a section for them. Between the pages leads the Profile menu
+   (Views/Shared/_SettingsMenu.cshtml). *@
+<link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
 
 <div class="settings-panel">
     <section class="settings-card settings-hero-card" aria-labelledby="settings-account-title">

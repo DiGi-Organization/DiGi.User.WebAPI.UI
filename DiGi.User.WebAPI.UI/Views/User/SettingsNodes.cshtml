@@ -4,12 +4,14 @@
     // Rendered by UserController.SettingsNodes, or by SettingsNodesPair with SettingsNodesModel.Pairing set - the page the
     // tray's pairing link opens. The data-role hooks are what the digiUser.setupNode... functions of wwwroot/js/user.js
     // read; the rows inside the lists are built there.
-    ViewData["Title"] = "Settings";
+    ViewData["Title"] = "Nodes";
     ViewData["Description"] = "Run DiGi calculations on your own machines from your DigiProject account.";
     ViewData["Robots"] = "noindex, nofollow";
 }
 
-@await Html.PartialAsync("_SettingsTabs", "Nodes")
+@* The styles of the settings pages; no host layout has a section for them. Between the pages leads the Profile menu
+   (Views/Shared/_SettingsMenu.cshtml). *@
+<link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
 
 <div class="settings-panel digi-node-panel">
     @* The tabs inside this page: digiUser.setupNodeTabs shows the panel each link names. The panels stay in one page,
@@ -90,8 +92,8 @@
                     <p data-role="run-requirements" class="settings-field-hint" hidden></p>
                     @* The values of the fields as a file, to keep or to share, and back. *@
                     <div class="digi-node-run-files">
-                        <button type="button" class="gis-button gis-button-secondary" data-role="run-export">Export settings</button>
-                        <button type="button" class="gis-button gis-button-secondary" data-role="run-import">Import settings</button>
+                        <button type="button" class="gis-button gis-button-secondary" data-role="run-export" title="Save the settings of the form as a file">Export</button>
+                        <button type="button" class="gis-button gis-button-secondary" data-role="run-import" title="Fill the form from a settings file">Import</button>
                         <input type="file" data-role="run-import-file" accept=".json,application/json" hidden />
                     </div>
                     <div data-role="run-parameters"></div>
@@ -109,7 +111,7 @@
                     <div data-role="run-estimate" class="digi-node-estimate" role="status" aria-live="polite" hidden></div>
                     <div class="settings-actions digi-node-run-foot">
                         <div data-role="run-save" class="digi-node-run-save"></div>
-                        <button type="button" class="gis-button gis-button-secondary" data-role="run-trial" hidden>Try a few tiles first</button>
+                        <button type="button" class="gis-button gis-button-secondary" data-role="run-trial" hidden>Try</button>
                         <button type="button" class="gis-button" data-role="run-submit">Run</button>
                         <p data-role="run-reason" class="digi-node-reason" hidden></p>
                     </div>
@@ -119,7 +121,7 @@
 
             <section id="settings-nodes-setups" class="settings-card" aria-labelledby="settings-nodes-setups-title">
                 <h2 id="settings-nodes-setups-title" class="settings-title">Saved setups</h2>
-                <p data-role="setups-empty" class="settings-empty" hidden>No saved setups. Press Save as setup on the run form or in the details of a finished run.</p>
+                <p data-role="setups-empty" class="settings-empty" hidden>No saved setups. Press Save on the run form, or Save as setup in the menu of a finished run.</p>
                 <div data-role="setups" class="settings-rows"></div>
             </section>
 
@@ -151,7 +153,7 @@
             </div>
             @if (!string.IsNullOrEmpty(Model.ResultsMapUrl))
             {
-                @* Where Show on map of a workflow row leads; user.js reads it. *@
+                @* Where Show on map in the menu of a workflow row leads; user.js reads it. *@
                 <span data-role="results-map" data-url="@Url.Content(Model.ResultsMapUrl)" hidden></span>
             }
             <p data-role="empty" class="settings-empty" hidden>No jobs yet.</p>

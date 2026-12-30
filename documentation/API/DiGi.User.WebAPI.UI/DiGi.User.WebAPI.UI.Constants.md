@@ -16,6 +16,19 @@ public static class Default
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Default
 ### Fields
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.AdministrativeAreal2DReferencesByIdsUri'></a>
+
+## Default\.AdministrativeAreal2DReferencesByIdsUri Field
+
+The areas of the GIS service by their identifiers, without geometry, which names the counties in the parameters of a run\. A POST with the identifiers as a JSON array\.
+
+```csharp
+public const string AdministrativeAreal2DReferencesByIdsUri = "https://api.digiproject.uk/gis/administrativeareal2D/administrativeareal2Dreferencesbyids";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.AdministrativeAreal2DReferencesByNameUri'></a>
 
 ## Default\.AdministrativeAreal2DReferencesByNameUri Field

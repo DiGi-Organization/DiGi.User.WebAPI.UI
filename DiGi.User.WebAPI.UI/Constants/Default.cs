@@ -175,5 +175,10 @@ namespace DiGi.User.WebAPI.UI.Constants
         /// The name search of the administrative areas of the GIS service, which the county picker of the run form reads. It answers every area type whose name holds the text, each county part with its own identifier. The full list of counties is never read: it carries the geometry, over 200 MB.
         /// </summary>
         public const string AdministrativeAreal2DReferencesByNameUri = NodeWebAPIUri + "/gis/administrativeareal2D/referencesbyname";
+
+        /// <summary>
+        /// The areas of the GIS service by their identifiers, without geometry, which names the counties in the parameters of a run. A POST with the identifiers as a JSON array.
+        /// </summary>
+        public const string AdministrativeAreal2DReferencesByIdsUri = NodeWebAPIUri + "/gis/administrativeareal2D/administrativeareal2Dreferencesbyids";
     }
 }

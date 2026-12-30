@@ -190,13 +190,14 @@ namespace DiGi.User.WebAPI.UI.Classes
 
         /// <summary>
         /// Downloads an artifact of the signed-in user (18 §4).
-        /// <para>The file is passed on as it arrives, never held in memory, and always as an attachment with <c>X-Content-Type-Options: nosniff</c>, so a result a machine made is saved and never runs as a page of the site. Only the file name is taken from the upstream's headers.</para>
+        /// <para>The file is passed on as it arrives, never held in memory, and always as an attachment with <c>X-Content-Type-Options: nosniff</c>, so a result a machine made is saved and never runs as a page of the site. Only the file name is taken from the upstream's headers, unless the page names the file: a list of objects has no name of its own, and the save window then shows the name the list of result files does.</para>
         /// </summary>
         /// <param name="sha256">The identifier of the artifact: 64 hexadecimal digits.</param>
+        /// <param name="name">The name to save the file under, without the <c>.gz</c> it always gets; left out, the upstream's.</param>
         /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
-        /// <returns>An <see cref="IActionResult"/> holding the file, 400 for another identifier, or the status the download was refused with.</returns>
+        /// <returns>An <see cref="IActionResult"/> holding the file, 400 for another identifier or a name that is no file name, or the status the download was refused with.</returns>
         [HttpGet("artifacts", Name = $"{nameof(NodesController)}_{nameof(GetArtifactAsync)}")]
-        public async Task<IActionResult> GetArtifactAsync([FromQuery(Name = "sha256")] string? sha256, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetArtifactAsync([FromQuery(Name = "sha256")] string? sha256, [FromQuery(Name = "name")] string? name = null, CancellationToken cancellationToken = default)
         {
             string? tokenString = HttpContext.UserTokenString();
             if (tokenString is null)
@@ -204,7 +205,7 @@ namespace DiGi.User.WebAPI.UI.Classes
                 return Unauthorized();
             }
 
-            if (!IsSha256(sha256))
+            if (!IsSha256(sha256) || (name is not null && (string.IsNullOrWhiteSpace(name) || name.Length > 255 || Query.ResultFileName(null, null, null, name) != name)))
             {
                 return BadRequest();
             }
@@ -233,7 +234,7 @@ namespace DiGi.User.WebAPI.UI.Classes
             }
 
             ContentDispositionHeaderValue? contentDispositionHeaderValue = httpResponseMessage.Content.Headers.ContentDisposition;
-            string? fileName = contentDispositionHeaderValue?.FileNameStar ?? contentDispositionHeaderValue?.FileName?.Trim('"');
+            string? fileName = name is not null ? name + ".gz" : contentDispositionHeaderValue?.FileNameStar ?? contentDispositionHeaderValue?.FileName?.Trim('"');
 
             Response.Headers.CacheControl = "private, no-cache";
             Response.Headers.XContentTypeOptions = "nosniff";

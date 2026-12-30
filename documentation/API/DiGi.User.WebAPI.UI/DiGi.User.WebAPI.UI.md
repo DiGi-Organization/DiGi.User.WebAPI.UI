@@ -194,6 +194,47 @@ The response body to read\. This value can be null\.
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
 The body with `Code` and `Message`, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the body is not such a refusal\.
 
+<a name='DiGi.User.WebAPI.UI.Query.ResultFileName(string,string,string,string)'></a>
+
+## Query\.ResultFileName\(string, string, string, string\) Method
+
+Names a result file of a workflow, the way the Nodes tab lists it: the file name the script gave it, or for a list of objects, which has none, the workflow, the output and the start of the identifier\.
+
+`nodeResultFileName` of `wwwroot/js/user.js` follows the same rule, so a file is called the same in the list, in the save window and in the zip.
+
+```csharp
+public static string ResultFileName(string? workflowName, string? outputName, string? sha256, string? fileName=null);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.ResultFileName(string,string,string,string).workflowName'></a>
+
+`workflowName` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The name of the workflow\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.ResultFileName(string,string,string,string).outputName'></a>
+
+`outputName` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The name of the output\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.ResultFileName(string,string,string,string).sha256'></a>
+
+`sha256` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The identifier of the artifact\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.ResultFileName(string,string,string,string).fileName'></a>
+
+`fileName` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The file name of an artifact that is a file, or null for a list of objects\.
+
+#### Returns
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
+The name, without the `.gz` of the stored file and with no character a file name may not hold\.
+
 <a name='DiGi.User.WebAPI.UI.Query.TokenString(thisstring)'></a>
 
 ## Query\.TokenString\(this string\) Method
