@@ -288,8 +288,6 @@ public const string NodeUserWorkflowsUri = "https://api.digiproject.uk/node/user
 
 Base URI of the DiGi Node service \(DiGi\.Node\.WebAPI\) the node relay routes ask, on the same edge host under the `node` prefix\.
 
-TODO [NodeRelayDeployment]: the deployed api.digiproject.uk does not carry DiGi.Node.WebAPI yet - every `node/` route answers 404 until it is deployed. Remove this marker once `GET node/releases/current` answers there (the deployment is tracked as the follow-up production run of DiGi-Organization/DiGi.User.WebAPI.UI#4).
-
 ```csharp
 public const string NodeWebAPIUri = "https://api.digiproject.uk";
 ```

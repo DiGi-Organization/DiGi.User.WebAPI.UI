@@ -58,8 +58,6 @@ The upstream request is built here: no header of the browser reaches it, `X-DiGi
 
 Answers follow `Convert.ToActionResult`: a 200 body is passed through, every other status is mirrored without a body (but for a plan refusal, which keeps its code and sentence), and an upstream that answers nothing at all is 503. The exceptions are a downloaded artifact and the zip of a workflow's result files, which are streamed, always as an attachment with `X-Content-Type-Options: nosniff`. The session cookie is never touched, and no GET route changes anything.
 
-TODO [NodeRelayDeployment]: the deployed api.digiproject.uk does not carry DiGi.Node.WebAPI yet - every `node/` route answers 404 until it is deployed. Remove this marker once `GET node/releases/current` answers there (the deployment is tracked as the follow-up production run of DiGi-Organization/DiGi.User.WebAPI.UI#4).
-
 ```csharp
 public class NodesController : Microsoft.AspNetCore.Mvc.Controller
 ```
