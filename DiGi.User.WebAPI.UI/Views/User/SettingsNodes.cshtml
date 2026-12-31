@@ -112,8 +112,10 @@
                     <ul data-role="run-fit" class="digi-node-fit-list"></ul>
                     @* Shown for a workflow that can be repeated: each run takes the next part of its work. *@
                     <div data-role="run-repeat-field" hidden>
-                        <label class="digi-ai-check"><input type="checkbox" data-role="run-repeat" aria-describedby="run-repeat-hint" /> Repeat until nothing is left</label>
-                        <p id="run-repeat-hint" class="settings-field-hint digi-node-run-repeat-hint">The next run starts by itself when one ends. You can pause or cancel at any time under Jobs.</p>
+                        @* user.js puts the "?" with what repeating does after the label. *@
+                        <div class="digi-node-label-row">
+                            <label class="digi-ai-check"><input type="checkbox" data-role="run-repeat" /> Repeat until nothing is left</label>
+                        </div>
                     </div>
                     <div data-role="run-estimate" class="digi-node-estimate" role="status" aria-live="polite" hidden></div>
                     <div class="settings-actions digi-node-run-foot">
