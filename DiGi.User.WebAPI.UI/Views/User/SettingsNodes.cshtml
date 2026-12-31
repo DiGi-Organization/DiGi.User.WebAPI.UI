@@ -91,9 +91,9 @@
                     </label>
                     <p data-role="run-description" class="settings-field-hint" hidden></p>
                     <p data-role="run-requirements" class="settings-field-hint" hidden></p>
-                    @* The values of the fields as a file, to keep or to share, and back. *@
+                    @* Fills the form: from a saved setup, or from a settings file that Export wrote. *@
                     <div class="digi-node-run-files">
-                        <button type="button" class="gis-button gis-button-secondary" data-role="run-export" title="Save the settings of the form as a file">Export</button>
+                        <button type="button" class="gis-button gis-button-secondary" data-role="run-load" title="Fill the form from a saved setup" aria-haspopup="dialog">Load</button>
                         <button type="button" class="gis-button gis-button-secondary" data-role="run-import" title="Fill the form from a settings file">Import</button>
                         <input type="file" data-role="run-import-file" accept=".json,application/json" hidden />
                     </div>
@@ -113,6 +113,7 @@
                     <div data-role="run-estimate" class="digi-node-estimate" role="status" aria-live="polite" hidden></div>
                     <div class="settings-actions digi-node-run-foot">
                         <div data-role="run-save" class="digi-node-run-save"></div>
+                        <button type="button" class="gis-button gis-button-secondary digi-node-run-export" data-role="run-export" title="Save the settings of the form as a file">Export</button>
                         <button type="button" class="gis-button gis-button-secondary" data-role="run-trial" hidden>Try</button>
                         <button type="button" class="gis-button" data-role="run-submit">Run</button>
                         <p data-role="run-reason" class="digi-node-reason" hidden></p>
@@ -121,12 +122,12 @@
                 </div>
             </section>
 
-            <section id="settings-nodes-setups" class="settings-card" aria-labelledby="settings-nodes-setups-title">
-                <h2 id="settings-nodes-setups-title" class="settings-title">Saved setups</h2>
-                <p data-role="setups-empty" class="settings-empty" hidden>No saved setups. Press Save on the run form, or Save as setup in the menu of a finished run.</p>
+            @* The saved setups; user.js shows this in the dialog that Load opens and puts it back when that closes. *@
+            <div data-role="setups-panel" hidden>
+                <div data-role="setups-message" role="alert" hidden></div>
+                <p data-role="setups-empty" class="settings-empty" hidden>No saved setups. Press Save on the run form, or choose Save as setup in the menu of a finished run.</p>
                 <div data-role="setups" class="settings-rows"></div>
-            </section>
-
+            </div>
         </div>
 
         <section id="jobs" class="settings-card digi-node-fill" aria-labelledby="settings-nodes-jobs-title" hidden>
