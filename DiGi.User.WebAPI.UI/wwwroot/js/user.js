@@ -1077,7 +1077,8 @@ const digiUser = (function () {
         9: 'Paused',
         10: 'Busy, connection delayed',
         11: 'Busy',
-        12: 'Available'
+        12: 'Available',
+        13: 'Checking security'
     };
 
     // The labels of the busy reason (the server's NodeBusyReason Description values), shown with Busy.
