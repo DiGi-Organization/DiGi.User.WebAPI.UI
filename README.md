@@ -34,9 +34,11 @@ The sign-in relay any DiGi web host can add: the browser side of [DiGi.User.WebA
   except with `fresh`.
 - **When a session ends in the browser**, `user.js` leaves a page marked `data-digi-session="required"` for `/login`, and
   returns to the same address and tab after signing in. A public page, or one with unsaved work, stays and shows a
-  notice. Other tabs follow. Logging out goes to `/login`; if it fails, the page says that the visitor is still logged in.
+  notice. Other tabs follow. After an absence - also a computer that slept - an expired session is checked at the first
+  touch, when the network returns, or within ten seconds; a private page without unsaved work is hidden until the
+  service has answered. Logging out goes to `/login`; if it fails, the page says that the visitor is still logged in.
 
-What a host supplies for this:
+What a host supplies for this (the rules, the reasons and the required checks: `Coding - Web Sessions.md` in DiGi.Maintenance):
 
 | Where | What |
 |---|---|
@@ -48,6 +50,7 @@ What a host supplies for this:
 | Own forms | `digiUser.registerUnsavedWork(callback)`, the callback answering true while something is unsaved |
 | Own saves made with one click | `digiUser.saveWithAuth`: the page stays, and the request is sent again after signing in again |
 | Own messages about a 401 | `digiUser.writeMessage` with `digiUser.sessionRefusedText`: adds a sign-in link, and stays silent when the session ended |
+| Own answers about the visitor | `Cache-Control: no-store`, or Back shows them after a log out |
 | Own requests | `digiUser.fetchWithAuth`; on `digi:signed-out` and `digi:signed-in` stop and resume own polling |
 
 This is a library for UI hosts (DiGi.WebAPI.UI, DiGi.GIS.WebAPI.UI). It is never deployed as a
