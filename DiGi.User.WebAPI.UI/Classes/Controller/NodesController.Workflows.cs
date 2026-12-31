@@ -126,7 +126,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
         /// <summary>
         /// Starts a workflow (18 §5).
-        /// <para>The body is forwarded as the page sent it - the upstream's <c>NodeWorkflowCreateRequest</c> members (<c>Name</c>, <c>Version</c>, <c>ParametersJson</c>, <c>Target</c>, <c>NodeId</c>, <c>RequestId</c>) - and the upstream keeps only those it knows. A repeated <c>RequestId</c> answers the workflow it already started.</para>
+        /// <para>The body is forwarded as the page sent it - the upstream's <c>NodeWorkflowCreateRequest</c> members (<c>Name</c>, <c>Version</c>, <c>ParametersJson</c>, <c>Target</c>, <c>NodeId</c>, <c>RequestId</c>, <c>Repeat</c>) - and the upstream keeps only those it knows. A repeated <c>RequestId</c> answers the workflow it already started.</para>
         /// </summary>
         /// <param name="jsonObject">The body: the workflow, its parameters as text, the machine selection and the request identifier.</param>
         /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>

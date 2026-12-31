@@ -110,6 +110,11 @@
                         <select data-role="run-machine"></select>
                     </label>
                     <ul data-role="run-fit" class="digi-node-fit-list"></ul>
+                    @* Shown for a workflow that can be repeated: each run takes the next part of its work. *@
+                    <div data-role="run-repeat-field" hidden>
+                        <label class="digi-ai-check"><input type="checkbox" data-role="run-repeat" aria-describedby="run-repeat-hint" /> Repeat until nothing is left</label>
+                        <p id="run-repeat-hint" class="settings-field-hint digi-node-run-repeat-hint">The next run starts by itself when one ends. You can pause or cancel at any time under Jobs.</p>
+                    </div>
                     <div data-role="run-estimate" class="digi-node-estimate" role="status" aria-live="polite" hidden></div>
                     <div class="settings-actions digi-node-run-foot">
                         <div data-role="run-save" class="digi-node-run-save"></div>
@@ -161,6 +166,8 @@
             }
             <p data-role="empty" class="settings-empty" hidden>No jobs yet.</p>
             <div class="digi-node-scroll">
+            @* The repeated runs that go on, and those that ended in the last day. *@
+            <div data-role="series" class="settings-rows digi-node-series" hidden></div>
             @* The result of a job is shown by the host's copy of json-tree.js, imported when first needed. *@
             <div data-role="list" class="settings-rows" data-json-tree="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/json-tree.js"))"></div>
             <div class="settings-more">
