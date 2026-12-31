@@ -6,7 +6,8 @@
     position: fixed;
     top: 5rem;
     left: 50%;
-    z-index: 1210;
+    /* Above every layer of a host; the drawing dialog of the GIS site, at 2000, is the highest. */
+    z-index: 2100;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -21,6 +22,17 @@
     font-size: 0.9375rem;
     overflow-wrap: anywhere;
     transform: translateX(-50%);
+}
+
+/* The reason above the sign-in form (LoginNotice), an information message. */
+.digi-session-reason {
+    margin: 0 0 1rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--primary-color, #0078d4);
+    border-radius: 8px;
+    background: var(--primary-light, #e1f0fe);
+    color: var(--text-dark, #333);
+    text-align: left;
 }
 
 .digi-session-notice-warning {

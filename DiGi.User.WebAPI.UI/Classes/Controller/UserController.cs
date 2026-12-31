@@ -255,6 +255,9 @@ namespace DiGi.User.WebAPI.UI.Classes
         [HttpGet("me", Name = $"{nameof(UserController)}_{nameof(GetMeAsync)}")]
         public async Task<IActionResult> GetMeAsync(CancellationToken cancellationToken = default)
         {
+            // The Back button reads a page's requests from the browser cache, which would show the visitor after logging out.
+            Response.Headers.CacheControl = "no-store";
+
             string? tokenString = HttpContext.UserTokenString();
             if (tokenString is null)
             {
@@ -278,6 +281,9 @@ namespace DiGi.User.WebAPI.UI.Classes
         [HttpGet("session", Name = $"{nameof(UserController)}_{nameof(GetSessionAsync)}")]
         public async Task<IActionResult> GetSessionAsync(CancellationToken cancellationToken = default)
         {
+            // As in GetMeAsync: a stored answer would keep an ended session alive on a page reached with the Back button.
+            Response.Headers.CacheControl = "no-store";
+
             string? tokenString = HttpContext.UserTokenString();
             if (tokenString is null)
             {

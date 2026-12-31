@@ -43,9 +43,11 @@ What a host supplies for this:
 | Layout, header | `Query.IsSignedIn(Context)` to choose the signed-in or the signed-out form, not the cookie |
 | Layout, `body` | `data-digi-session="@(Query.IsSessionRequired(Context) ? "required" : null)"` |
 | Layout, `head` | `~/css/session.css`, the style of the notice, on every page |
-| `Views/User/Login.cshtml` | `ViewData["LoginNotice"]` above the form, when it is not null |
+| `Views/User/Login.cshtml` | `ViewData["LoginNotice"]` above the form, when it is not null, as `<p class="digi-session-reason" role="status">` |
 | Own pages that need a session | `RequireSessionAsync` in the action |
 | Own forms | `digiUser.registerUnsavedWork(callback)`, the callback answering true while something is unsaved |
+| Own saves made with one click | `digiUser.saveWithAuth`: the page stays, and the request is sent again after signing in again |
+| Own messages about a 401 | `digiUser.writeMessage` with `digiUser.sessionRefusedText`: adds a sign-in link, and stays silent when the session ended |
 | Own requests | `digiUser.fetchWithAuth`; on `digi:signed-out` and `digi:signed-in` stop and resume own polling |
 
 This is a library for UI hosts (DiGi.WebAPI.UI, DiGi.GIS.WebAPI.UI). It is never deployed as a

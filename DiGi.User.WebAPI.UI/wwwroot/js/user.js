@@ -69,6 +69,7 @@ const digiUser = (function () {
     let loggingOut = false;
     let refreshing = null;
     let sessionEmail = null;
+    let pendingSaves = 0;
     const unsavedWorkCallbacks = [];
 
     // Tells the other tabs of this site. Missing in an old browser: those tabs then find out with their next request.
@@ -101,7 +102,7 @@ const digiUser = (function () {
     }
 
     function hasUnsavedWork() {
-        return unsavedWorkCallbacks.some(function (callback) {
+        return pendingSaves > 0 || unsavedWorkCallbacks.some(function (callback) {
             try {
                 return !!callback();
             } catch (error) {
@@ -229,7 +230,7 @@ const digiUser = (function () {
             link.rel = 'noopener';
         }
 
-        showSessionNotice('warning', 'Your session has ended.', unsaved ? 'Your changes are still here. Log in again in a new tab, then save them.' : '', link, !unsaved);
+        showSessionNotice('warning', 'Your session has ended.', unsaved ? 'Your changes are still here. Log in again in a new tab to save them.' : '', link, !unsaved);
     }
 
     /**
@@ -464,6 +465,82 @@ const digiUser = (function () {
         }
 
         return response;
+    }
+
+    /**
+     * Sends something the visitor made with one click - a label, a drawn outline, a message - and does not lose it
+     * when the session has ended: it counts as unsaved work until it is answered, so the page stays, and it is sent
+     * again once the visitor has signed in with the same account in another tab.
+     *
+     * A 401 while the session is still accepted is returned, as fetchWithAuth does.
+     *
+     * @param {string} url - The address to request.
+     * @param {RequestInit} [options] - The request; its signal also ends the waiting.
+     * @returns {Promise<Response>} The answer.
+     */
+    async function saveWithAuth(url, options) {
+        pendingSaves++;
+        try {
+            for (;;) {
+                const response = await fetchWithAuth(url, options);
+                if (response.status !== 401 || !sessionEnded) {
+                    return response;
+                }
+
+                await waitForSession(options ? options.signal : null);
+            }
+        } finally {
+            pendingSaves--;
+        }
+    }
+
+    function waitForSession(signal) {
+        return new Promise(function (resolve, reject) {
+            const finish = function () {
+                document.removeEventListener('digi:signed-in', finish);
+                if (signal) {
+                    signal.removeEventListener('abort', finish);
+                }
+
+                if (signal && signal.aborted) {
+                    reject(new DOMException('The request was stopped.', 'AbortError'));
+                } else {
+                    resolve();
+                }
+            };
+
+            document.addEventListener('digi:signed-in', finish);
+            if (signal) {
+                signal.addEventListener('abort', finish);
+                if (signal.aborted) {
+                    finish();
+                }
+            }
+        });
+    }
+
+    // What a page says about a 401 that did not end the session.
+    const sessionRefusedText = 'The service did not accept your session.';
+
+    /**
+     * Writes a message of a page. One that holds sessionRefusedText gets a link to sign in with, in a new tab so
+     * that the page keeps its work; after the session ended it is not written, since the page already says so.
+     *
+     * @param {HTMLElement} element - The element that shows the message.
+     * @param {string} message - The message; empty clears it.
+     * @returns {boolean} Whether there is something to show.
+     */
+    function writeMessage(element, message) {
+        const refused = !!message && message.includes(sessionRefusedText);
+        element.textContent = refused && sessionEnded ? '' : message || '';
+        if (refused && !sessionEnded) {
+            const link = createSessionLink('Sign in again', signInUrl('fresh'));
+            link.target = '_blank';
+            link.rel = 'noopener';
+            element.append(' ', link);
+        }
+
+        return element.textContent !== '';
     }
 
     /**
@@ -9171,6 +9248,8 @@ const digiUser = (function () {
         logout: logout,
         refresh: refresh,
         registerUnsavedWork: registerUnsavedWork,
+        saveWithAuth: saveWithAuth,
+        sessionRefusedText: sessionRefusedText,
         setupLoginForm: setupLoginForm,
         setupAccessTokens: setupAccessTokens,
         setupAiPermissions: setupAiPermissions,
@@ -9188,6 +9267,7 @@ const digiUser = (function () {
         setupNodeDownload: setupNodeDownload,
         signIn: signIn,
         signInAgain: signInAgain,
-        signInUrl: signInUrl
+        signInUrl: signInUrl,
+        writeMessage: writeMessage
     };
 })();
