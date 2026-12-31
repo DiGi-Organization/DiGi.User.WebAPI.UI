@@ -112,6 +112,80 @@ The service collection of the host\. This value can be null\.
 [System\.Threading\.Tasks\.Task](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task 'System\.Threading\.Tasks\.Task')  
 A task that completes when the services are registered\.
 
+<a name='DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(thisMicrosoft.AspNetCore.Mvc.Controller,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken)'></a>
+
+## Modify\.RequireSessionAsync\(this Controller, IHttpClientFactory, CancellationToken\) Method
+
+Answers for a page that needs a session what must be answered before its view, so that the page is never rendered for a session the user service refuses\. The presence of the cookie is not enough: it outlives the token in it\.
+
+No session, or one that ended: a redirect to the sign-in page carrying the asked address, query string included, as `returnUrl`; for an ended one the cookie is deleted and the page is told why ([Ended](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.SignInReason.Ended 'DiGi\.User\.WebAPI\.UI\.Constants\.SignInReason\.Ended')). A service that cannot say: 503 with a page to try again from, the cookie kept.
+
+Whatever the answer is, it is not stored by the browser, so Back after a log out does not bring the page up from a cache.
+
+For pages only. A JSON route relays the token and answers 401 by itself.
+
+```csharp
+public static System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult?> RequireSessionAsync(this Microsoft.AspNetCore.Mvc.Controller? controller, System.Net.Http.IHttpClientFactory? httpClientFactory, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(thisMicrosoft.AspNetCore.Mvc.Controller,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).controller'></a>
+
+`controller` [Microsoft\.AspNetCore\.Mvc\.Controller](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.controller 'Microsoft\.AspNetCore\.Mvc\.Controller')
+
+The controller answering the request\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(thisMicrosoft.AspNetCore.Mvc.Controller,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).httpClientFactory'></a>
+
+`httpClientFactory` [System\.Net\.Http\.IHttpClientFactory](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.ihttpclientfactory 'System\.Net\.Http\.IHttpClientFactory')
+
+The factory the [HttpClientName](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.HttpClientName 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.HttpClientName') client is created from\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(thisMicrosoft.AspNetCore.Mvc.Controller,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+The result to answer with, or null when the caller may return its view\.
+
+<a name='DiGi.User.WebAPI.UI.Modify.UpdateUserSessionStateAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken)'></a>
+
+## Modify\.UpdateUserSessionStateAsync\(this HttpContext, IHttpClientFactory, CancellationToken\) Method
+
+Checks the session a request presents, keeps the answer for the layout \([IsSignedIn\(this HttpContext\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Query.IsSignedIn(thisMicrosoft.AspNetCore.Http.HttpContext) 'DiGi\.User\.WebAPI\.UI\.Query\.IsSignedIn\(this Microsoft\.AspNetCore\.Http\.HttpContext\)')\), and deletes the session cookie when the service refuses it\.
+
+The cookie stays when the service could not say: see [UserSessionStateAsync\(this HttpContext, IHttpClientFactory, CancellationToken\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Query.UserSessionStateAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Query\.UserSessionStateAsync\(this Microsoft\.AspNetCore\.Http\.HttpContext, System\.Net\.Http\.IHttpClientFactory, System\.Threading\.CancellationToken\)').
+
+```csharp
+public static System.Threading.Tasks.Task<DiGi.User.WebAPI.UI.Enums.UserSessionState> UpdateUserSessionStateAsync(this Microsoft.AspNetCore.Http.HttpContext? httpContext, System.Net.Http.IHttpClientFactory? httpClientFactory, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Modify.UpdateUserSessionStateAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).httpContext'></a>
+
+`httpContext` [Microsoft\.AspNetCore\.Http\.HttpContext](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpcontext 'Microsoft\.AspNetCore\.Http\.HttpContext')
+
+The request and its response\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Modify.UpdateUserSessionStateAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).httpClientFactory'></a>
+
+`httpClientFactory` [System\.Net\.Http\.IHttpClientFactory](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.ihttpclientfactory 'System\.Net\.Http\.IHttpClientFactory')
+
+The factory the [HttpClientName](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.HttpClientName 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.HttpClientName') client is created from\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Modify.UpdateUserSessionStateAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[UserSessionState](DiGi.User.WebAPI.UI.Enums.md#DiGi.User.WebAPI.UI.Enums.UserSessionState 'DiGi\.User\.WebAPI\.UI\.Enums\.UserSessionState')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+The state of the session\.
+
 <a name='DiGi.User.WebAPI.UI.Query'></a>
 
 ## Query Class
@@ -147,6 +221,54 @@ The request\. This value can be null\.
 #### Returns
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
 The browser's address, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the request names none\.
+
+<a name='DiGi.User.WebAPI.UI.Query.IsSessionRequired(thisMicrosoft.AspNetCore.Http.HttpContext)'></a>
+
+## Query\.IsSessionRequired\(this HttpContext\) Method
+
+Whether the page being rendered needs a session, which [RequireSessionAsync\(this Controller, IHttpClientFactory, CancellationToken\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(thisMicrosoft.AspNetCore.Mvc.Controller,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Modify\.RequireSessionAsync\(this Microsoft\.AspNetCore\.Mvc\.Controller, System\.Net\.Http\.IHttpClientFactory, System\.Threading\.CancellationToken\)') confirmed for it\.
+
+A layout writes it as `data-digi-session="required"` on its `body`: `wwwroot/js/user.js` leaves such a page for the sign-in page when the session ends, and leaves any other page where it is.
+
+```csharp
+public static bool IsSessionRequired(this Microsoft.AspNetCore.Http.HttpContext? httpContext);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.IsSessionRequired(thisMicrosoft.AspNetCore.Http.HttpContext).httpContext'></a>
+
+`httpContext` [Microsoft\.AspNetCore\.Http\.HttpContext](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpcontext 'Microsoft\.AspNetCore\.Http\.HttpContext')
+
+The request\. This value can be null\.
+
+#### Returns
+[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')  
+True when the page needs a session\.
+
+<a name='DiGi.User.WebAPI.UI.Query.IsSignedIn(thisMicrosoft.AspNetCore.Http.HttpContext)'></a>
+
+## Query\.IsSignedIn\(this HttpContext\) Method
+
+Whether a layout shows the visitor as signed in\.
+
+A request that checked the session ([UpdateUserSessionStateAsync\(this HttpContext, IHttpClientFactory, CancellationToken\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Modify.UpdateUserSessionStateAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Modify\.UpdateUserSessionStateAsync\(this Microsoft\.AspNetCore\.Http\.HttpContext, System\.Net\.Http\.IHttpClientFactory, System\.Threading\.CancellationToken\)')) answers by what it found. Any other request answers by the presence of the session cookie and asks nothing: a public page makes no call for its header, and `wwwroot/js/user.js` corrects the header when the session turns out to have ended.
+
+For display only. A page or an action that needs a session checks it with [RequireSessionAsync\(this Controller, IHttpClientFactory, CancellationToken\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(thisMicrosoft.AspNetCore.Mvc.Controller,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Modify\.RequireSessionAsync\(this Microsoft\.AspNetCore\.Mvc\.Controller, System\.Net\.Http\.IHttpClientFactory, System\.Threading\.CancellationToken\)') or relays the token.
+
+```csharp
+public static bool IsSignedIn(this Microsoft.AspNetCore.Http.HttpContext? httpContext);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.IsSignedIn(thisMicrosoft.AspNetCore.Http.HttpContext).httpContext'></a>
+
+`httpContext` [Microsoft\.AspNetCore\.Http\.HttpContext](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpcontext 'Microsoft\.AspNetCore\.Http\.HttpContext')
+
+The request\. This value can be null\.
+
+#### Returns
+[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')  
+True when the header shows the signed\-in visitor\.
 
 <a name='DiGi.User.WebAPI.UI.Query.MessageString(thisstring)'></a>
 
@@ -234,6 +356,29 @@ The file name of an artifact that is a file, or null for a list of objects\.
 #### Returns
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
 The name, without the `.gz` of the stored file and with no character a file name may not hold\.
+
+<a name='DiGi.User.WebAPI.UI.Query.SignInNotice(thisstring)'></a>
+
+## Query\.SignInNotice\(this string\) Method
+
+The sentence the sign\-in page shows for a `reason` it was opened with\.
+
+The words are fixed here and the value itself is never shown, so an address cannot put words of its own on the sign-in page.
+
+```csharp
+public static string? SignInNotice(this string? reason);
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.SignInNotice(thisstring).reason'></a>
+
+`reason` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The reason, one of [SignInReason](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.SignInReason 'DiGi\.User\.WebAPI\.UI\.Constants\.SignInReason')\. This value can be null\.
+
+#### Returns
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
+The sentence, or null for no reason or an unknown one\.
 
 <a name='DiGi.User.WebAPI.UI.Query.TokenString(thisstring)'></a>
 
@@ -444,6 +589,43 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[UserServiceResponse](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserServiceResponse 'DiGi\.User\.WebAPI\.UI\.Classes\.UserServiceResponse')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 The status and body the service answered with, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when it answered nothing at all\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserSessionStateAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken)'></a>
+
+## Query\.UserSessionStateAsync\(this HttpContext, IHttpClientFactory, CancellationToken\) Method
+
+Asks the user service whether it still accepts the session a request presents\.
+
+Only a 401 ends a session. Every other failure - a 403 of the edge proxy, a limit, a failing or unreachable service - says nothing about the token and answers [Unavailable](DiGi.User.WebAPI.UI.Enums.md#DiGi.User.WebAPI.UI.Enums.UserSessionState.Unavailable 'DiGi\.User\.WebAPI\.UI\.Enums\.UserSessionState\.Unavailable'), so an outage signs nobody out.
+
+Asked on every call, never remembered: a revoked session must not outlive its revocation here.
+
+```csharp
+public static System.Threading.Tasks.Task<DiGi.User.WebAPI.UI.Enums.UserSessionState> UserSessionStateAsync(this Microsoft.AspNetCore.Http.HttpContext? httpContext, System.Net.Http.IHttpClientFactory? httpClientFactory, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Query.UserSessionStateAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).httpContext'></a>
+
+`httpContext` [Microsoft\.AspNetCore\.Http\.HttpContext](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpcontext 'Microsoft\.AspNetCore\.Http\.HttpContext')
+
+The request whose session cookie is read\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserSessionStateAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).httpClientFactory'></a>
+
+`httpClientFactory` [System\.Net\.Http\.IHttpClientFactory](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.ihttpclientfactory 'System\.Net\.Http\.IHttpClientFactory')
+
+The factory the [HttpClientName](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Default.HttpClientName 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.HttpClientName') client is created from\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.UserSessionStateAsync(thisMicrosoft.AspNetCore.Http.HttpContext,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[UserSessionState](DiGi.User.WebAPI.UI.Enums.md#DiGi.User.WebAPI.UI.Enums.UserSessionState 'DiGi\.User\.WebAPI\.UI\.Enums\.UserSessionState')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+The state of the session; [None](DiGi.User.WebAPI.UI.Enums.md#DiGi.User.WebAPI.UI.Enums.UserSessionState.None 'DiGi\.User\.WebAPI\.UI\.Enums\.UserSessionState\.None'), without asking, when the request carries no session cookie\.
 
 <a name='DiGi.User.WebAPI.UI.Query.UserTokenString(thisMicrosoft.AspNetCore.Http.HttpContext)'></a>
 

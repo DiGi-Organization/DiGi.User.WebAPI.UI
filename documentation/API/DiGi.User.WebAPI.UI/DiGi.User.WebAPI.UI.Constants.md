@@ -468,6 +468,58 @@ public const string UserWebAPIUri = "https://api.digiproject.uk";
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Session'></a>
+
+## Session Class
+
+Holds constants describing how a host checks and ends a visitor's session\.
+
+```csharp
+public static class Session
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Session
+### Fields
+
+<a name='DiGi.User.WebAPI.UI.Constants.Session.LogoutTimeoutSeconds'></a>
+
+## Session\.LogoutTimeoutSeconds Field
+
+How long log out waits for the service to revoke the token, in seconds\. The cookie is deleted whatever the service does, so the visitor is not kept waiting for it\.
+
+```csharp
+public const int LogoutTimeoutSeconds = 3;
+```
+
+#### Field Value
+[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Session.RequiredItemKey'></a>
+
+## Session\.RequiredItemKey Field
+
+The key of `HttpContext.Items` set when this request renders a page that needs a session\.
+
+```csharp
+public const string RequiredItemKey = "DiGi.User.WebAPI.UI.SessionRequired";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Session.StateItemKey'></a>
+
+## Session\.StateItemKey Field
+
+The key of `HttpContext.Items` holding the [UserSessionState](DiGi.User.WebAPI.UI.Enums.md#DiGi.User.WebAPI.UI.Enums.UserSessionState 'DiGi\.User\.WebAPI\.UI\.Enums\.UserSessionState') this request found\.
+
+```csharp
+public const string StateItemKey = "DiGi.User.WebAPI.UI.UserSessionState";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.SettingsTab'></a>
 
 ## SettingsTab Class
@@ -515,6 +567,60 @@ The Nodes tab at `/settings/nodes`: the machines, running a calculation, the job
 
 ```csharp
 public const string Nodes = "Nodes";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.SignInReason'></a>
+
+## SignInReason Class
+
+The values of the `reason` query parameter of the sign\-in page: why the visitor is there\. Any other value is ignored\.
+
+They are a wire contract with `wwwroot/js/user.js`.
+
+```csharp
+public static class SignInReason
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → SignInReason
+### Fields
+
+<a name='DiGi.User.WebAPI.UI.Constants.SignInReason.Ended'></a>
+
+## SignInReason\.Ended Field
+
+The session ended by itself\.
+
+```csharp
+public const string Ended = "ended";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.SignInReason.Fresh'></a>
+
+## SignInReason\.Fresh Field
+
+The session is accepted, but an action needs a recent sign\-in with the password\. The page then shows the form also to a signed\-in visitor\.
+
+```csharp
+public const string Fresh = "fresh";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.SignInReason.SignedOut'></a>
+
+## SignInReason\.SignedOut Field
+
+The visitor logged out\.
+
+```csharp
+public const string SignedOut = "signedout";
 ```
 
 #### Field Value

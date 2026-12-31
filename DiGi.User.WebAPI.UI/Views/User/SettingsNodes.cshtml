@@ -12,8 +12,9 @@
 @* The styles of the settings pages; no host layout has a section for them. Between the pages leads the Profile menu
    (Views/Shared/_SettingsMenu.cshtml). *@
 <link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/session.css" asp-append-version="true" />
 
-<div class="settings-panel digi-node-panel">
+<div class="settings-panel digi-node-panel" data-digi-session="required">
     @* The tabs inside this page: digiUser.setupNodeTabs shows the panel each link names. The panels stay in one page,
        since the run form, the jobs and the activity read the machine list once and lead to each other.
        The hash of a tab is its label in lower case (#machines, #run, #jobs, #activity, #limits), the convention of the

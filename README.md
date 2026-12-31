@@ -25,6 +25,28 @@ The sign-in relay any DiGi web host can add: the browser side of [DiGi.User.WebA
   under Nodes. The service decides who may answer and when a fresh sign-in is needed; the pages show its verdict.
 - **`wwwroot/js/user.js`** is the header's session helper. Hosts copy it in with a build target and supply their own
   `Views/User/Login.cshtml`.
+- **A page that needs a session checks it with the service, not by the cookie.** Its action calls
+  `this.RequireSessionAsync(httpClientFactory, cancellationToken)` and returns the result unless it is null. No session, or
+  a refused one (401): a redirect to `/login`, the dead cookie deleted. A service that cannot say: 503 with
+  `Views/Shared/SessionUnavailable.cshtml`, the cookie kept, so an outage signs nobody out. The settings pages do this.
+- **`/login`** takes `returnUrl` (local addresses only) and `reason`: `signedout`, `ended`, or `fresh` when an action needs a
+  recent sign-in. The sentence for it is in `ViewData["LoginNotice"]`. A signed-in visitor is sent on to `returnUrl`,
+  except with `fresh`.
+- **When a session ends in the browser**, `user.js` leaves a page marked `data-digi-session="required"` for `/login`, and
+  returns to the same address and tab after signing in. A public page, or one with unsaved work, stays and shows a
+  notice. Other tabs follow. Logging out goes to `/login`; if it fails, the page says that the visitor is still logged in.
+
+What a host supplies for this:
+
+| Where | What |
+|---|---|
+| Layout, header | `Query.IsSignedIn(Context)` to choose the signed-in or the signed-out form, not the cookie |
+| Layout, `body` | `data-digi-session="@(Query.IsSessionRequired(Context) ? "required" : null)"` |
+| Layout, `head` | `~/css/session.css`, the style of the notice, on every page |
+| `Views/User/Login.cshtml` | `ViewData["LoginNotice"]` above the form, when it is not null |
+| Own pages that need a session | `RequireSessionAsync` in the action |
+| Own forms | `digiUser.registerUnsavedWork(callback)`, the callback answering true while something is unsaved |
+| Own requests | `digiUser.fetchWithAuth`; on `digi:signed-out` and `digi:signed-in` stop and resume own polling |
 
 This is a library for UI hosts (DiGi.WebAPI.UI, DiGi.GIS.WebAPI.UI). It is never deployed as a
 DiGi.WebAPI.WindowsService extension: its `user/login` route would collide with DiGi.User.WebAPI's own.

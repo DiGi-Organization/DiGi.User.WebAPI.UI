@@ -7,7 +7,7 @@
    that does not list the Nodes tab; it stays hidden until the server answers that a bell is wanted. *@
 @{
     bool bell = UserWebAPIUIOptions.Value.SettingsTabs.Contains(DiGi.User.WebAPI.UI.Constants.SettingsTab.Nodes)
-        && !string.IsNullOrWhiteSpace(Context.Request.Cookies[DiGi.User.WebAPI.UI.Constants.Default.UserTokenCookieName]);
+        && DiGi.User.WebAPI.UI.Query.IsSignedIn(Context);
 }
 @if (bell)
 {

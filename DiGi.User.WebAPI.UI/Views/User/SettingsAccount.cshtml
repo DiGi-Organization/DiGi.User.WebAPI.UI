@@ -8,8 +8,9 @@
 @* The styles of the settings pages; no host layout has a section for them. Between the pages leads the Profile menu
    (Views/Shared/_SettingsMenu.cshtml). *@
 <link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/session.css" asp-append-version="true" />
 
-<div class="settings-panel">
+<div class="settings-panel" data-digi-session="required">
     <section class="settings-card settings-hero-card" aria-labelledby="settings-account-title">
         <div class="settings-hero">
             @* User line icon, from the same line-icon set as the sign-in page. *@

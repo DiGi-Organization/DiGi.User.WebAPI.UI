@@ -16,8 +16,9 @@
 @* The styles of the settings pages; no host layout has a section for them. Between the pages leads the Profile menu
    (Views/Shared/_SettingsMenu.cshtml). *@
 <link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/session.css" asp-append-version="true" />
 
-<div class="settings-panel">
+<div class="settings-panel" data-digi-session="required">
     @* The tabs inside this page, the same segmented bar as the Nodes page: digiUser.setupNodeTabs reads any page's bar
        through the node-tabs hook and shows the panel each link names. The panels stay in one page, since the models,
        their limits and the tokens are read once and lead to each other. The hash of a tab is its label in lower case

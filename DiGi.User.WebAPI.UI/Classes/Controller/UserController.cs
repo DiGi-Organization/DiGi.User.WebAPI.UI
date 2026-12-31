@@ -1,6 +1,8 @@
+using DiGi.User.WebAPI.UI.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using System;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
@@ -35,17 +37,34 @@ namespace DiGi.User.WebAPI.UI.Classes
         /// <summary>
         /// Returns the sign-in page.
         /// <para>Routed at the site root (<c>/login</c>) rather than under this controller, because it is a page a visitor is sent to and reads as an address, not one of the session endpoints below.</para>
+        /// <para>A visitor who is still signed in has nothing to do here and is sent on to <paramref name="returnUrl"/>, unless an action asked for a recent sign-in (<see cref="Constants.SignInReason.Fresh"/>). A session the service refuses is cleared, so the header above the form does not show it. When the service cannot say, the form is shown.</para>
+        /// <para>The sentence for <paramref name="reason"/> is in <c>ViewData["LoginNotice"]</c>, which the host's view shows above the form; it is null when there is nothing to say.</para>
         /// </summary>
         /// <param name="returnUrl">The page to return to once signed in.</param>
-        /// <returns>An <see cref="IActionResult"/> holding the sign-in view.</returns>
-        [HttpGet("/login", Name = $"{nameof(UserController)}_{nameof(Login)}")]
-        public IActionResult Login([FromQuery(Name = "returnUrl")] string? returnUrl = null)
+        /// <param name="reason">Why the visitor is here, one of <see cref="Constants.SignInReason"/>; any other value is ignored.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the sign-in view, or a redirect to <paramref name="returnUrl"/> for a visitor who is signed in.</returns>
+        [HttpGet("/login", Name = $"{nameof(UserController)}_Login")]
+        public async Task<IActionResult> LoginPageAsync([FromQuery(Name = "returnUrl")] string? returnUrl = null, [FromQuery(Name = "reason")] string? reason = null, CancellationToken cancellationToken = default)
         {
+            // Back after signing in must not bring up a form with an old notice.
+            Response.Headers.CacheControl = "no-cache, no-store";
+
             // Only an address inside this application is ever returned to. Url.IsLocalUrl rejects an absolute URL,
             // so a crafted returnUrl cannot turn the sign-in page into a redirector to somebody else's site.
-            ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
+            string returnUrl_Local = Url.IsLocalUrl(returnUrl) ? returnUrl! : Url.Content("~/");
 
-            return View();
+            UserSessionState userSessionState = await HttpContext.UpdateUserSessionStateAsync(httpClientFactory, cancellationToken);
+            if (userSessionState == UserSessionState.Active && reason != Constants.SignInReason.Fresh)
+            {
+                return Redirect(returnUrl_Local);
+            }
+
+            ViewData["ReturnUrl"] = returnUrl_Local;
+            ViewData["LoginNotice"] = reason.SignInNotice();
+
+            // Named: the action's own name is not the view's.
+            return View("Login");
         }
 
         /// <summary>
@@ -61,11 +80,12 @@ namespace DiGi.User.WebAPI.UI.Classes
         /// <summary>
         /// Returns the Account tab: the profile of the signed-in visitor (first and last name) and the change of the password, and later the sessions and the account deletion.
         /// </summary>
-        /// <returns>An <see cref="IActionResult"/> holding the Account view, 404 when this host does not offer the tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
-        [HttpGet("/settings/account", Name = $"{nameof(UserController)}_{nameof(SettingsAccount)}")]
-        public IActionResult SettingsAccount()
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the Account view, 404 when this host does not offer the tab, a redirect to the sign-in page carrying this address as <c>returnUrl</c>, or 503 when the session cannot be checked.</returns>
+        [HttpGet("/settings/account", Name = $"{nameof(UserController)}_{nameof(SettingsAccountAsync)}")]
+        public async Task<IActionResult> SettingsAccountAsync(CancellationToken cancellationToken = default)
         {
-            IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Account);
+            IActionResult? settingsPage = await SettingsPageAsync(Constants.SettingsTab.Account, cancellationToken);
             if (settingsPage is not null)
             {
                 return settingsPage;
@@ -77,11 +97,12 @@ namespace DiGi.User.WebAPI.UI.Classes
         /// <summary>
         /// Returns the Integrations tab: the personal access tokens for scripts and AI models, and later the AI permissions and the AI models (D51).
         /// </summary>
-        /// <returns>An <see cref="IActionResult"/> holding the Integrations view, 404 when this host does not offer the tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
-        [HttpGet("/settings/integrations", Name = $"{nameof(UserController)}_{nameof(SettingsIntegrations)}")]
-        public IActionResult SettingsIntegrations()
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the Integrations view, 404 when this host does not offer the tab, a redirect to the sign-in page carrying this address as <c>returnUrl</c>, or 503 when the session cannot be checked.</returns>
+        [HttpGet("/settings/integrations", Name = $"{nameof(UserController)}_{nameof(SettingsIntegrationsAsync)}")]
+        public async Task<IActionResult> SettingsIntegrationsAsync(CancellationToken cancellationToken = default)
         {
-            IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Integrations);
+            IActionResult? settingsPage = await SettingsPageAsync(Constants.SettingsTab.Integrations, cancellationToken);
             if (settingsPage is not null)
             {
                 return settingsPage;
@@ -93,11 +114,12 @@ namespace DiGi.User.WebAPI.UI.Classes
         /// <summary>
         /// Returns the Nodes tab: the visitor's machines, running a calculation, the jobs and the activity.
         /// </summary>
-        /// <returns>An <see cref="IActionResult"/> holding the Nodes view, 404 when this host does not offer the tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
-        [HttpGet("/settings/nodes", Name = $"{nameof(UserController)}_{nameof(SettingsNodes)}")]
-        public IActionResult SettingsNodes()
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the Nodes view, 404 when this host does not offer the tab, a redirect to the sign-in page carrying this address as <c>returnUrl</c>, or 503 when the session cannot be checked.</returns>
+        [HttpGet("/settings/nodes", Name = $"{nameof(UserController)}_{nameof(SettingsNodesAsync)}")]
+        public async Task<IActionResult> SettingsNodesAsync(CancellationToken cancellationToken = default)
         {
-            IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Nodes);
+            IActionResult? settingsPage = await SettingsPageAsync(Constants.SettingsTab.Nodes, cancellationToken);
             if (settingsPage is not null)
             {
                 return settingsPage;
@@ -110,14 +132,15 @@ namespace DiGi.User.WebAPI.UI.Classes
         /// Returns the Nodes view in pairing mode - the page the tray's pairing link opens with a <c>code</c> query. The code itself is not read here: <c>digiUser.setupNodePairing</c> of <c>user.js</c> takes it out of the address bar and the browser history at once, and the panel of the view is DiGi-Organization/DiGi.User.WebAPI.UI#5.
         /// <para>This page is never cached and never carries a referrer, whatever the answer is: the code in the query is single-use and short-lived, and it must not linger in a browser cache or leak in a <c>Referer</c> header (10 §2.1).</para>
         /// </summary>
-        /// <returns>An <see cref="IActionResult"/> holding the Nodes view with <see cref="SettingsNodesModel.Pairing"/> set, 404 when this host does not offer the tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
-        [HttpGet("/settings/nodes/pair", Name = $"{nameof(UserController)}_{nameof(SettingsNodesPair)}")]
-        public IActionResult SettingsNodesPair()
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the Nodes view with <see cref="SettingsNodesModel.Pairing"/> set, 404 when this host does not offer the tab, a redirect to the sign-in page carrying this address as <c>returnUrl</c>, or 503 when the session cannot be checked.</returns>
+        [HttpGet("/settings/nodes/pair", Name = $"{nameof(UserController)}_{nameof(SettingsNodesPairAsync)}")]
+        public async Task<IActionResult> SettingsNodesPairAsync(CancellationToken cancellationToken = default)
         {
             Response.Headers["Referrer-Policy"] = "no-referrer";
             Response.Headers["Cache-Control"] = "no-store";
 
-            IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Nodes);
+            IActionResult? settingsPage = await SettingsPageAsync(Constants.SettingsTab.Nodes, cancellationToken);
             if (settingsPage is not null)
             {
                 return settingsPage;
@@ -129,11 +152,12 @@ namespace DiGi.User.WebAPI.UI.Classes
         /// <summary>
         /// Returns the download page of the tray application, part of the Nodes tab.
         /// </summary>
-        /// <returns>An <see cref="IActionResult"/> holding the download view, 404 when this host does not offer the Nodes tab, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
-        [HttpGet("/settings/nodes/download", Name = $"{nameof(UserController)}_{nameof(SettingsNodesDownload)}")]
-        public IActionResult SettingsNodesDownload()
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the download view, 404 when this host does not offer the Nodes tab, a redirect to the sign-in page carrying this address as <c>returnUrl</c>, or 503 when the session cannot be checked.</returns>
+        [HttpGet("/settings/nodes/download", Name = $"{nameof(UserController)}_{nameof(SettingsNodesDownloadAsync)}")]
+        public async Task<IActionResult> SettingsNodesDownloadAsync(CancellationToken cancellationToken = default)
         {
-            IActionResult? settingsPage = SettingsPage(Constants.SettingsTab.Nodes);
+            IActionResult? settingsPage = await SettingsPageAsync(Constants.SettingsTab.Nodes, cancellationToken);
             if (settingsPage is not null)
             {
                 return settingsPage;
@@ -328,12 +352,12 @@ namespace DiGi.User.WebAPI.UI.Classes
 
         /// <summary>
         /// Ends the session, clearing the host's cookie and asking the service to revoke the token.
+        /// <para>It takes no cancellation token on purpose: a visitor who leaves the page at once must not cancel the revocation. The call has a limit of its own instead, <see cref="Constants.Session.LogoutTimeoutSeconds"/>.</para>
         /// </summary>
-        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
         /// <returns>An <see cref="IActionResult"/> confirming that the session has ended.</returns>
         [HttpPost("logout", Name = $"{nameof(UserController)}_{nameof(LogoutAsync)}")]
         [Consumes("application/json")]
-        public async Task<IActionResult> LogoutAsync(CancellationToken cancellationToken = default)
+        public async Task<IActionResult> LogoutAsync()
         {
             if (!Request.HasJsonContentType())
             {
@@ -353,7 +377,16 @@ namespace DiGi.User.WebAPI.UI.Classes
 
                 // The outcome is deliberately not inspected. Revocation is the service's business, and the session
                 // is over on this side regardless of what it says about a token it may already have forgotten.
-                await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.UserLogoutUri, tokenString, cancellationToken: cancellationToken);
+                using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(Constants.Session.LogoutTimeoutSeconds));
+
+                try
+                {
+                    await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.UserLogoutUri, tokenString, cancellationToken: cancellationTokenSource.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Only the limit above cancels this call. The cookie is gone; the token expires within the hour.
+                }
             }
 
             return Ok();
@@ -486,26 +519,20 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
-        /// Answers everything a settings tab route must answer before its view: 404 for a tab this host does not offer in <see cref="UserWebAPIUIOptions.SettingsTabs"/>, a redirect to the sign-in page carrying this address as <c>returnUrl</c> when nobody is signed in, or null when the caller may return its view.
-        /// <para>The tab check comes first, so a tab the host does not list is a 404 whatever the visitor holds. The <c>returnUrl</c> is the path the visitor asked for with its query string - a pairing code or a job id survives the sign-in round trip that way - and <see cref="Login"/> accepts it only when <c>Url.IsLocalUrl</c> does, so it can never point at another site.</para>
+        /// Answers everything a settings tab route must answer before its view: 404 for a tab this host does not offer in <see cref="UserWebAPIUIOptions.SettingsTabs"/>, what <see cref="Modify.RequireSessionAsync"/> answers when the session is missing, ended or cannot be checked, or null when the caller may return its view.
+        /// <para>The tab check comes first, so a tab the host does not list is a 404 whatever the visitor holds, and nothing is asked of the service for it.</para>
         /// </summary>
         /// <param name="settingsTab">The key of the tab, one of <see cref="Constants.SettingsTab"/>.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
         /// <returns>The result to answer with, or null when the caller returns its view.</returns>
-        private IActionResult? SettingsPage(string settingsTab)
+        private async Task<IActionResult?> SettingsPageAsync(string settingsTab, CancellationToken cancellationToken = default)
         {
             if (!userWebAPIUIOptions.SettingsTabs.Contains(settingsTab))
             {
                 return NotFound();
             }
 
-            if (HttpContext.UserTokenString() is null)
-            {
-                string returnUrl = Request.Path.Value + Request.QueryString.Value;
-
-                return Redirect(Url.Content("~/login") + "?returnUrl=" + System.Uri.EscapeDataString(returnUrl));
-            }
-
-            return null;
+            return await this.RequireSessionAsync(httpClientFactory, cancellationToken);
         }
     }
 }

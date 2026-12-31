@@ -1890,29 +1890,6 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the session information, or an empty result when nobody is signed in\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.Login(string)'></a>
-
-## UserController\.Login\(string\) Method
-
-Returns the sign\-in page\.
-
-Routed at the site root (`/login`) rather than under this controller, because it is a page a visitor is sent to and reads as an address, not one of the session endpoints below.
-
-```csharp
-public Microsoft.AspNetCore.Mvc.IActionResult Login(string? returnUrl=null);
-```
-#### Parameters
-
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.Login(string).returnUrl'></a>
-
-`returnUrl` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
-
-The page to return to once signed in\.
-
-#### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the sign\-in view\.
-
 <a name='DiGi.User.WebAPI.UI.Classes.UserController.LoginAsync(DiGi.User.WebAPI.UI.Classes.UserLoginParameter,System.Threading.CancellationToken)'></a>
 
 ## UserController\.LoginAsync\(UserLoginParameter, CancellationToken\) Method
@@ -1944,22 +1921,56 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') that is empty on success, the session being carried in a cookie rather than in the body\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.LogoutAsync(System.Threading.CancellationToken)'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.LoginPageAsync(string,string,System.Threading.CancellationToken)'></a>
 
-## UserController\.LogoutAsync\(CancellationToken\) Method
+## UserController\.LoginPageAsync\(string, string, CancellationToken\) Method
 
-Ends the session, clearing the host's cookie and asking the service to revoke the token\.
+Returns the sign\-in page\.
+
+Routed at the site root (`/login`) rather than under this controller, because it is a page a visitor is sent to and reads as an address, not one of the session endpoints below.
+
+A visitor who is still signed in has nothing to do here and is sent on to [returnUrl](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.LoginPageAsync(string,string,System.Threading.CancellationToken).returnUrl 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.LoginPageAsync\(string, string, System\.Threading\.CancellationToken\)\.returnUrl'), unless an action asked for a recent sign-in ([Fresh](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.SignInReason.Fresh 'DiGi\.User\.WebAPI\.UI\.Constants\.SignInReason\.Fresh')). A session the service refuses is cleared, so the header above the form does not show it. When the service cannot say, the form is shown.
+
+The sentence for [reason](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.LoginPageAsync(string,string,System.Threading.CancellationToken).reason 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.LoginPageAsync\(string, string, System\.Threading\.CancellationToken\)\.reason') is in `ViewData["LoginNotice"]`, which the host's view shows above the form; it is null when there is nothing to say.
 
 ```csharp
-public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> LogoutAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> LoginPageAsync(string? returnUrl=null, string? reason=null, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
 #### Parameters
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.LogoutAsync(System.Threading.CancellationToken).cancellationToken'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.LoginPageAsync(string,string,System.Threading.CancellationToken).returnUrl'></a>
+
+`returnUrl` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The page to return to once signed in\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.LoginPageAsync(string,string,System.Threading.CancellationToken).reason'></a>
+
+`reason` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+Why the visitor is here, one of [SignInReason](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.SignInReason 'DiGi\.User\.WebAPI\.UI\.Constants\.SignInReason'); any other value is ignored\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.LoginPageAsync(string,string,System.Threading.CancellationToken).cancellationToken'></a>
 
 `cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
 
 A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the sign\-in view, or a redirect to [returnUrl](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.LoginPageAsync(string,string,System.Threading.CancellationToken).returnUrl 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.LoginPageAsync\(string, string, System\.Threading\.CancellationToken\)\.returnUrl') for a visitor who is signed in\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.LogoutAsync()'></a>
+
+## UserController\.LogoutAsync\(\) Method
+
+Ends the session, clearing the host's cookie and asking the service to revoke the token\.
+
+It takes no cancellation token on purpose: a visitor who leaves the page at once must not cancel the revocation. The call has a limit of its own instead, [LogoutTimeoutSeconds](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.Session.LogoutTimeoutSeconds 'DiGi\.User\.WebAPI\.UI\.Constants\.Session\.LogoutTimeoutSeconds').
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> LogoutAsync();
+```
 
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
@@ -2192,99 +2203,140 @@ public Microsoft.AspNetCore.Mvc.IActionResult Settings();
 [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') that is a 302 redirect to `/settings/account`\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsAccount()'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsAccountAsync(System.Threading.CancellationToken)'></a>
 
-## UserController\.SettingsAccount\(\) Method
+## UserController\.SettingsAccountAsync\(CancellationToken\) Method
 
 Returns the Account tab: the profile of the signed\-in visitor \(first and last name\) and the change of the password, and later the sessions and the account deletion\.
 
 ```csharp
-public Microsoft.AspNetCore.Mvc.IActionResult SettingsAccount();
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SettingsAccountAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsAccountAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
 
 #### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Account view, 404 when this host does not offer the tab, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Account view, 404 when this host does not offer the tab, a redirect to the sign\-in page carrying this address as `returnUrl`, or 503 when the session cannot be checked\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsIntegrations()'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsIntegrationsAsync(System.Threading.CancellationToken)'></a>
 
-## UserController\.SettingsIntegrations\(\) Method
+## UserController\.SettingsIntegrationsAsync\(CancellationToken\) Method
 
 Returns the Integrations tab: the personal access tokens for scripts and AI models, and later the AI permissions and the AI models \(D51\)\.
 
 ```csharp
-public Microsoft.AspNetCore.Mvc.IActionResult SettingsIntegrations();
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SettingsIntegrationsAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsIntegrationsAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
 
 #### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Integrations view, 404 when this host does not offer the tab, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Integrations view, 404 when this host does not offer the tab, a redirect to the sign\-in page carrying this address as `returnUrl`, or 503 when the session cannot be checked\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodes()'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodesAsync(System.Threading.CancellationToken)'></a>
 
-## UserController\.SettingsNodes\(\) Method
+## UserController\.SettingsNodesAsync\(CancellationToken\) Method
 
 Returns the Nodes tab: the visitor's machines, running a calculation, the jobs and the activity\.
 
 ```csharp
-public Microsoft.AspNetCore.Mvc.IActionResult SettingsNodes();
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SettingsNodesAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodesAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
 
 #### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Nodes view, 404 when this host does not offer the tab, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Nodes view, 404 when this host does not offer the tab, a redirect to the sign\-in page carrying this address as `returnUrl`, or 503 when the session cannot be checked\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodesDownload()'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodesDownloadAsync(System.Threading.CancellationToken)'></a>
 
-## UserController\.SettingsNodesDownload\(\) Method
+## UserController\.SettingsNodesDownloadAsync\(CancellationToken\) Method
 
 Returns the download page of the tray application, part of the Nodes tab\.
 
 ```csharp
-public Microsoft.AspNetCore.Mvc.IActionResult SettingsNodesDownload();
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SettingsNodesDownloadAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodesDownloadAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
 
 #### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the download view, 404 when this host does not offer the Nodes tab, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the download view, 404 when this host does not offer the Nodes tab, a redirect to the sign\-in page carrying this address as `returnUrl`, or 503 when the session cannot be checked\.
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodesPair()'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodesPairAsync(System.Threading.CancellationToken)'></a>
 
-## UserController\.SettingsNodesPair\(\) Method
+## UserController\.SettingsNodesPairAsync\(CancellationToken\) Method
 
 Returns the Nodes view in pairing mode \- the page the tray's pairing link opens with a `code` query\. The code itself is not read here: `digiUser.setupNodePairing` of `user.js` takes it out of the address bar and the browser history at once, and the panel of the view is DiGi\-Organization/DiGi\.User\.WebAPI\.UI\#5\.
 
 This page is never cached and never carries a referrer, whatever the answer is: the code in the query is single-use and short-lived, and it must not linger in a browser cache or leak in a `Referer` header (10 §2.1).
 
 ```csharp
-public Microsoft.AspNetCore.Mvc.IActionResult SettingsNodesPair();
-```
-
-#### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Nodes view with [Pairing](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.SettingsNodesModel.Pairing 'DiGi\.User\.WebAPI\.UI\.Classes\.SettingsNodesModel\.Pairing') set, 404 when this host does not offer the tab, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
-
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsPage(string)'></a>
-
-## UserController\.SettingsPage\(string\) Method
-
-Answers everything a settings tab route must answer before its view: 404 for a tab this host does not offer in [SettingsTabs](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.SettingsTabs 'DiGi\.User\.WebAPI\.UI\.Classes\.UserWebAPIUIOptions\.SettingsTabs'), a redirect to the sign\-in page carrying this address as `returnUrl` when nobody is signed in, or null when the caller may return its view\.
-
-The tab check comes first, so a tab the host does not list is a 404 whatever the visitor holds. The `returnUrl` is the path the visitor asked for with its query string - a pairing code or a job id survives the sign-in round trip that way - and [Login\(string\)](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserController.Login(string) 'DiGi\.User\.WebAPI\.UI\.Classes\.UserController\.Login\(string\)') accepts it only when `Url.IsLocalUrl` does, so it can never point at another site.
-
-```csharp
-private Microsoft.AspNetCore.Mvc.IActionResult? SettingsPage(string settingsTab);
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SettingsNodesPairAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
 #### Parameters
 
-<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsPage(string).settingsTab'></a>
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsNodesPairAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the Nodes view with [Pairing](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.SettingsNodesModel.Pairing 'DiGi\.User\.WebAPI\.UI\.Classes\.SettingsNodesModel\.Pairing') set, 404 when this host does not offer the tab, a redirect to the sign\-in page carrying this address as `returnUrl`, or 503 when the session cannot be checked\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsPageAsync(string,System.Threading.CancellationToken)'></a>
+
+## UserController\.SettingsPageAsync\(string, CancellationToken\) Method
+
+Answers everything a settings tab route must answer before its view: 404 for a tab this host does not offer in [SettingsTabs](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions.SettingsTabs 'DiGi\.User\.WebAPI\.UI\.Classes\.UserWebAPIUIOptions\.SettingsTabs'), what [RequireSessionAsync\(this Controller, IHttpClientFactory, CancellationToken\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(thisMicrosoft.AspNetCore.Mvc.Controller,System.Net.Http.IHttpClientFactory,System.Threading.CancellationToken) 'DiGi\.User\.WebAPI\.UI\.Modify\.RequireSessionAsync\(this Microsoft\.AspNetCore\.Mvc\.Controller, System\.Net\.Http\.IHttpClientFactory, System\.Threading\.CancellationToken\)') answers when the session is missing, ended or cannot be checked, or null when the caller may return its view\.
+
+The tab check comes first, so a tab the host does not list is a 404 whatever the visitor holds, and nothing is asked of the service for it.
+
+```csharp
+private System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult?> SettingsPageAsync(string settingsTab, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsPageAsync(string,System.Threading.CancellationToken).settingsTab'></a>
 
 `settingsTab` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 The key of the tab, one of [SettingsTab](DiGi.User.WebAPI.UI.Constants.md#DiGi.User.WebAPI.UI.Constants.SettingsTab 'DiGi\.User\.WebAPI\.UI\.Constants\.SettingsTab')\.
 
+<a name='DiGi.User.WebAPI.UI.Classes.UserController.SettingsPageAsync(string,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
 #### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 The result to answer with, or null when the caller returns its view\.
 
 <a name='DiGi.User.WebAPI.UI.Classes.UserController.UpdateModelAsync(DiGi.User.WebAPI.UI.Classes.UserModelUpdateParameter,System.Threading.CancellationToken)'></a>

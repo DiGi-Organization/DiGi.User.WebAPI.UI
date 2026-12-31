@@ -1,0 +1,21 @@
+@{
+    // Answered with 503 by Modify.RequireSessionAsync of DiGi.User.WebAPI.UI, on any page of a host that needs a session,
+    // when the user service cannot say whether the session is still good. The visitor stays signed in.
+    ViewData["Title"] = "Service unavailable";
+    ViewData["Description"] = "The page cannot be shown right now.";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+
+<link rel="stylesheet" href="~/css/settings.css" asp-append-version="true" />
+
+<div class="settings-panel">
+    <section class="settings-card" aria-labelledby="session-unavailable-title">
+        <h1 id="session-unavailable-title" class="settings-title">This page is not available right now</h1>
+        <p class="settings-card-text">
+            The service that checks your sign-in does not answer. You are still signed in; try again in a moment.
+        </p>
+        <div class="settings-actions">
+            <a class="gis-button" href="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)">Try again</a>
+        </div>
+    </section>
+</div>
