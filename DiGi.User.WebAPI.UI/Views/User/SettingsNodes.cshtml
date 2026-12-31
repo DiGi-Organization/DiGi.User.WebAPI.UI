@@ -168,8 +168,6 @@
             }
             <p data-role="empty" class="settings-empty" hidden>No jobs yet.</p>
             <div class="digi-node-scroll">
-            @* The repeated runs that go on, and those that ended in the last day. *@
-            <div data-role="series" class="settings-rows digi-node-series" hidden></div>
             @* The result of a job is shown by the host's copy of json-tree.js, imported when first needed. *@
             <div data-role="list" class="settings-rows" data-json-tree="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/json-tree.js"))"></div>
             <div class="settings-more">

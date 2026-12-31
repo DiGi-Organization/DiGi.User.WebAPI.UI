@@ -88,6 +88,19 @@ namespace DiGi.User.WebAPI.UI.Classes
             return await ChangeWorkflowSeriesAsync(userNodeWorkflowSeriesParameter, "cancel", cancellationToken);
         }
 
+        /// <summary>
+        /// Takes the signed-in user's ended repeated runs off the list; their runs stay (18 §5.6).
+        /// </summary>
+        /// <param name="userNodeWorkflowSeriesParameter">The identifier of the repeated runs.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding an empty object, 400 without an identifier, 409 while they go on, or the status the change was refused with.</returns>
+        [HttpPost("workflows/series/remove", Name = $"{nameof(NodesController)}_{nameof(RemoveWorkflowSeriesAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> RemoveWorkflowSeriesAsync([FromBody] UserNodeWorkflowSeriesParameter? userNodeWorkflowSeriesParameter, CancellationToken cancellationToken = default)
+        {
+            return await ChangeWorkflowSeriesAsync(userNodeWorkflowSeriesParameter, "remove", cancellationToken);
+        }
+
         private async Task<IActionResult> ChangeWorkflowSeriesAsync(UserNodeWorkflowSeriesParameter? userNodeWorkflowSeriesParameter, string action, CancellationToken cancellationToken)
         {
             if (!Request.HasJsonContentType())

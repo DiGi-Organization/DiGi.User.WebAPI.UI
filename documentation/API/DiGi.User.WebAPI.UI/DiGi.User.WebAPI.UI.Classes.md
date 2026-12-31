@@ -1418,6 +1418,33 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') with 200, 400 without an identifier, or the status the removal was refused with\.
 
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveWorkflowSeriesAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowSeriesParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.RemoveWorkflowSeriesAsync\(UserNodeWorkflowSeriesParameter, CancellationToken\) Method
+
+Takes the signed\-in user's ended repeated runs off the list; their runs stay \(18 §5\.6\)\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> RemoveWorkflowSeriesAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowSeriesParameter? userNodeWorkflowSeriesParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveWorkflowSeriesAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowSeriesParameter,System.Threading.CancellationToken).userNodeWorkflowSeriesParameter'></a>
+
+`userNodeWorkflowSeriesParameter` [UserNodeWorkflowSeriesParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowSeriesParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeWorkflowSeriesParameter')
+
+The identifier of the repeated runs\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.RemoveWorkflowSeriesAsync(DiGi.User.WebAPI.UI.Classes.UserNodeWorkflowSeriesParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding an empty object, 400 without an identifier, 409 while they go on, or the status the change was refused with\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.RerunJobAsync(DiGi.User.WebAPI.UI.Classes.UserNodeJobRerunParameter,System.Threading.CancellationToken)'></a>
 
 ## NodesController\.RerunJobAsync\(UserNodeJobRerunParameter, CancellationToken\) Method
