@@ -128,6 +128,60 @@ namespace DiGi.User.WebAPI.UI.Classes
         }
 
         /// <summary>
+        /// Renames a machine of the signed-in user or changes its processor and memory limits (DiGi.Node D179). The machine applies the change with its next heartbeat; until then the machine list shows it as waiting.
+        /// <para>The upstream answers 400 for a value it refuses and 404 for a machine the account does not own; both are passed on.</para>
+        /// </summary>
+        /// <param name="userNodeMachineSettingsParameter">The identifier of the machine and the values to change.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> confirming the change, 400 without an identifier or a value, or the status the change was refused with.</returns>
+        [HttpPost("machine/settings", Name = $"{nameof(NodesController)}_{nameof(SetMachineSettingsAsync)}")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> SetMachineSettingsAsync([FromBody] UserNodeMachineSettingsParameter? userNodeMachineSettingsParameter, CancellationToken cancellationToken = default)
+        {
+            if (!Request.HasJsonContentType())
+            {
+                return StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            }
+
+            string? tokenString = HttpContext.UserTokenString();
+            if (tokenString is null)
+            {
+                return Unauthorized();
+            }
+
+            if (userNodeMachineSettingsParameter is null || userNodeMachineSettingsParameter.Id is not Guid id || id == Guid.Empty
+                || (userNodeMachineSettingsParameter.DisplayName is null && userNodeMachineSettingsParameter.MaxCpuPercent is null && userNodeMachineSettingsParameter.MaxMemoryPercent is null))
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient(Constants.Default.HttpClientName);
+
+            // The wire names of the upstream's NodeSettingsRequest; the identifier travels in the path.
+            JsonObject jsonObject = [];
+            if (userNodeMachineSettingsParameter.DisplayName is string displayName)
+            {
+                jsonObject["DisplayName"] = displayName;
+            }
+
+            if (userNodeMachineSettingsParameter.MaxCpuPercent is int maxCpuPercent)
+            {
+                jsonObject["MaxCpuPercent"] = maxCpuPercent;
+            }
+
+            if (userNodeMachineSettingsParameter.MaxMemoryPercent is int maxMemoryPercent)
+            {
+                jsonObject["MaxMemoryPercent"] = maxMemoryPercent;
+            }
+
+            string requestUri = Constants.Default.NodeUserNodesUri + "/" + id.ToString("D", CultureInfo.InvariantCulture) + "/settings";
+
+            UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, requestUri, tokenString, jsonObject, cancellationToken);
+
+            return Convert.ToActionResult(userServiceResponse);
+        }
+
+        /// <summary>
         /// Clears the dispute mark of a machine of the signed-in user (07 §6): the machine is chosen again by "any of my machines" and "any machine I can use".
         /// <para>The upstream answers 403 for a password sign-in that is too old, 404 for a machine the account does not own and 409 for a mark only the operator can clear; each is passed on for the page to explain.</para>
         /// </summary>

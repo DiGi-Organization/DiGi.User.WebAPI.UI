@@ -1582,6 +1582,35 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') confirming the change, 400 for a body without an identifier or answer, or the status the change was refused with\.
 
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetMachineSettingsAsync(DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter,System.Threading.CancellationToken)'></a>
+
+## NodesController\.SetMachineSettingsAsync\(UserNodeMachineSettingsParameter, CancellationToken\) Method
+
+Renames a machine of the signed\-in user or changes its processor and memory limits \(DiGi\.Node D179\)\. The machine applies the change with its next heartbeat; until then the machine list shows it as waiting\.
+
+The upstream answers 400 for a value it refuses and 404 for a machine the account does not own; both are passed on.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> SetMachineSettingsAsync(DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter? userNodeMachineSettingsParameter, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetMachineSettingsAsync(DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter,System.Threading.CancellationToken).userNodeMachineSettingsParameter'></a>
+
+`userNodeMachineSettingsParameter` [UserNodeMachineSettingsParameter](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeMachineSettingsParameter')
+
+The identifier of the machine and the values to change\.
+
+<a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetMachineSettingsAsync(DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') confirming the change, 400 without an identifier or a value, or the status the change was refused with\.
+
 <a name='DiGi.User.WebAPI.UI.Classes.NodesController.SetNotificationsAsync(System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)'></a>
 
 ## NodesController\.SetNotificationsAsync\(JsonObject, CancellationToken\) Method
@@ -3257,6 +3286,73 @@ public System.Nullable<System.Guid> RequestId { get; set; }
 
 #### Property Value
 [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter'></a>
+
+## UserNodeMachineSettingsParameter Class
+
+The body the page posts to rename a machine of the signed\-in user or to change its load limits \(DiGi\.Node D179\)\.
+
+[Id](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter.Id 'DiGi\.User\.WebAPI\.UI\.Classes\.UserNodeMachineSettingsParameter\.Id') travels in the upstream path (`POST node/user/nodes/{id}/settings`) and is never part of the relayed body; the other members are relayed as the members of the upstream's `NodeSettingsRequest`, and one that is left out is not changed. The upstream checks the values.
+
+```csharp
+public class UserNodeMachineSettingsParameter
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserNodeMachineSettingsParameter
+### Properties
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter.DisplayName'></a>
+
+## UserNodeMachineSettingsParameter\.DisplayName Property
+
+Gets or sets the new name, an empty text for the Windows name, or null to keep it\.
+
+```csharp
+public string? DisplayName { get; set; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter.Id'></a>
+
+## UserNodeMachineSettingsParameter\.Id Property
+
+Gets or sets the identifier of the machine\.
+
+```csharp
+public System.Nullable<System.Guid> Id { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter.MaxCpuPercent'></a>
+
+## UserNodeMachineSettingsParameter\.MaxCpuPercent Property
+
+Gets or sets the new processor share for all jobs in percent, or null to keep it\.
+
+```csharp
+public System.Nullable<int> MaxCpuPercent { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+<a name='DiGi.User.WebAPI.UI.Classes.UserNodeMachineSettingsParameter.MaxMemoryPercent'></a>
+
+## UserNodeMachineSettingsParameter\.MaxMemoryPercent Property
+
+Gets or sets the new memory share for all jobs in percent, or null to keep it\.
+
+```csharp
+public System.Nullable<int> MaxMemoryPercent { get; set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 <a name='DiGi.User.WebAPI.UI.Classes.UserNodeRemoveParameter'></a>
 
