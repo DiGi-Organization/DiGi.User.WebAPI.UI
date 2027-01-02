@@ -4234,6 +4234,65 @@ const digiUser = (function () {
         return help;
     }
 
+    // The amber "!" after the name of a row: the "?" help with another sign, for what the reader should know about it.
+    function createNodeWarningMark(name, label, text) {
+        const mark = createNodeHelp(name, text);
+        mark.classList.add('digi-node-help-warning');
+        const button = mark.querySelector('button');
+        button.replaceChildren(createNodeIcon('error'));
+        button.setAttribute('aria-label', label);
+        return mark;
+    }
+
+    // Lets the words of a help open above the page, as the row menu does: a list that scrolls would cut them off at its edge.
+    function floatNodeHelp(help) {
+        const button = help.querySelector('button');
+        const tip = help.querySelector('.digi-node-help-text');
+        tip.popover = 'manual';
+
+        function hide() {
+            if (tip.matches(':popover-open')) {
+                tip.hidePopover();
+            }
+
+            document.removeEventListener('scroll', hide, true);
+            document.removeEventListener('click', leave, true);
+        }
+
+        function leave(event) {
+            if (!button.contains(event.target)) {
+                hide();
+            }
+        }
+
+        function open() {
+            if (tip.matches(':popover-open')) {
+                return;
+            }
+
+            tip.showPopover();
+            const at = button.getBoundingClientRect();
+            const size = tip.getBoundingClientRect();
+            const below = at.bottom + 6;
+            tip.style.top = `${below + size.height > window.innerHeight - 8 ? at.top - size.height - 6 : below}px`;
+            tip.style.left = `${Math.max(8, Math.min(at.left - 12, document.documentElement.clientWidth - size.width - 8))}px`;
+            document.addEventListener('scroll', hide, true);
+            document.addEventListener('click', leave, true);
+        }
+
+        for (const type of ['mouseenter', 'focus', 'click']) {
+            button.addEventListener(type, open);
+        }
+
+        button.addEventListener('mouseleave', hide);
+        button.addEventListener('blur', hide);
+        button.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                hide();
+            }
+        });
+    }
+
     // A name over its field, with the "?" after it when there is something to say. The "?" is kept out of
     // the label: a button inside a label would take the label from the field.
     function createNodeField(text, control, hint) {
@@ -5809,7 +5868,7 @@ const digiUser = (function () {
     }
 
     /**
-     * What stands under the progress of a workflow that does not simply run.
+     * What stands beside the progress of a workflow that does not simply run; what a pause means is in the mark of its row.
      *
      * @param {Object} workflow - A NodeWorkflowResult.
      * @param {Object} [details] - Its NodeWorkflowDetailsResult, when it was read.
@@ -5822,10 +5881,6 @@ const digiUser = (function () {
             case 'pausing': {
                 const count = ((details || {}).Steps || []).reduce(function (sum, step) { return sum + (step.RunningCount || 0); }, 0);
                 return count > 0 ? `Finishing ${count.toLocaleString()} running ${count === 1 ? 'job' : 'jobs'}.` : 'Finishing the running step.';
-            }
-            case 'paused': {
-                const deadline = Date.parse(workflow.DeadlineAt || '');
-                return deadline ? `Must finish by ${new Date(deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.` : '';
             }
             default:
                 return '';
@@ -7058,7 +7113,31 @@ const digiUser = (function () {
             repeatBadge.hidden = true;
             const dot = createNodeElement('span', 'digi-node-dot');
             dot.setAttribute('aria-hidden', 'true');
-            title.append(name, repeatBadge, trialBadge, badge, state);
+            const tags = createNodeElement('span', 'digi-node-tags');
+            tags.append(repeatBadge, trialBadge, badge);
+            title.append(name, tags, state);
+
+            // What a pause means, after the tags. Built again only when its words change, so an open one survives a round.
+            let pauseMark = null;
+            let pauseShown = '';
+            function showPauseMark(text) {
+                if (text === pauseShown) {
+                    return;
+                }
+
+                pauseShown = text;
+                if (pauseMark) {
+                    pauseMark.remove();
+                    pauseMark = null;
+                }
+
+                if (text) {
+                    pauseMark = createNodeWarningMark(name.textContent, `What the pause of ${name.textContent} means`, text);
+                    floatNodeHelp(pauseMark);
+                    tags.appendChild(pauseMark);
+                }
+            }
+
             const approval = createNodeApprovalCard('workflow', function () { poll.refresh(); });
 
             // What everything would need, asked for once per trial and only when its details are opened: an estimate
@@ -7315,10 +7394,17 @@ const digiUser = (function () {
 
                 message.textContent = isSeriesEnded ? ''
                     : series && series.IsStopRequested ? 'No further run starts after this one.'
-                        : series && series.PausedAt ? 'Nothing new starts until you resume. A paused run must still end by its deadline.'
+                        : series && series.PausedAt ? ''
                             : isDelayed ? `${series.FailureCount > 0 ? 'The last run failed. ' : ''}The next run starts at ${new Date(next).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.`
                                 : nodeWorkflowActivityMessage(workflow, details);
                 message.hidden = !message.textContent;
+
+                // Between two runs of a series there is no run that has to end.
+                const isHeld = !isSeriesEnded && !!((series && series.PausedAt) || (workflow.Status === 3 && workflow.PausedAt));
+                const deadline = workflow.Status === 3 ? Date.parse(workflow.DeadlineAt || '') : NaN;
+                showPauseMark(!isHeld ? ''
+                    : workflow.Status !== 3 ? 'No new run starts until you resume.'
+                        : `Nothing new starts until you resume.${deadline ? ` This run must still finish by ${new Date(deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.` : ''}`);
                 line.hidden = progress.hidden && message.hidden;
 
                 const isEnded = isSeriesRow ? isSeriesEnded : workflow.Status >= 10;
@@ -8790,11 +8876,7 @@ const digiUser = (function () {
                 }
 
                 if (reason) {
-                    reasonMark = createNodeHelp(item.NodeRunSetup.Name, reason);
-                    reasonMark.classList.add('digi-node-help-warning');
-                    const button = reasonMark.querySelector('button');
-                    button.replaceChildren(createNodeIcon('error'));
-                    button.setAttribute('aria-label', `Why ${item.NodeRunSetup.Name} cannot be run`);
+                    reasonMark = createNodeWarningMark(item.NodeRunSetup.Name, `Why ${item.NodeRunSetup.Name} cannot be run`, reason);
                     title.insertBefore(reasonMark, state);
                 }
             }

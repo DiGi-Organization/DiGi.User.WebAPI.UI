@@ -1508,6 +1508,25 @@
     color: #e09100;
 }
 
+/* Words that open above the page, placed by floatNodeHelp of user.js. */
+.digi-node-help-text[popover] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    max-width: min(22rem, calc(100vw - 16px));
+}
+
+.digi-node-help-text:popover-open {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* The badges of a workflow and the "!" of its pause: part of the line of the name, one line of their own on a phone. */
+.digi-node-tags {
+    display: contents;
+}
+
 .digi-node-row-actions .digi-node-icon:disabled {
     background: transparent;
     cursor: default;
@@ -2559,6 +2578,14 @@
         gap: 0;
     }
 
+    .digi-node-panel #jobs .digi-node-tags {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 0.5rem;
+    }
+
+    .digi-node-panel #jobs .digi-node-tags,
     .digi-node-panel #jobs .digi-node-job-title > .digi-node-badge,
     .digi-node-panel #jobs .digi-node-job-title > .digi-node-job-state {
         grid-column: 2 / -1;
