@@ -6345,6 +6345,9 @@ const digiUser = (function () {
         }
     }
 
+    // What a list narrowed to a period says that it shows.
+    const nodePeriodTexts = { today: 'today', day: 'the last 24 hours', week: 'the last week' };
+
     /**
      * Wires the Jobs section of the Nodes tab: one list of jobs and workflows, newest first (20, "Show
      * more" up to 200), each with its progress while it runs, a menu (Details, Show on map, Save as
@@ -6445,7 +6448,6 @@ const digiUser = (function () {
         // What the list leaves out, with the button that brings it: more of the newest ones first, then those the period hides.
         const moreNote = section.querySelector('[data-role="more-note"]');
         const moreText = section.querySelector('[data-role="more-text"]');
-        const periodTexts = { today: 'today', day: 'the last 24 hours', week: 'the last week' };
         let isMore = false;
         const missingElement = section.querySelector('[data-role="job-missing"]');
         const context = {
@@ -6786,7 +6788,7 @@ const digiUser = (function () {
                 const isCut = (status !== 'active' && listed.some(isHidden)) || seriesItems.some(isHiddenSeries);
                 const text = isMore && status === 'active' ? 'Only the newest jobs were searched. An older one may still be running.'
                     : isMore ? 'Only the newest jobs are shown. There may be older ones.'
-                        : isCut ? `Older jobs are hidden. The list shows ${periodTexts[periodFilter.value]} only.` : '';
+                        : isCut ? `Older jobs are hidden. The list shows ${nodePeriodTexts[periodFilter.value]} only.` : '';
                 moreNote.hidden = !text;
                 // Written only when it changed: it is a live region.
                 if (moreText.textContent !== text) {
@@ -9246,7 +9248,7 @@ const digiUser = (function () {
      *
      * Expected hooks inside sectionId: [data-role="list"], [data-role="empty"], [data-role="status"],
      * [data-role="filter-node"] (select), [data-role="filter-job"] (input), [data-role="filter-category"]
-     * (select), [data-role="filter-period"] (select), [data-role="period-note"], [data-role="older"]
+     * (select), [data-role="filter-period"] (select), [data-role="older-note"] with [data-role="older-text"], [data-role="older"]
      * (button), [data-role="message"] (the outcome of an action) and the hooks of
      * setupNodeNotifications.
      *
@@ -9265,7 +9267,10 @@ const digiUser = (function () {
         const categoryFilter = section.querySelector('[data-role="filter-category"]');
         const readFilter = section.querySelector('[data-role="filter-read"]');
         const periodFilter = section.querySelector('[data-role="filter-period"]');
-        const periodNote = section.querySelector('[data-role="period-note"]');
+        // What the list leaves out, with the button that brings it: the older ones the period hides, or the next page.
+        const olderNote = section.querySelector('[data-role="older-note"]');
+        const olderText = section.querySelector('[data-role="older-text"]');
+        let isCut = false;
         const readAllButton = section.querySelector('[data-role="read-all"]');
         const olderButton = section.querySelector('[data-role="older"]');
         createNodeBannerHost();
@@ -9338,7 +9343,7 @@ const digiUser = (function () {
 
             // The pages run from the newest event to the oldest, so once one is before the period no older
             // page can add to the list.
-            const isCut = Array.from(shown.values()).some(isBefore);
+            isCut = Array.from(shown.values()).some(isBefore);
 
             if (emptyElement) {
                 const nothing = isRead === null ? 'Nothing' : isRead ? 'No read messages' : 'Nothing unread';
@@ -9348,12 +9353,14 @@ const digiUser = (function () {
             }
 
             // The unread count of the bell takes no notice of the period, so the list says that it holds more.
-            if (periodNote) {
-                periodNote.hidden = !isCut;
-            }
-
-            if (olderButton) {
-                olderButton.hidden = !olderCursor || isCut;
+            if (olderNote && olderText) {
+                const text = isCut ? `Older activity is hidden. The list shows ${nodePeriodTexts[periodFilter.value]} only.`
+                    : olderCursor ? 'Only the newest activity is shown. There may be older entries.' : '';
+                olderNote.hidden = !text;
+                // Written only when it changed: it is a live region.
+                if (olderText.textContent !== text) {
+                    setNodeMessageText(olderText, text);
+                }
             }
         }
 
@@ -9391,6 +9398,13 @@ const digiUser = (function () {
 
         if (olderButton) {
             olderButton.addEventListener('click', async function () {
+                if (isCut) {
+                    // As if All activities were chosen under Period.
+                    periodFilter.value = 'all';
+                    periodFilter.dispatchEvent(new Event('change'));
+                    return;
+                }
+
                 const parameters = shownFilters;
                 const cursor = olderCursor;
                 if (!cursor) {

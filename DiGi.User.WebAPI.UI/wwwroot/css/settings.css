@@ -133,16 +133,6 @@
     margin-top: 1.25rem;
 }
 
-.settings-more {
-    display: flex;
-    justify-content: center;
-    margin-top: 1rem;
-}
-
-.settings-more:not(:has(> :not([hidden]))) {
-    display: none;
-}
-
 /* What a list leaves out, and the button that brings it, in one blue panel at its end. */
 .digi-message.digi-node-more {
     display: flex;
@@ -2394,6 +2384,11 @@
 /* Save and Export keep the left end of the run form's foot, Try and Run the right one. */
 .digi-node-run-export {
     margin-right: auto;
+}
+
+/* Between "Nothing in the last week." and the line over the list. */
+.digi-node-fill > .settings-empty {
+    margin-bottom: 0.75rem;
 }
 
 /* Room around the job list, which scrolls and would cut the outline of a focused row off. */
