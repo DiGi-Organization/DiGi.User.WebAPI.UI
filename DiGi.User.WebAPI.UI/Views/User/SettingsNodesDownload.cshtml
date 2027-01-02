@@ -73,7 +73,7 @@
                         <th scope="row">Specification (processor, memory, graphics, free disk, battery, speed)</th>
                         <td data-label="Collected from">DiGi Node</td>
                         <td data-label="Who can see it">You; members, without operating system and country, and the AI models you or they use</td>
-                        <td data-label="Kept">While paired</td>
+                        <td data-label="Kept">While paired, then 30 days</td>
                     </tr>
                     <tr>
                         <th scope="row">Current processor use and free memory</th>
@@ -85,7 +85,7 @@
                         <th scope="row">Country of the machine&rsquo;s IP address (never the address itself)</th>
                         <td data-label="Collected from">The server</td>
                         <td data-label="Who can see it">You only</td>
-                        <td data-label="Kept">While paired</td>
+                        <td data-label="Kept">Only while the pairing waits for your answer</td>
                     </tr>
                     <tr>
                         <th scope="row">Countries your account was used from (pairing, key renewal, <code>node.*</code> tokens), with the date of the first use</th>
@@ -102,7 +102,7 @@
                     <tr>
                         <th scope="row">What each job used: memory, processor time, running time, data sent and received</th>
                         <td data-label="Collected from">DiGi Node</td>
-                        <td data-label="Who can see it">You; the operator only as a percentile per script, without names</td>
+                        <td data-label="Who can see it">You; the operator only as a peak-memory percentile per system script, without names</td>
                         <td data-label="Kept">With the job</td>
                     </tr>
                     <tr>
@@ -131,12 +131,12 @@
                     </tr>
                     <tr>
                         <th scope="row">How many messages and tokens you used with the assistants per day</th>
-                        <td data-label="Collected from">The website</td>
-                        <td data-label="Who can see it">You; the operator</td>
+                        <td data-label="Collected from">The web server</td>
+                        <td data-label="Who can see it">You; the operator only through the database</td>
                         <td data-label="Kept">90 days</td>
                     </tr>
                     <tr>
-                        <th scope="row">The record of your own scripts: when one was saved or run, its name and hashes, and the machine, never the source</th>
+                        <th scope="row">The record of your own scripts: when one was saved or run, its name and hashes, and the machine, never the source <em>(stage 2 &mdash; not collected yet)</em></th>
                         <td data-label="Collected from">The server</td>
                         <td data-label="Who can see it">You; the operator</td>
                         <td data-label="Kept">1 year</td>
@@ -150,8 +150,14 @@
                     <tr>
                         <th scope="row">Your e-mail address, name and the text of a message, once e-mail is available</th>
                         <td data-label="Collected from">Your account</td>
-                        <td data-label="Who can see it">You; the e-mail provider</td>
+                        <td data-label="Who can see it">You; the machine&rsquo;s other members see your name and a masked address; the operator sees the address on its page; the e-mail provider</td>
                         <td data-label="Kept">The record of a message 90 days, without its text</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Your acceptance of the licence agreement: account, e-mail address, version and hash of the text, machine and time</th>
+                        <td data-label="Collected from">DiGi Node</td>
+                        <td data-label="Who can see it">You; the operator</td>
+                        <td data-label="Kept">As proof of the agreement, also after the account is deleted, then without its id</td>
                     </tr>
                     <tr>
                         <th scope="row">Never collected</th>
