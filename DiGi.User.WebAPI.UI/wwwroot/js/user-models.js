@@ -259,6 +259,15 @@
             return { text: `${what} failed (status ${status}).`, signIn: false };
         };
 
+        // The outcome of a button of a row: a banner, but what needs a sign-in stays in the card, as it holds the link.
+        const tellFailure = function (failure) {
+            if (failure.signIn) {
+                showFailure(statusElement, failure);
+            } else {
+                digiUser.showNodeBanner('error', failure.text);
+            }
+        };
+
         const showFailure = function (target, failure) {
             show(target, failure.text, true);
             if (failure.signIn) {
@@ -294,9 +303,10 @@
         };
 
         const changeDefault = async function (id, isDefault) {
+            show(statusElement, '', false);
             const result = await post(`${baseUrl()}/user/models/default`, { id: id, isDefault: isDefault });
             if (!result.ok) {
-                showFailure(statusElement, failureText(result.status, 'Changing the default', true));
+                tellFailure(failureText(result.status, 'Changing the default', true));
                 return;
             }
 
@@ -360,9 +370,10 @@
                 }
             }
 
+            show(statusElement, '', false);
             const result = await post(`${baseUrl()}/user/models/remove`, { id: model.Id });
             if (!result.ok) {
-                showFailure(statusElement, failureText(result.status, 'Removing the model', true));
+                tellFailure(failureText(result.status, 'Removing the model', true));
                 return;
             }
 

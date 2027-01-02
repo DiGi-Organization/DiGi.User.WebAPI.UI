@@ -836,7 +836,7 @@ const digiUser = (function () {
                 }
 
                 markSaved();
-                showStatus('Saved.', false);
+                showNodeBanner('success', 'Your name is saved.');
                 return;
             }
 
@@ -855,16 +855,11 @@ const digiUser = (function () {
             // the relay answers 404 and this says why instead of a bare failure. Remove this branch once
             // GET https://api.digiproject.uk/information/endpoints?includeignored=true lists user/settings.
             if (status === 404) {
-                showStatus('Changing settings is not available yet.', true);
+                showNodeBanner('error', 'Changing settings is not available yet.');
                 return;
             }
 
-            if (status === 503) {
-                showStatus('The user service is unavailable. Try again later.', true);
-                return;
-            }
-
-            showStatus('Saving failed. Try again later.', true);
+            showNodeBanner('error', 'Your name was not saved. Try again later.');
         });
     }
 
@@ -1079,16 +1074,19 @@ const digiUser = (function () {
                 return;
             }
 
+            // A refused revoke is the outcome of a button of the list; the others explain the list or the form they stand by.
+            const say = what === 'revoke' ? function (text) { showNodeBanner('error', text); } : function (text) { showStatus(text, true); };
+
             // TODO [UserAccessTokensDeployed]: until api.digiproject.uk serves /user/accesstokens (DiGi.User.WebAPI),
             // the relay answers 404 and this says why instead of a bare failure. Remove this branch once
             // GET https://api.digiproject.uk/user/accesstokens answers 401 (not 404) without a token.
             if (status === 404 && what !== 'revoke') {
-                showStatus('Access tokens are not available yet.', true);
+                say('Access tokens are not available yet.');
                 return;
             }
 
             if (status === 503) {
-                showStatus('The user service is unavailable. Try again later.', true);
+                say('The user service is unavailable. Try again later.');
                 return;
             }
 
@@ -1098,7 +1096,7 @@ const digiUser = (function () {
                 409: 'You already hold the most tokens allowed. Revoke one first.'
             };
 
-            showStatus(messages[status] || `The tokens could not be ${what === 'list' ? 'read' : what === 'create' ? 'created' : 'revoked'} (status ${status}).`, true);
+            say(messages[status] || `The tokens could not be ${what === 'list' ? 'read' : what === 'create' ? 'created' : 'revoked'} (status ${status}).`);
         };
 
         const formatDate = function (value) {
@@ -1189,7 +1187,7 @@ const digiUser = (function () {
             button.disabled = false;
 
             if (response && response.ok) {
-                showStatus('Token revoked.', false);
+                showNodeBanner('success', 'The token is revoked.');
                 await load();
                 document.dispatchEvent(new CustomEvent('digi:tokens-changed'));
                 return;
@@ -1204,9 +1202,10 @@ const digiUser = (function () {
                 secretCopied = secretCopied || copied;
 
                 copyButton.textContent = copied ? 'Copied' : 'Copy';
-                showStatus(copied
-                    ? 'Token copied to the clipboard.'
-                    : 'The browser did not allow copying. The token is selected: press Ctrl+C (Cmd+C on a Mac).', !copied);
+                showStatus(copied ? '' : 'The browser did not allow copying. The token is selected: press Ctrl+C (Cmd+C on a Mac).', !copied);
+                if (copied) {
+                    showNodeBanner('success', 'The token is copied to the clipboard.');
+                }
             });
         }
 
@@ -2680,14 +2679,9 @@ const digiUser = (function () {
                 }
 
                 if (await save(subject, value, cancelBox.checked, message)) {
-                    // The card was built again; the answer is told on the new block.
-                    const fresh = subjectsElement.children[position];
-                    if (fresh) {
-                        say(fresh.querySelector('[data-role="subject-message"]'), 'Saved.');
-                    }
+                    showNodeBanner('success', 'The AI permissions are saved.');
                 }
             });
-            message.setAttribute('data-role', 'subject-message');
 
             modeSelect.addEventListener('change', function () {
                 if (Number(modeSelect.value) !== 4) {
@@ -2768,7 +2762,7 @@ const digiUser = (function () {
             box.checked = false;
             permissions = result.data;
             render();
-            say(pauseMessage, isPaused ? 'All AI models are paused.' : 'AI models may ask and run again.');
+            showNodeBanner('success', isPaused ? 'All AI models are paused.' : 'AI models may ask and run again.');
             document.dispatchEvent(new CustomEvent('digi:events-read'));
         });
 
@@ -2786,7 +2780,7 @@ const digiUser = (function () {
                 showHours();
             }
 
-            say(hoursMessage, value === null ? 'Reset to the default.' : 'Saved.');
+            showNodeBanner('success', value === null ? 'The waiting time is reset to the default.' : 'The AI permissions are saved.');
         }
 
         hoursForm.addEventListener('submit', function (event) {
@@ -3215,31 +3209,32 @@ const digiUser = (function () {
         }
 
         // The buttons read the machine as the last round left it, never as it was when the row was built.
-        async function write(route, body) {
+        async function write(route, body, failure) {
             const result = await postNodeJson(`${baseUrl()}${route}`, body);
             if (result.ok) {
                 await poll.refresh();
+            } else if (!sessionEnded) {
+                showNodeBanner('error', failure);
             }
         }
 
         async function remove(machine) {
             if (window.confirm(`Remove '${nodeDisplayName(machine)}'? It will stop running jobs immediately and must be connected again to come back.`)) {
-                await write('/user/nodes/remove', { Id: machine.Id });
+                await write('/user/nodes/remove', { Id: machine.Id }, 'The machine could not be removed. Try again later.');
             }
         }
 
         // An owner clears the dispute mark with a fresh password sign-in (07 §6); the refusals are the server's.
-        async function clearDispute(machine, sayRefusal) {
+        async function clearDispute(machine) {
             if (!window.confirm(`Clear the dispute mark of '${nodeDisplayName(machine)}'? Jobs for 'any machine' can run on it again.`)) {
                 return;
             }
 
-            sayRefusal('');
             const result = await postNodeJson(`${baseUrl()}/user/nodes/dispute/clear`, { Id: machine.Id });
             if (result.ok) {
                 await poll.refresh();
             } else if (!sessionEnded) {
-                sayRefusal(result.status === 403 ? 'Sign in with your password again to clear this mark.'
+                showNodeBanner('error', result.status === 403 ? 'Sign in with your password again to clear this mark.'
                     : result.status === 409 ? 'Only the operator can clear this mark: it is the third within 30 days.'
                         : 'The mark could not be cleared. Try again later.');
             }
@@ -3308,7 +3303,7 @@ const digiUser = (function () {
             const menuPanel = createNodeElement('div', 'digi-node-menu-panel');
             const defaultButton = createNodeButton('Set as default', function () {
                 menu.open = false;
-                return write('/user/nodes/default', { Id: machine.Id, IsDefault: !overview.IsDefault });
+                return write('/user/nodes/default', { Id: machine.Id, IsDefault: !overview.IsDefault }, 'The default machine was not changed. Try again later.');
             }, 'gis-button-secondary');
             const hint = createNodeElement('p', 'digi-node-menu-hint');
             hint.textContent = "Jobs for 'any machine' run here when it is available.";
@@ -3387,16 +3382,8 @@ const digiUser = (function () {
             // The mark of a server check that disagreed (07 §6), read without opening the row.
             const dispute = createNodeElement('div', 'digi-node-dispute');
             const disputeText = document.createElement('span');
-            const disputeRefusal = createNodeElement('p', 'digi-node-dispute-refusal');
-            disputeRefusal.setAttribute('role', 'alert');
-            function sayDisputeRefusal(message) {
-                disputeRefusal.textContent = message;
-                disputeRefusal.hidden = !message;
-            }
-
-            sayDisputeRefusal('');
-            const disputeButton = createNodeButton('Clear dispute mark', function () { return clearDispute(machine, sayDisputeRefusal); }, 'gis-button-secondary');
-            dispute.append(disputeText, disputeButton, disputeRefusal);
+            const disputeButton = createNodeButton('Clear dispute mark', function () { return clearDispute(machine); }, 'gis-button-secondary');
+            dispute.append(disputeText, disputeButton);
 
             row.append(head, dispute, specLine, loadLine, detailsPanel);
 
@@ -3405,16 +3392,12 @@ const digiUser = (function () {
                 machine = value.Node || {};
                 row.setAttribute('data-node-id', machine.Id || '');
 
-                // A member sees the mark but is not offered the button; a mark that is gone takes its refusal with it.
+                // A member sees the mark but is not offered the button.
                 dispute.hidden = !machine.DisputedAt;
                 disputeButton.hidden = overview.Role !== 1;
                 disputeText.textContent = dispute.hidden
                     ? ''
                     : `Disputed since ${formatDateTime(machine.DisputedAt)}: a server check did not match the results of this machine. Jobs for 'any machine' skip it; a job that names it still runs on it.`;
-                if (dispute.hidden) {
-                    sayDisputeRefusal('');
-                }
-
                 name.textContent = nodeFullName(machine);
 
                 version.textContent = machine.AppVersion || '\u2014';
@@ -6457,9 +6440,8 @@ const digiUser = (function () {
 
         // Removes an ended job or workflow for good (05 §5). The server says what has ended.
         // instead: what a row does in place of deleting a run; it answers true when it did.
-        function createDeleteRunButton(kind, current, question, say, instead) {
+        function createDeleteRunButton(kind, current, question, instead) {
             return createNodeIconButton('trash', 'Delete this run', async function () {
-                say('');
                 if (instead && await instead()) {
                     return;
                 }
@@ -6481,7 +6463,7 @@ const digiUser = (function () {
                     workflowDetails.delete(run.Id);
                     await poll.refresh();
                 } else if (result.status !== 401) {
-                    say(result.status === 409 ? 'It has not fully ended yet. Try again in a moment.' : 'It could not be deleted. Try again later.');
+                    showNodeBanner('error', result.status === 409 ? 'The run has not fully ended yet. Try again in a moment.' : 'The run could not be deleted. Try again later.');
                 }
             }, 'digi-node-delete');
         }
@@ -6495,19 +6477,18 @@ const digiUser = (function () {
         const seriesRuns = new Map();
 
         // The wire name of UserNodeWorkflowSeriesParameter.
-        async function changeSeries(id, action, failure, say) {
-            say('');
+        async function changeSeries(id, action, failure) {
             const answer = await postNodeJson(`${baseUrl()}/user/nodes/workflows/series/${action}`, { Id: id });
             if (!answer.ok && answer.status !== 401) {
-                say(answer.status === 409 ? 'The repeated runs have already ended.' : failure);
+                showNodeBanner('error', answer.status === 409 ? 'The repeated runs have already ended.' : failure);
             }
 
             await poll.refresh();
         }
 
-        async function cancelSeries(id, name, say) {
+        async function cancelSeries(id, name) {
             if (window.confirm(`Cancel the repeated runs of "${name}"? The current run stops at once and no further one starts. What is stored already stays.`)) {
-                await changeSeries(id, 'cancel', 'The repeated runs could not be cancelled. Try again.', say);
+                await changeSeries(id, 'cancel', 'The repeated runs could not be cancelled. Try again.');
             }
         }
 
@@ -6870,16 +6851,6 @@ const digiUser = (function () {
             const line = createNodeElement('div', 'digi-node-job-line');
             line.append(progress, message);
 
-            // What an action of the row answered.
-            const refusal = createNodeElement('p', 'digi-node-reason');
-            refusal.setAttribute('role', 'status');
-            refusal.hidden = true;
-
-            function say(text) {
-                refusal.textContent = text;
-                refusal.hidden = !text;
-            }
-
             // A job that needed more memory than it may use says so in its details, and the menu offers to run it with
             // more when the server says a machine can take that (25 §2).
             let memoryRerun = null;
@@ -6931,39 +6902,35 @@ const digiUser = (function () {
             });
 
             const saveItem = menu.add('Save as setup', async function () {
-                say('');
                 const id = job.Id;
                 openSetupDialog(function () { return { JobId: id }; });
             });
 
             const rerunItem = menu.add('Run again', async function () {
-                say('');
                 // The wire name of UserNodeJobRerunParameter; no PackageId means the same script.
                 const answer = await postNodeJson(`${baseUrl()}/user/nodes/jobs/rerun`, { Id: job.Id });
                 if (nodeRefusedPlanText(answer)) {
-                    say(nodeRefusedPlanText(answer));
+                    showNodeBanner('error', nodeRefusedPlanText(answer));
                     await refreshPlans();
                 } else if (!answer.ok && answer.status !== 401) {
-                    say(nodeRefusedRunText(answer) || runRefusalText(answer.status));
+                    showNodeBanner('error', nodeRefusedRunText(answer) || runRefusalText(answer.status));
                 }
 
                 await poll.refresh();
             });
 
             const memoryItem = menu.add('', async function () {
-                say('');
                 // The wire names of UserNodeJobRerunParameter.
                 const answer = await postNodeJson(`${baseUrl()}/user/nodes/jobs/rerun`, { Id: job.Id, MemoryLimitMiB: memoryRerun.MemoryMiB, RequestId: memoryRequestId });
                 if (answer.ok) {
                     await poll.refresh();
                 } else if (answer.status !== 401) {
-                    say(nodeRefusedRunText(answer) || runRefusalText(answer.status));
+                    showNodeBanner('error', nodeRefusedRunText(answer) || runRefusalText(answer.status));
                 }
             });
             memoryItem.hidden = true;
 
             async function cancel() {
-                say('');
                 const id = job.Id;
                 if (!confirmNodeCancel(name.textContent)) {
                     return;
@@ -6972,7 +6939,7 @@ const digiUser = (function () {
                 // The wire name of UserNodeJobCancelParameter.
                 const answer = await postNodeJson(`${baseUrl()}/user/nodes/jobs/cancel`, { Id: id });
                 if (!answer.ok && answer.status !== 401) {
-                    say('The run could not be cancelled. Try again.');
+                    showNodeBanner('error', 'The run could not be cancelled. Try again.');
                 }
 
                 await poll.refresh();
@@ -6983,7 +6950,7 @@ const digiUser = (function () {
 
             const deleteButton = createDeleteRunButton('jobs', function () { return job; }, function () {
                 return `Delete this run of "${name.textContent}"? Its log, result and files are removed for good, also files you marked Keep. This cannot be undone.`;
-            }, say);
+            });
 
             // A script cannot be paused, so its cancel stands in the column where a workflow has Pause.
             const cancelButton = createNodeIconButton('cancel', 'Cancel this run', cancel, 'digi-node-cancel');
@@ -6991,7 +6958,7 @@ const digiUser = (function () {
             const actions = createNodeElement('span', 'digi-node-row-actions');
             actions.append(menu.element, cancelButton, deleteButton, toggle.element);
             head.append(dot, title, actions);
-            row.append(head, line, approval.element, refusal, details.element);
+            row.append(head, line, approval.element, details.element);
 
             function update(item) {
                 job = item.value;
@@ -7157,15 +7124,6 @@ const digiUser = (function () {
             const line = createNodeElement('div', 'digi-node-job-line');
             line.append(progress, message);
 
-            const refusal = createNodeElement('p', 'digi-node-reason');
-            refusal.setAttribute('role', 'status');
-            refusal.hidden = true;
-
-            function say(text) {
-                refusal.textContent = text;
-                refusal.hidden = !text;
-            }
-
             const menu = createRunMenu(function () { }, function () { return createNodeWorkflowDetails(context, true, trialOf); }, function () {
                 return { title: `${name.textContent}${workflow.IsTrial ? ' \u00b7 Trial' : ''}`, state: state.textContent, items: [detailed(), details] };
             });
@@ -7175,7 +7133,6 @@ const digiUser = (function () {
             mapLink.hidden = true;
 
             const saveItem = menu.add('Save as setup', async function () {
-                say('');
                 const id = workflow.Id;
                 openSetupDialog(function () { return { WorkflowId: id }; });
             });
@@ -7183,14 +7140,13 @@ const digiUser = (function () {
             // The same workflow with the same parameters: the server reuses what it already has, so
             // only what is missing is calculated (D101). After a trial it is the whole run.
             const rerunItem = menu.add('Run again', async function () {
-                say('');
                 if (workflow.IsTrial && isTrialFailed() && !window.confirm('Some of the trial failed. Run everything anyway?')) {
                     return;
                 }
 
                 const read = await fetchNodeJson(`${baseUrl()}/user/nodes/workflows/item?id=${encodeURIComponent(workflow.Id)}`);
                 if (!read.ok || !read.data) {
-                    say('The workflow could not be read. Try again later.');
+                    showNodeBanner('error', 'The workflow could not be read. Try again later.');
                     return;
                 }
 
@@ -7215,10 +7171,10 @@ const digiUser = (function () {
                 }
 
                 if (result.ok) {
-                    say('Workflow started.');
+                    showNodeBanner('success', 'The workflow is started.');
                     await poll.refresh();
                 } else if (result.status !== 401) {
-                    say(nodeRefusedRunText(result) || nodeWorkflowRefusalText(result.status));
+                    showNodeBanner('error', nodeRefusedRunText(result) || nodeWorkflowRefusalText(result.status));
                     if (nodeRefusedPlanText(result)) {
                         await refreshPlans();
                     }
@@ -7226,7 +7182,6 @@ const digiUser = (function () {
             });
 
             const cancelItem = menu.add('Cancel the run', async function () {
-                say('');
                 const id = workflow.Id;
                 if (!confirmNodeCancel(name.textContent)) {
                     return;
@@ -7235,27 +7190,26 @@ const digiUser = (function () {
                 // The wire name of UserNodeWorkflowCancelParameter.
                 const answer = await postNodeJson(`${baseUrl()}/user/nodes/workflows/cancel`, { Id: id });
                 if (!answer.ok && answer.status !== 401) {
-                    say('The run could not be cancelled. Try again.');
+                    showNodeBanner('error', 'The run could not be cancelled. Try again.');
                 }
 
                 await poll.refresh();
             });
             // In the row of a series these two take the place of Cancel the run.
             const stopItem = menu.add('Stop after this run', function () {
-                return changeSeries(series.Id, 'stop', 'The repeated runs could not be stopped. Try again.', say);
+                return changeSeries(series.Id, 'stop', 'The repeated runs could not be stopped. Try again.');
             });
             const cancelSeriesItem = menu.add('Cancel now', function () {
-                return cancelSeries(series.Id, name.textContent, say);
+                return cancelSeries(series.Id, name.textContent);
             });
             const planNote = menu.addHint();
 
             // Beside the menu, in the column of Delete, which only an ended run has. What runs is never stopped by it.
             const pauseButton = createNodeIconButton('pause', 'Pause this run', async function () {
-                say('');
                 // Pause holds the whole series. A run that was paused on its own is resumed on its own.
                 if (series && (series.PausedAt || !workflow.PausedAt)) {
                     const isHeld = !!series.PausedAt;
-                    await changeSeries(series.Id, isHeld ? 'resume' : 'pause', `The repeated runs could not be ${isHeld ? 'resumed' : 'paused'}. Try again.`, say);
+                    await changeSeries(series.Id, isHeld ? 'resume' : 'pause', `The repeated runs could not be ${isHeld ? 'resumed' : 'paused'}. Try again.`);
                     return;
                 }
 
@@ -7263,7 +7217,7 @@ const digiUser = (function () {
                 // The wire name of UserNodeWorkflowPauseParameter.
                 const answer = await postNodeJson(`${baseUrl()}/user/nodes/workflows/${isPaused ? 'resume' : 'pause'}`, { Id: workflow.Id });
                 if (!answer.ok && answer.status !== 401) {
-                    say(answer.status === 409 ? 'This run has already ended.' : `The run could not be ${isPaused ? 'resumed' : 'paused'}. Try again.`);
+                    showNodeBanner('error', answer.status === 409 ? 'This run has already ended.' : `The run could not be ${isPaused ? 'resumed' : 'paused'}. Try again.`);
                 }
 
                 await poll.refresh();
@@ -7285,13 +7239,13 @@ const digiUser = (function () {
             // One Delete for both: the row of an ended series takes it off the list, while its runs stay.
             const deleteButton = createDeleteRunButton('workflows', function () { return workflow; }, function () {
                 return `Delete this run of "${name.textContent}"? Its logs, results and files are removed for good, also files you marked Keep. Results already stored in the shared data stay. This cannot be undone.`;
-            }, say, async function () {
+            }, async function () {
                 if (!isSeriesRow) {
                     return false;
                 }
 
                 if (window.confirm(`Remove the repeated runs of "${name.textContent}" from the list? Their runs, results and what is stored stay.`)) {
-                    await changeSeries(series.Id, 'remove', 'The repeated runs could not be removed. Try again later.', say);
+                    await changeSeries(series.Id, 'remove', 'The repeated runs could not be removed. Try again later.');
                 }
 
                 return true;
@@ -7300,7 +7254,7 @@ const digiUser = (function () {
             const actions = createNodeElement('span', 'digi-node-row-actions');
             actions.append(menu.element, pauseButton, deleteButton, toggle.element);
             head.append(dot, title, actions);
-            row.append(head, line, approval.element, refusal, panel.element);
+            row.append(head, line, approval.element, panel.element);
 
             function update(item) {
                 workflow = item.value;
@@ -9991,7 +9945,17 @@ const digiUser = (function () {
                     await load();
                 }
 
-                showStatus(refused ? refusalText(refused) : done, !!refused);
+                if (sessionEnded) {
+                    return;
+                }
+
+                if (refused && written) {
+                    showNodeBanner('warning', 'Not every limit was saved. Check the values and try again.');
+                } else if (refused) {
+                    showNodeBanner('error', refused === 400 || refused === 403 ? refusalText(refused) : 'The limits were not saved. Try again later.');
+                } else {
+                    showNodeBanner('success', done);
+                }
             }
 
             form.addEventListener('submit', function (event) {
@@ -10010,16 +9974,17 @@ const digiUser = (function () {
                     .filter(function (field) { return Number(field.input.value) !== field.setting.Value; })
                     .map(function (field) { return { key: field.setting.Key, value: Number(field.input.value) }; });
                 if (changes.length === 0) {
-                    showStatus('Nothing changed.');
+                    showStatus('');
+                    showNodeBanner('info', 'Nothing changed.');
                     return;
                 }
 
-                write(changes, 'Saved.');
+                write(changes, 'The limits are saved.');
             });
 
             // No value returns a setting to its default.
             resetButton.addEventListener('click', function () {
-                write(fields.map(function (field) { return { key: field.setting.Key, value: null }; }), 'Reset to the default.');
+                write(fields.map(function (field) { return { key: field.setting.Key, value: null }; }), 'The limits are reset to the default.');
             });
 
             return form;
@@ -10154,6 +10119,7 @@ const digiUser = (function () {
         setupSettingsForm: setupSettingsForm,
         setupPasswordForm: setupPasswordForm,
         createMeter: createMeter,
+        showNodeBanner: showNodeBanner,
         nodeWorkflowActivityText: nodeWorkflowActivityText,
         setupNodeTabs: setupNodeTabs,
         setupNodes: setupNodes,

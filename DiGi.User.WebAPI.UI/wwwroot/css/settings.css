@@ -956,13 +956,6 @@
     flex: 1 1 16rem;
 }
 
-.digi-node-dispute-refusal {
-    flex-basis: 100%;
-    margin: 0;
-    color: #a4262c;
-    font-weight: 600;
-}
-
 /* --- Forms and filters of the Nodes tab --- */
 /* The five filters of the Activity tab share one row on a computer, three to a row on a middle window, two on a narrow one,
    one column on a phone. */
