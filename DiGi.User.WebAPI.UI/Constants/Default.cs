@@ -16,6 +16,16 @@ namespace DiGi.User.WebAPI.UI.Constants
         public const string PlanRefusalCode = "PackageNotInPlan";
 
         /// <summary>
+        /// The <c>Code</c> of a 400 whose body reaches the page when a run was to be started: a value or a machine was refused.
+        /// </summary>
+        public const string RunRefusalCode = "InvalidRequest";
+
+        /// <summary>
+        /// The <c>Code</c> of a 409 whose body reaches the page when a run was to be started: its values would make too many jobs.
+        /// </summary>
+        public const string RunSizeRefusalCode = "FanOutLimitExceeded";
+
+        /// <summary>
         /// The timeout of <see cref="HttpClientName"/>, in seconds.
         /// <para>Short on purpose: every page that asks who the visitor is waits for this answer, and an unreachable service must end in "not signed in" (fail closed) within seconds, not after the 100 s default.</para>
         /// </summary>

@@ -1761,9 +1761,9 @@ const digiUser = (function () {
                 body: JSON.stringify(body)
             });
 
-            // A refusal has no body, but for the one that says the plan does not include a script.
+            // A refusal has no body, but for one that says the plan does not include a script, or why a run cannot start.
             let data = null;
-            if (response.ok || response.status === 403) {
+            if (response.ok || response.status === 400 || response.status === 403 || response.status === 409) {
                 try {
                     data = firstItem(await response.json());
                 } catch (error) {
@@ -5753,6 +5753,13 @@ const digiUser = (function () {
         return result.status === 403 && result.data && result.data.Code === 'PackageNotInPlan' ? result.data.Message || '' : '';
     }
 
+    // The server's sentence of a run it refused for the plan, a value or a machine; empty for any other answer.
+    function nodeRefusedRunText(result) {
+        const code = result.data && result.data.Code;
+        return nodeRefusedPlanText(result)
+            || ((result.status === 400 && code === 'InvalidRequest') || (result.status === 409 && code === 'FanOutLimitExceeded') ? result.data.Message || '' : '');
+    }
+
     // Disables a button of a row for the plan, and gives it back only when the plan had taken it: a row
     // is updated while its button may be busy with a click.
     function setNodePlanReason(button, reasonElement, reason) {
@@ -6798,12 +6805,12 @@ const digiUser = (function () {
         }
 
         // Asks for the name a finished run is saved under.
-        function openSetupDialog(source, say) {
+        function openSetupDialog(source) {
             const sheet = openNodeDialog(section, 'Save as setup', 'digi-node-sheet-small');
             sheet.body.appendChild(createNodeSetupSaver(context, source, function (name) {
                 sheet.close();
                 if (name) {
-                    say(`Saved as setup \u201c${name}\u201d. Load it on the Run tab.`);
+                    showNodeBanner('success', `Saved as setup \u201c${name}\u201d. Load it on the Run tab.`);
                 }
             }));
             sheet.body.querySelector('input').focus();
@@ -6921,7 +6928,7 @@ const digiUser = (function () {
             const saveItem = menu.add('Save as setup', async function () {
                 say('');
                 const id = job.Id;
-                openSetupDialog(function () { return { JobId: id }; }, say);
+                openSetupDialog(function () { return { JobId: id }; });
             });
 
             const rerunItem = menu.add('Run again', async function () {
@@ -6932,7 +6939,7 @@ const digiUser = (function () {
                     say(nodeRefusedPlanText(answer));
                     await refreshPlans();
                 } else if (!answer.ok && answer.status !== 401) {
-                    say(runRefusalText(answer.status));
+                    say(nodeRefusedRunText(answer) || runRefusalText(answer.status));
                 }
 
                 await poll.refresh();
@@ -6945,7 +6952,7 @@ const digiUser = (function () {
                 if (answer.ok) {
                     await poll.refresh();
                 } else if (answer.status !== 401) {
-                    say(nodeRefusedPlanText(answer) || runRefusalText(answer.status));
+                    say(nodeRefusedRunText(answer) || runRefusalText(answer.status));
                 }
             });
             memoryItem.hidden = true;
@@ -7165,7 +7172,7 @@ const digiUser = (function () {
             const saveItem = menu.add('Save as setup', async function () {
                 say('');
                 const id = workflow.Id;
-                openSetupDialog(function () { return { WorkflowId: id }; }, say);
+                openSetupDialog(function () { return { WorkflowId: id }; });
             });
 
             // The same workflow with the same parameters: the server reuses what it already has, so
@@ -7206,7 +7213,7 @@ const digiUser = (function () {
                     say('Workflow started.');
                     await poll.refresh();
                 } else if (result.status !== 401) {
-                    say(nodeRefusedPlanText(result) || nodeWorkflowRefusalText(result.status));
+                    say(nodeRefusedRunText(result) || nodeWorkflowRefusalText(result.status));
                     if (nodeRefusedPlanText(result)) {
                         await refreshPlans();
                     }
@@ -8266,7 +8273,7 @@ const digiUser = (function () {
                 await refreshPlans();
             } else if (result.status !== 401) {
                 const planText = nodeRefusedPlanText(result);
-                showMessage(planText || (definition ? nodeWorkflowRefusalText(result.status) : runRefusalText(result.status)), true);
+                showMessage(nodeRefusedRunText(result) || (definition ? nodeWorkflowRefusalText(result.status) : runRefusalText(result.status)), true);
                 if (planText) {
                     await refreshPlans();
                 }
@@ -8762,7 +8769,7 @@ const digiUser = (function () {
                 }
 
                 if (result.status !== 401) {
-                    say(nodeRefusedPlanText(result) || (setup.WorkflowName ? nodeWorkflowRefusalText(result.status) : runRefusalText(result.status)));
+                    say(nodeRefusedRunText(result) || (setup.WorkflowName ? nodeWorkflowRefusalText(result.status) : runRefusalText(result.status)));
                 }
             });
 
@@ -9487,7 +9494,7 @@ const digiUser = (function () {
 
             const rerunButton = createNodeButton('Run again', async function () {
                 const result = await postNodeJson(`${baseUrl()}/user/nodes/jobs/rerun`, { Id: event.JobId });
-                say(result.ok ? 'The job is queued again.' : nodeRefusedPlanText(result) || rerunRefusalText(result.status), !result.ok);
+                say(result.ok ? 'The job is queued again.' : nodeRefusedRunText(result) || rerunRefusalText(result.status), !result.ok);
                 if (result.ok) {
                     document.dispatchEvent(new CustomEvent('digi:jobs-changed'));
                     await poll.refresh();

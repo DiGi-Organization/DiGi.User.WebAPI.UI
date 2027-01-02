@@ -16,32 +16,38 @@ public static class Convert
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Convert
 ### Methods
 
-<a name='DiGi.User.WebAPI.UI.Convert.ToActionResult(thisDiGi.User.WebAPI.UI.Classes.UserServiceResponse)'></a>
+<a name='DiGi.User.WebAPI.UI.Convert.ToActionResult(thisDiGi.User.WebAPI.UI.Classes.UserServiceResponse,bool)'></a>
 
-## Convert\.ToActionResult\(this UserServiceResponse\) Method
+## Convert\.ToActionResult\(this UserServiceResponse, bool\) Method
 
 Turns a relayed response into the result a controller of this library answers with\.
 
 The upstream status is mirrored rather than reinterpreted: a 500 from the upstream service is a server fault, and answering it as a bad request would blame the caller for it.
 
-Only a successful body is passed on, and the code and sentence of a 403 that says the account's plan does not include a script ([PlanRefusalJson\(this string\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Query.PlanRefusalJson(thisstring) 'DiGi\.User\.WebAPI\.UI\.Query\.PlanRefusalJson\(this string\)')). A failure body otherwise carries the upstream service's own diagnostics - a trace identifier and its build number - which are of no use to the page and need not be published to whoever asked.
+Only a successful body is passed on, and the code and sentence ([RefusalJson\(this string, string\)](DiGi.User.WebAPI.UI.md#DiGi.User.WebAPI.UI.Query.RefusalJson(thisstring,string) 'DiGi\.User\.WebAPI\.UI\.Query\.RefusalJson\(this string, string\)')) of a 403 that says the account's plan does not include a script and, when a run was to be started, of a 400 or 409 that says which value or machine was refused. A failure body otherwise carries the upstream service's own diagnostics - a trace identifier and its build number - which are of no use to the page and need not be published to whoever asked.
 
 A 401 is relayed with the session cookie left alone, deliberately. It means the presented token was not accepted, but not yet that the session is over: the caller is expected to try `user/session/refresh` once (`fetchWithAuth` in `user.js`), and clearing the cookie here would delete the very token that refresh has to present, turning every expiry into an immediate sign-out.
 
 ```csharp
-public static Microsoft.AspNetCore.Mvc.IActionResult ToActionResult(this DiGi.User.WebAPI.UI.Classes.UserServiceResponse? userServiceResponse);
+public static Microsoft.AspNetCore.Mvc.IActionResult ToActionResult(this DiGi.User.WebAPI.UI.Classes.UserServiceResponse? userServiceResponse, bool isRunStart=false);
 ```
 #### Parameters
 
-<a name='DiGi.User.WebAPI.UI.Convert.ToActionResult(thisDiGi.User.WebAPI.UI.Classes.UserServiceResponse).userServiceResponse'></a>
+<a name='DiGi.User.WebAPI.UI.Convert.ToActionResult(thisDiGi.User.WebAPI.UI.Classes.UserServiceResponse,bool).userServiceResponse'></a>
 
 `userServiceResponse` [UserServiceResponse](DiGi.User.WebAPI.UI.Classes.md#DiGi.User.WebAPI.UI.Classes.UserServiceResponse 'DiGi\.User\.WebAPI\.UI\.Classes\.UserServiceResponse')
 
 The relayed response\. This value can be null, in which case the upstream answered nothing at all\.
 
+<a name='DiGi.User.WebAPI.UI.Convert.ToActionResult(thisDiGi.User.WebAPI.UI.Classes.UserServiceResponse,bool).isRunStart'></a>
+
+`isRunStart` [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')
+
+Whether the request was to start a run, so that the reason it was refused for is passed on\.
+
 #### Returns
 [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-The result to answer with: 503 when nothing was answered, the 200 body or a plan refusal as JSON, or the upstream status without a body\.
+The result to answer with: 503 when nothing was answered, the 200 body or such a refusal as JSON, or the upstream status without a body\.
 
 <a name='DiGi.User.WebAPI.UI.Create'></a>
 
@@ -293,24 +299,30 @@ The response body to read\. This value can be null\.
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
 The message, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the body carries none\.
 
-<a name='DiGi.User.WebAPI.UI.Query.PlanRefusalJson(thisstring)'></a>
+<a name='DiGi.User.WebAPI.UI.Query.RefusalJson(thisstring,string)'></a>
 
-## Query\.PlanRefusalJson\(this string\) Method
+## Query\.RefusalJson\(this string, string\) Method
 
-Reads the body of a refusal that says the account's plan does not include what was asked for, and rebuilds it with its code and its sentence only\.
+Reads the body of a refusal with one known code, and rebuilds it with its code and its sentence only\.
 
-This is the one refusal whose body reaches the page: without it the user cannot tell which script is missing or whom to ask. The rest of the upstream body is dropped, as for every other failure.
+The sentence of such a refusal is written for the user, who cannot tell from the status alone what to change or whom to ask. The rest of the upstream body is dropped, as for every other failure.
 
 ```csharp
-public static string? PlanRefusalJson(this string? json);
+public static string? RefusalJson(this string? json, string code);
 ```
 #### Parameters
 
-<a name='DiGi.User.WebAPI.UI.Query.PlanRefusalJson(thisstring).json'></a>
+<a name='DiGi.User.WebAPI.UI.Query.RefusalJson(thisstring,string).json'></a>
 
 `json` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 The response body to read\. This value can be null\.
+
+<a name='DiGi.User.WebAPI.UI.Query.RefusalJson(thisstring,string).code'></a>
+
+`code` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The code the refusal must have\.
 
 #### Returns
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  

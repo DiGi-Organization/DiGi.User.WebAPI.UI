@@ -150,7 +150,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.NodeUserWorkflowsUri, tokenString, jsonObject ?? new JsonObject(), cancellationToken);
 
-            return Convert.ToActionResult(userServiceResponse);
+            return Convert.ToActionResult(userServiceResponse, true);
         }
 
         /// <summary>

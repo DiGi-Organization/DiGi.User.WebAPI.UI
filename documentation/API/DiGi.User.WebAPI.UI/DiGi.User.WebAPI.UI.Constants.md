@@ -308,6 +308,32 @@ public const string PlanRefusalCode = "PackageNotInPlan";
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.User.WebAPI.UI.Constants.Default.RunRefusalCode'></a>
+
+## Default\.RunRefusalCode Field
+
+The `Code` of a 400 whose body reaches the page when a run was to be started: a value or a machine was refused\.
+
+```csharp
+public const string RunRefusalCode = "InvalidRequest";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.User.WebAPI.UI.Constants.Default.RunSizeRefusalCode'></a>
+
+## Default\.RunSizeRefusalCode Field
+
+The `Code` of a 409 whose body reaches the page when a run was to be started: its values would make too many jobs\.
+
+```csharp
+public const string RunSizeRefusalCode = "FanOutLimitExceeded";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.User.WebAPI.UI.Constants.Default.UserAccessTokensUri'></a>
 
 ## Default\.UserAccessTokensUri Field

@@ -298,7 +298,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, Constants.Default.NodeUserJobsUri, tokenString, jsonObject ?? new JsonObject(), cancellationToken);
 
-            return Convert.ToActionResult(userServiceResponse);
+            return Convert.ToActionResult(userServiceResponse, true);
         }
 
         /// <summary>
@@ -445,7 +445,7 @@ namespace DiGi.User.WebAPI.UI.Classes
 
             UserServiceResponse? userServiceResponse = await httpClient.UserServiceResponseAsync(HttpMethod.Post, requestUri, tokenString, jsonObject, cancellationToken);
 
-            return Convert.ToActionResult(userServiceResponse);
+            return Convert.ToActionResult(userServiceResponse, true);
         }
 
         /// <summary>
