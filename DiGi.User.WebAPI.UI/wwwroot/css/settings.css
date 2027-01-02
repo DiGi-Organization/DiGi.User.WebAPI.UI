@@ -590,6 +590,13 @@
     animation: digi-node-pulse 1.6s ease-in-out infinite;
 }
 
+/* It takes no jobs and runs none: grey and still, as a paused machine. */
+.digi-node-dot[data-status="11"][data-idle] {
+    border-color: #757575;
+    background: #757575;
+    animation: none;
+}
+
 .digi-node-dot[data-status="12"] {
     border-color: #2e7d32;
     background: #2e7d32;

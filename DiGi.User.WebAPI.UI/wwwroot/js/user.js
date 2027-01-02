@@ -1591,7 +1591,7 @@ const digiUser = (function () {
         13: 'Checking security'
     };
 
-    // The labels of the busy reason (the server's NodeBusyReason Description values), shown with Busy.
+    // Why a machine takes nothing more, by the server's NodeBusyReason; shown with Busy and with Not taking jobs.
     const nodeBusyReasonTexts = {
         1: 'full',
         2: 'another Windows user',
@@ -3078,7 +3078,18 @@ const digiUser = (function () {
     }
 
     /**
-     * The status text of a machine (10 §2.1): the server's derived status, with what it holds or why it
+     * Whether a machine the server calls Busy (11) runs nothing: it only takes no jobs now, such as a laptop
+     * on battery. A machine whose job count is not known stays busy.
+     *
+     * @param {Object} overview - The row of the machine list.
+     * @returns {boolean} True when it takes no jobs and runs none.
+     */
+    function nodeTakesNoJobs(overview) {
+        return overview.Status === 11 && overview.RunningJobCount === 0;
+    }
+
+    /**
+     * The status text of a machine (10 §2.1): the server's derived status, with what it holds and why it
      * takes nothing more.
      *
      * @param {Object} overview - The row of the machine list.
@@ -3095,8 +3106,9 @@ const digiUser = (function () {
             case 10:
                 return 'Busy \u00b7 connection delayed';
             case 11: {
-                const detail = nodeBusyReasonTexts[machine.BusyReason] || jobs;
-                return detail ? `Busy \u00b7 ${detail}` : 'Busy';
+                // State 4 is the server's NodeState Updating, which has no busy reason.
+                const reason = machine.State === 4 ? 'installing an update' : nodeBusyReasonTexts[machine.BusyReason];
+                return [nodeTakesNoJobs(overview) ? 'Not taking jobs' : 'Busy', jobs, reason].filter(Boolean).join(' \u00b7 ');
             }
 
             case 12:
@@ -3402,6 +3414,7 @@ const digiUser = (function () {
 
                 version.textContent = machine.AppVersion || '\u2014';
                 dot.setAttribute('data-status', String(overview.Status));
+                dot.toggleAttribute('data-idle', nodeTakesNoJobs(overview));
                 status.textContent = nodeStatusText(overview);
                 seen.textContent = formatAge(machine.LastSeenAt);
                 badge.hidden = !overview.IsDefault;
