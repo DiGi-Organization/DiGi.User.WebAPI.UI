@@ -5445,7 +5445,12 @@ const digiUser = (function () {
             if (result.ok) {
                 close(name);
                 input.value = '';
-                say('Saved.');
+                say('');
+                // A dialog says it itself.
+                if (!onClosed) {
+                    showNodeBanner('success', `Saved as setup \u201c${name}\u201d.`);
+                }
+
                 await context.saved();
             } else if (result.status !== 401) {
                 say(result.status === 409 ? 'Not saved: this name is used, or you already have as many setups as allowed.'
