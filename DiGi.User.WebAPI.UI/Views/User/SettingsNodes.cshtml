@@ -170,9 +170,10 @@
             <div class="digi-node-scroll">
             @* The result of a job is shown by the host's copy of json-tree.js, imported when first needed. *@
             <div data-role="list" class="settings-rows" data-json-tree="@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/json-tree.js"))"></div>
-            <div class="settings-more">
-                <p class="settings-field-hint" data-role="run-period-note" hidden>Older jobs are hidden. Choose All jobs under Period to see them.</p>
-                <button type="button" class="gis-button gis-button-secondary" data-role="more" hidden>Show more</button>
+            @* What the list leaves out; user.js writes the words. *@
+            <div class="digi-message digi-message-info digi-node-more" data-role="more-note" hidden>
+                <span data-role="more-text" role="status"></span>
+                <button type="button" class="gis-button gis-button-secondary" data-role="more">Show more</button>
             </div>
             </div>
         </section>

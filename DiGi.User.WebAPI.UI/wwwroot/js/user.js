@@ -6357,7 +6357,7 @@ const digiUser = (function () {
      *
      * Expected hooks inside sectionId: [data-role="list"] (its data-json-tree names the host's
      * json-tree.js), [data-role="empty"], [data-role="status"], [data-role="more"] (button),
-     * [data-role="filter-run-period"] and [data-role="filter-run-status"] (selects), [data-role="run-period-note"],
+     * [data-role="filter-run-period"] and [data-role="filter-run-status"] (selects), [data-role="more-note"] with [data-role="more-text"],
      * [data-role="job-missing"] (shown when the linked job does not exist), and for the run form: [data-role="run-form"], [data-role="run-empty"] (shown with no machine),
      * [data-role="run-script"] (select), [data-role="run-requirements"], [data-role="run-parameters"]
      * (the generated fields), [data-role="run-json"] holding [data-role="run-input"] (the input as JSON,
@@ -6442,7 +6442,11 @@ const digiUser = (function () {
         const moreButton = section.querySelector('[data-role="more"]');
         const periodFilter = section.querySelector('[data-role="filter-run-period"]');
         const statusFilter = section.querySelector('[data-role="filter-run-status"]');
-        const periodNote = section.querySelector('[data-role="run-period-note"]');
+        // What the list leaves out, with the button that brings it: more of the newest ones first, then those the period hides.
+        const moreNote = section.querySelector('[data-role="more-note"]');
+        const moreText = section.querySelector('[data-role="more-text"]');
+        const periodTexts = { today: 'today', day: 'the last 24 hours', week: 'the last week' };
+        let isMore = false;
         const missingElement = section.querySelector('[data-role="job-missing"]');
         const context = {
             treeUrl: (listElement && listElement.getAttribute('data-json-tree')) || `${baseUrl()}/js/json-tree.js`,
@@ -6680,12 +6684,9 @@ const digiUser = (function () {
             // The newest of both together; the linked job stays however old it is.
             const isLinkedItem = function (item) { return !item.isWorkflow && isLinked(item.value); };
             const items = matched.filter(function (item, index) { return index < take || isLinkedItem(item); });
-            if (moreButton) {
-                // A full list of the server may hold more for the period only when its oldest run is still inside it.
-                const reaches = function (list) { return list.length >= take && !isOld(list[list.length - 1].CreatedAt); };
-                moreButton.hidden = !((reaches(listedJobs) || reaches(listedWorkflows) || matched.length > take) && take < 200);
-            }
-
+            // A full list of the server may hold more for the period only when its oldest run is still inside it.
+            const reaches = function (list) { return list.length >= take && !isOld(list[list.length - 1].CreatedAt); };
+            isMore = (reaches(listedJobs) || reaches(listedWorkflows) || matched.length > take) && take < 200;
 
             if (linkedJobId && !linkedMissing && !items.some(isLinkedItem)) {
                 const linked = jobs.concat(listedJobs).find(isLinked) || await readLinkedJob();
@@ -6780,8 +6781,17 @@ const digiUser = (function () {
                 items.sort(function (first, second) { return Date.parse(second.createdAt || '') - Date.parse(first.createdAt || ''); });
             }
 
-            if (periodNote) {
-                periodNote.hidden = !(listed.some(isHidden) || seriesItems.some(isHiddenSeries));
+            if (moreNote && moreText) {
+                // Under "Running or waiting" the period hides nothing: a run that has not ended always shows.
+                const isCut = (status !== 'active' && listed.some(isHidden)) || seriesItems.some(isHiddenSeries);
+                const text = isMore && status === 'active' ? 'Only the newest jobs were searched. An older one may still be running.'
+                    : isMore ? 'Only the newest jobs are shown. There may be older ones.'
+                        : isCut ? `Older jobs are hidden. The list shows ${periodTexts[periodFilter.value]} only.` : '';
+                moreNote.hidden = !text;
+                // Written only when it changed: it is a live region.
+                if (moreText.textContent !== text) {
+                    setNodeMessageText(moreText, text);
+                }
             }
 
             if (rows) {
@@ -7473,6 +7483,13 @@ const digiUser = (function () {
 
         if (moreButton) {
             moreButton.addEventListener('click', async function () {
+                if (!isMore) {
+                    // As if All jobs were chosen under Period.
+                    periodFilter.value = 'all';
+                    periodFilter.dispatchEvent(new Event('change'));
+                    return;
+                }
+
                 takeCount = Math.min(takeCount + 20, 200);
                 moreButton.disabled = true;
                 await poll.refresh();

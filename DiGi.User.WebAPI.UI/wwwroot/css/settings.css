@@ -143,6 +143,31 @@
     display: none;
 }
 
+/* What a list leaves out, and the button that brings it, in one blue panel at its end. */
+.digi-message.digi-node-more {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin: 1rem 0 0.75rem;
+}
+
+.digi-message.digi-node-more[hidden] {
+    display: none;
+}
+
+.digi-node-more .gis-button {
+    flex: none;
+    margin: 0;
+}
+
+@media (max-width: 600px) {
+    .digi-message.digi-node-more {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
 /* --- Head of the Account card --- */
 .settings-hero {
     display: flex;
